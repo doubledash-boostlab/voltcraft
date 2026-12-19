@@ -8,10 +8,13 @@ const rp = v => v == null ? '–' : 'Rp ' + Number(v).toLocaleString('id-ID');
 const main = $('#main'), dlg = $('#dlg'), cfg = window.VOLTCRAFT;
 
 // ---- koneksi ----
+// token dari link ?k= disimpan per origin (termasuk port), lalu dihapus dari alamat
+const linkKey = new URLSearchParams(location.search).get('k');
+if (linkKey) { localStorage.setItem('vc_key', linkKey); history.replaceState(null, '', location.pathname + location.hash); }
 let token = sessionStorage.getItem('rc_token');
 async function rpc(action, p = {}) {
   if (cfg.mode === 'local') {
-    const res = await fetch('/rpc', { method: 'POST', headers: { 'content-type': 'application/json', 'x-voltcraft': '1' }, body: JSON.stringify({ action, p }) });
+    const res = await fetch('/rpc', { method: 'POST', headers: { 'content-type': 'application/json', 'x-voltcraft': '1', 'x-voltcraft-token': localStorage.getItem('vc_key') || '' }, body: JSON.stringify({ action, p }) });
     const j = await res.json();
     if (!res.ok) throw new Error(j.error);
     return j.data;

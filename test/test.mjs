@@ -6,6 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sign } from '../server/web.mjs';
 import { localDb } from '../server/backend.mjs';
 
 test('stok, mutasi, quotation, log, hak akses', async () => {
@@ -124,13 +125,18 @@ test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
     assert.equal((await tool('export_excel', { report: 'stok', out })).baris, 1);
     await assert.rejects(tool('export_excel', { report: 'stok', out }), /EEXIST/);
     const web = await tool('buka_web');
-    const { origin } = new URL(web.url);
-    const login = await fetch(web.url, { redirect: 'manual' });
-    const cookie = login.headers.get('set-cookie').split(';')[0];
-    const rpc = headers => fetch(origin + '/rpc', { method: 'POST', headers: { 'x-voltcraft': '1', ...headers }, body: '{"action":"me","p":{}}' });
-    assert.equal((await rpc({ cookie })).status, 200);
+    const { origin, searchParams } = new URL(web.url);
+    const token = searchParams.get('k');
+    const body = '{"action":"me","p":{}}';
+    const rpc = headers => fetch(origin + '/rpc', { method: 'POST', headers: { 'x-voltcraft': '1', ...headers }, body });
+    assert.equal((await fetch(web.url)).status, 200);
+    assert.equal((await rpc({ 'x-voltcraft-token': token })).status, 200);
     assert.equal((await rpc({})).status, 403, 'tanpa token ditolak');
     assert.equal((await rpc({ 'x-voltcraft-token': 'salah' })).status, 403);
+    const ts = String(Date.now());
+    assert.equal((await rpc({ 'x-voltcraft-time': ts, 'x-voltcraft-sign': sign(token, 'rpc', ts + body) })).status, 200);
+    const { proof } = await (await fetch(origin + '/who?n=' + encodeURIComponent(ts + body))).json();
+    assert.equal((await rpc({ 'x-voltcraft-time': ts, 'x-voltcraft-sign': proof })).status, 403, 'jawaban /who tidak bisa dipakai');
     assert.equal((await fetch(origin + '/../server/mcp.mjs')).status, 404);
     await assert.rejects(tool('import_barang', { file: path.join(home, 'web-token'), commit: false }), /harus .json/);
     await assert.rejects(tool('import_barang', { file: '/etc/hosts.json', commit: false }), /tidak diizinkan/);

@@ -8,7 +8,7 @@ import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { startWeb, proof } from './web.mjs';
+import { startWeb, sign } from './web.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const HOME = process.env.VOLTCRAFT_HOME || path.join(homedir(), '.voltcraft');
@@ -80,10 +80,11 @@ async function forward(action, p) {
   // pastikan pemegang port benar milik kita sebelum mengirim data atau token
   const nonce = randomBytes(16).toString('hex');
   const who = await (await fetch(`http://127.0.0.1:${PORT}/who?n=${nonce}`)).json().catch(() => ({}));
-  if (who.proof !== proof(token, nonce)) throw new Error(`Port ${PORT} dipakai program lain. Set VOLTCRAFT_PORT.`);
+  if (who.proof !== sign(token, 'who', nonce)) throw new Error(`Port ${PORT} dipakai program lain. Set VOLTCRAFT_PORT.`);
+  const body = JSON.stringify({ action, p }), ts = String(Date.now());
   const res = await fetch(`http://127.0.0.1:${PORT}/rpc`, {
-    method: 'POST', body: JSON.stringify({ action, p }),
-    headers: { 'content-type': 'application/json', 'x-voltcraft': '1', 'x-voltcraft-token': token },
+    method: 'POST', body,
+    headers: { 'content-type': 'application/json', 'x-voltcraft': '1', 'x-voltcraft-time': ts, 'x-voltcraft-sign': sign(token, 'rpc', ts + body) },
   });
   const json = await res.json();
   if (!res.ok) throw new Error(json.error);

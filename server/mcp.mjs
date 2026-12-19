@@ -36,14 +36,15 @@ const TOOLS = [
 ];
 
 // Tool chat bisa dipengaruhi isi dokumen/email, jadi akses file dibatasi:
-// hanya di folder pengguna, folder kerja, atau tmp, dan bukan folder/file tersembunyi.
+// hanya di folder pengguna (kecuali ~/Library) atau tmp, dan bukan folder/file tersembunyi.
 async function safePath(target) {
   const abs = path.resolve(target);
   const real = path.join(await realpath(path.dirname(abs)), path.basename(abs));
   const file = await realpath(real).catch(e => { if (e.code === 'ENOENT') return real; throw e; });
-  for (const root of [homedir(), process.cwd(), tmpdir()]) {
+  for (const root of [homedir(), tmpdir()]) {
     const rel = path.relative(await realpath(root), file);
-    if (rel && !path.isAbsolute(rel) && !rel.split(path.sep).some(s => s.startsWith('.'))) return file;
+    const parts = rel.split(path.sep);
+    if (rel && !path.isAbsolute(rel) && !parts.some(s => s.startsWith('.')) && !['Library', 'AppData'].includes(parts[0])) return file;
   }
   throw new Error('Lokasi file tidak diizinkan: ' + abs);
 }
@@ -83,7 +84,7 @@ createInterface({ input: process.stdin }).on('line', async line => {
   try { msg = JSON.parse(line); } catch { return reply(null, null, { code: -32700, message: 'parse error' }); }
   const { id, method, params = {} } = msg;
   if (id === undefined) return; // notifikasi
-  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.1.0' } });
+  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.1.1' } });
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: TOOLS.map(([name, description, inputSchema, , writes]) => ({ name, description, inputSchema, annotations: { readOnlyHint: !writes && name !== 'export_excel' } })) });
   if (method !== 'tools/call') return reply(id, null, { code: -32601, message: 'method tidak dikenal' });
