@@ -1,0 +1,9 @@
+{
+  "name": "voltcraft",
+  "version": "0.1.0",
+  "description": "Stok multi gudang, vendor, customer, team, quotation, dashboard, dan denah smart home 2D/3D.",
+  "author": { "name": "BoostechLab" },
+  "mcpServers": {
+    "voltcraft": { "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/server/mcp.mjs"] }
+  }
+}

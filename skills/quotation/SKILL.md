@@ -1,0 +1,28 @@
+---
+name: quotation
+description: Cek barang untuk penjualan lalu buat, revisi, dan ubah status quotation, catat pembayaran, export. Pakai untuk "buatkan quo", "penawaran untuk Pak X", "diskon 10%", "sudah deal", "sudah bayar DP", "salah catat pembayaran".
+---
+# Quotation
+
+## Buat
+1. Kumpulkan: customer, barang dan jumlah. Opsional: proyek, designer, ruang, diskon, gudang. Tanya hanya yang kurang.
+2. Cocokkan nama barang ke SKU dengan `cek_stok`. Kalau lebih dari satu cocok, tanya.
+3. `cek_kebutuhan`. Tampilkan baris, total, dan SEMUA peringatan (stok kurang, aksesoris kurang, tanpa harga). Tawarkan menambah aksesoris; jangan menambah diam-diam.
+4. Setelah disetujui: `simpan_quotation`. Sebutkan nomornya.
+5. `buka_web`, beri link `<url>/#/quotation/<nomor>` untuk dilihat dan dicetak jadi PDF.
+
+## Revisi
+`simpan_quotation` dengan `number` dan seluruh baris (bukan hanya yang berubah). Ambil baris lama dengan `lihat_quotation`. Revisi mengembalikan status ke draft.
+Harga: baris tanpa `price` memakai harga lama quotation itu; barang baru memakai harga jual. Isi `price` hanya bila pengguna mengubah harga. Untuk memperbarui ke harga terbaru, ambil dari `cek_stok` dan isi `price`. Saat `cek_kebutuhan`, sertakan `price` lama supaya totalnya sama dengan yang akan disimpan.
+
+## Status
+draft → disetujui (owner/admin) → terkirim → deal (stok dipesan) → selesai (stok keluar). `batal` kapan saja sebelum selesai. Konfirmasi sebelum `status_quotation`. Bila deal tetapi `stok_kurang` terisi, sampaikan dan usulkan pesan ke vendor.
+
+## Pembayaran
+`catat_pembayaran` hanya untuk uang yang benar-benar sudah diterima.
+Salah input: `lihat_quotation` → cari `id` di `payments`, konfirmasi, `batalkan_pembayaran` dengan alasan (owner/admin), lalu catat yang benar.
+
+## Aturan
+- Harga dari database. Harga khusus hanya bila pengguna menyebutnya.
+- HPP dan profit jangan dimasukkan ke teks untuk customer.
+- Excel: `export_excel` report `quotation`.

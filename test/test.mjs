@@ -1,0 +1,144 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { localDb } from '../server/backend.mjs';
+
+test('stok, mutasi, quotation, log, hak akses', async () => {
+  const { db, rpc } = await localDb();
+  const stock = async sku => (await rpc('items.list', { q: sku }))[0];
+  const imp = {
+    rows: [
+      { sku: 'LMP', name: 'Lampu', grp: 'Lighting', sell_price: 100000, cost: 60000, stock: 10 },
+      { sku: 'DRV', name: 'Driver', grp: 'Driver & Power', sell_price: 50000, cost: 30000, stock: 2 },
+    ],
+    relations: [{ sku: 'LMP', related_sku: 'DRV', kind: 'butuh' }],
+  };
+  assert.equal((await rpc('import.items', imp)).committed, false);
+  assert.equal((await rpc('items.list')).length, 0, 'preview tidak menulis');
+  await rpc('import.items', { ...imp, commit: true });
+  await rpc('import.items', { ...imp, commit: true });
+  assert.equal((await stock('LMP')).on_hand, 10, 'import ulang tidak menggandakan stok');
+
+  await rpc('master.save', { entity: 'warehouses', data: { code: 'BALI', name: 'Gudang Bali' } });
+  const mv = await rpc('stock.post', { type: 'mutasi', sku: 'LMP', qty: 4, from: 'UTAMA', to: 'BALI' });
+  assert.deepEqual((await stock('LMP')).per_gudang, { UTAMA: 6, BALI: 4 });
+  await assert.rejects(rpc('stock.post', { type: 'keluar', sku: 'LMP', qty: 99, from: 'BALI' }), /tidak cukup/);
+  await rpc('stock.reverse', { id: mv.id, note: 'salah gudang' });
+  assert.deepEqual((await stock('LMP')).per_gudang, { UTAMA: 10, BALI: 0 });
+  await assert.rejects(rpc('stock.reverse', { id: mv.id, note: 'lagi' }), /sudah dibatalkan/);
+  await assert.rejects(db.query('delete from movements'), /tidak boleh/);
+
+  const check = await rpc('quote.check', { lines: [{ sku: 'LMP', qty: 5 }], discount_pct: 10, tax_pct: 11 });
+  assert.equal(check.total, 499500);
+  assert.equal(check.warnings.length, 1, 'driver kurang harus diperingatkan');
+
+  const q = await rpc('quote.save', { customer: 'Budi', lines: [{ sku: 'LMP', qty: 5 }, { sku: 'DRV', qty: 2 }], discount_pct: 10 });
+  assert.equal(q.total, 540000);
+  assert.equal((await stock('LMP')).available, 10, 'draft tidak memesan stok');
+  await assert.rejects(rpc('quote.status', { number: q.number, status: 'deal' }), /tidak bisa/);
+  for (const status of ['disetujui', 'terkirim', 'deal']) await rpc('quote.status', { number: q.number, status });
+  assert.equal((await stock('LMP')).available, 5);
+  await rpc('quote.status', { number: q.number, status: 'selesai' });
+  assert.equal((await stock('LMP')).on_hand, 5);
+  assert.equal((await rpc('payment.add', { number: q.number, amount: 200000 })).paid, 200000);
+  assert.equal((await rpc('dashboard')).piutang, 340000);
+
+  // salah input pembayaran: dibatalkan dengan baris minus, baris asli tetap ada
+  const [pay] = (await rpc('quote.get', { number: q.number })).payments;
+  await assert.rejects(rpc('payment.add', { number: q.number, amount: -5 }), /lebih dari 0/);
+  await assert.rejects(rpc('payment.reverse', { id: pay.id }), /alasan/);
+  assert.equal((await rpc('payment.reverse', { id: pay.id, note: 'salah nominal' })).paid, 0);
+  await assert.rejects(rpc('payment.reverse', { id: pay.id, note: 'lagi' }), /sudah dibatalkan/);
+  assert.equal((await rpc('dashboard')).piutang, 540000);
+  await assert.rejects(db.query('delete from payments'), /tidak boleh/);
+
+  // revisi tanpa menyebut harga mempertahankan harga khusus
+  const khusus = await rpc('quote.save', { customer: 'Budi', lines: [{ sku: 'LMP', qty: 2, price: 80000, room: 'Tamu' }, { sku: 'LMP', qty: 1, price: 70000, room: 'Dapur' }] });
+  await rpc('master.save', { entity: 'items', data: { sku: 'LMP', sell_price: 120000 } });
+  const rev = await rpc('quote.save', { number: khusus.number, lines: [{ sku: 'LMP', qty: 3, room: 'Dapur' }, { sku: 'LMP', qty: 1, room: 'Teras' }, { sku: 'DRV', qty: 1 }] });
+  assert.deepEqual(rev.lines.map(l => l.price), [70000, 80000, 50000]);
+  assert.equal((await rpc('quote.save', { number: khusus.number, lines: [{ sku: 'LMP', qty: 1, price: 120000 }] })).total, 120000);
+
+  const design = await rpc('design.save', { name: 'Rumah', design: { rooms: [], items: [{ sku: 'LMP', x: 1, y: 1 }] } });
+  await rpc('design.save', { id: design.id, rev: 1, design: { rooms: [], items: [] } });
+  await assert.rejects(rpc('design.save', { id: design.id, rev: 1, design: { rooms: [], items: [] } }), /orang lain/);
+
+  assert.ok((await rpc('log.audit')).some(a => a.tbl === 'quotations' && a.actor === 'lokal@demo'));
+
+  await rpc('master.save', { entity: 'members', data: { email: 'sales@x.id', role: 'sales' } });
+  await assert.rejects(rpc('master.save', { entity: 'members', data: { email: 'lokal@demo', role: 'viewer' } }), /minimal satu owner/);
+  await db.exec("select set_config('rc.email', 'sales@x.id', false)");
+  assert.equal('cost' in (await stock('LMP')), false, 'sales tidak melihat modal');
+  assert.equal('hpp' in (await rpc('quote.get', { number: q.number })), false);
+  await assert.rejects(rpc('stock.post', { type: 'masuk', sku: 'LMP', qty: 1, to: 'UTAMA' }), /Akses ditolak/);
+  await assert.rejects(rpc('log.audit'), /Akses ditolak/);
+  await db.exec("select set_config('rc.email', 'asing@x.id', false)");
+  await assert.rejects(rpc('items.list'), /belum terdaftar/);
+  await db.close();
+});
+
+test('kunci akses seperti di Supabase: hanya rc() untuk yang login', async () => {
+  const { db } = await localDb();
+  // ulangi migrasi di database baru yang punya role ala Supabase
+  const { readFile } = await import('node:fs/promises');
+  await db.exec('drop schema public cascade; create schema public; grant usage on schema public to public; create role anon; create role authenticated;');
+  await db.exec(await readFile(new URL('../supabase/migrations/0001_voltcraft.sql', import.meta.url), 'utf8'));
+  await db.exec("insert into members values ('a@x.id', 'A', 'owner', true); set role authenticated; set request.jwt.claims = '{\"email\":\"a@x.id\"}';");
+  assert.equal((await db.query("select rc('me') r")).rows[0].r.role, 'owner');
+  await assert.rejects(db.query('select * from members'), /permission denied/);
+  await assert.rejects(db.query("select rc_move('masuk', 1, null, 1, 1, null, null)"), /permission denied/);
+  await db.exec('reset role; set role anon;');
+  await assert.rejects(db.query("select rc('me')"), /permission denied/);
+  await db.close();
+});
+
+test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
+  const home = await mkdtemp(path.join(tmpdir(), 'voltcraft-'));
+  const { HOME } = await import('../server/backend.mjs');
+  const { symlink } = await import('node:fs/promises');
+  await symlink(path.join(HOME, 'deps'), path.join(home, 'deps'));
+  const proc = spawn('node', [fileURLToPath(new URL('../server/mcp.mjs', import.meta.url))], {
+    env: { ...process.env, VOLTCRAFT_HOME: home, VOLTCRAFT_PORT: '4391' }, stdio: ['pipe', 'pipe', 'inherit'],
+  });
+  const waiting = new Map();
+  createInterface({ input: proc.stdout }).on('line', l => { const m = JSON.parse(l); waiting.get(m.id)?.(m.result); });
+  let id = 0;
+  const send = (method, params) => new Promise(r => { waiting.set(++id, r); proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
+  const tool = async (name, args = {}) => {
+    const r = await send('tools/call', { name, arguments: args });
+    return r.isError ? Promise.reject(new Error(r.content[0].text)) : JSON.parse(r.content[0].text);
+  };
+  try {
+    await send('initialize', { protocolVersion: '2025-06-18' });
+    assert.equal((await send('tools/list')).tools.length, 20);
+    await tool('simpan_master', { entity: 'items', data: { sku: 'A1', name: '=HYPERLINK("x")' } });
+    await tool('catat_stok', { type: 'masuk', sku: 'A1', qty: 3, to: 'UTAMA' });
+    assert.equal((await tool('cek_stok', { q: 'A1' }))[0].on_hand, 3);
+    assert.equal((await tool('log_stok'))[0].via, 'chat');
+    const out = path.join(home, 's.xlsx');
+    assert.equal((await tool('export_excel', { report: 'stok', out })).baris, 1);
+    await assert.rejects(tool('export_excel', { report: 'stok', out }), /EEXIST/);
+    const web = await tool('buka_web');
+    assert.equal((await fetch(web.url)).status, 200);
+    assert.equal((await fetch(web.url + '/rpc', { method: 'POST', body: '{}' })).status, 403);
+    assert.equal((await fetch(web.url + '/../server/mcp.mjs')).status, 404);
+  } finally {
+    proc.kill();
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+test('data contoh bisa dimuat utuh', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const x = JSON.parse(await readFile(new URL('../web/contoh.json', import.meta.url), 'utf8'));
+  const { db, rpc } = await localDb();
+  await rpc('import.items', { rows: x.rows, relations: x.relations, commit: true });
+  await rpc('design.save', { name: x.design.name, customer: x.design.customer, design: x.design.data });
+  assert.ok((await rpc('quote.save', x.quotation)).total > 0);
+  await db.close();
+});

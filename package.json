@@ -1,0 +1,8 @@
+{
+  "name": "voltcraft",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "engines": { "node": ">=18" },
+  "scripts": { "web": "node scripts/web.mjs", "test": "node --test test/test.mjs" }
+}
