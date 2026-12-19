@@ -1,31 +1,33 @@
 # VoltCraft
 
+**English** · [Bahasa Indonesia](README.id.md)
+
 *Design the home, check the stock, send the quote.*
 
-**Stok, quotation, dan denah smart home dalam satu plugin untuk Claude Code dan Codex.** Dipakai lewat chat atau web.
+Inventory, quotations, and smart home floor plans in one plugin for Claude Code and Codex. Use it by chat or in the browser.
 
-## Fungsi
+> The web interface, chat skills, and messages are currently in **Indonesian**.
 
-| Fungsi | Yang bisa dilakukan |
+## Features
+
+| Feature | What you can do |
 |---|---|
-| Stok | Cek stok, barang masuk dan keluar, pindah antar gudang, riwayat, peringatan stok menipis |
-| Data master | Barang, vendor, customer, team dan hak akses, import dari Excel/CSV |
-| Quotation | Cek barang dan aksesoris, buat dan revisi penawaran, status, pembayaran, cetak PDF |
-| Denah 2D/3D | Gambar ruangan, drag and drop lampu, saklar, dan perangkat smart home, lalu jadikan quotation |
-| Sketsa ke denah | Kirim foto gambar tangan untuk diubah menjadi denah |
-| Dashboard | Ringkasan stok, penjualan, dan piutang |
-| Export | Laporan ke Excel |
-| Follow up | Draf email dan jadwal pasang lewat konektor Gmail dan Calendar milikmu |
+| Inventory | Check stock, record incoming and outgoing goods, move stock between warehouses, view history, get low-stock warnings |
+| Master data | Products, vendors, customers, team members and roles, import from Excel/CSV |
+| Quotations | Check products and accessories, create and revise quotes, track status and payments, print to PDF |
+| 2D/3D floor plans | Draw rooms, drag and drop lights, switches and smart devices, then turn the plan into a quote |
+| Sketch to plan | Send a photo of a hand drawing to turn it into a floor plan |
+| Dashboard | Stock, sales, and receivables at a glance |
+| Export | Reports to Excel |
+| Follow-up | Email drafts and installation schedules through your own Gmail and Calendar connectors |
 
-## Kebutuhan
+## Requirements
 
-- [Node.js](https://nodejs.org) 20 atau lebih baru
-- Claude Code atau Codex
-- Akun [Supabase](https://supabase.com), hanya bila dipakai bersama tim
+- [Node.js](https://nodejs.org) 20 or newer
+- Claude Code or Codex
+- A [Supabase](https://supabase.com) account, only for team use
 
 ## Install
-
-Perintah di bawah memakai repo `doubledash-boostlab/voltcraft`.
 
 ### Claude Code
 
@@ -45,24 +47,67 @@ codex plugin marketplace add doubledash-boostlab/voltcraft
 codex plugin add voltcraft@voltcraft
 ```
 
-## Mulai
+## Get started
 
-1. Buka sesi baru.
-2. Ketik `buka web voltcraft`. Pemakaian pertama perlu internet dan sekitar satu menit.
-3. Di halaman Dashboard, klik **Muat data contoh** untuk mencoba. Harganya karangan.
+1. Open a new session.
+2. Type `buka web voltcraft` ("open the VoltCraft web app"). The first run needs internet and about a minute.
+3. Open the full link you are given.
+4. On the Dashboard, click **Muat data contoh** (load sample data). Sample prices are made up.
 
-Contoh perintah chat:
+Example chat prompts:
 
 ```text
-cek stok downlight
-masuk 10 pcs DEMO-DL9
-buatkan quotation 5 downlight untuk Pak Budi
-buat denah kamar 3x4 dengan 4 downlight
-ringkasan hari ini
+cek stok downlight                               (check downlight stock)
+masuk 10 pcs DEMO-DL9                            (10 units received)
+buatkan quotation 5 downlight untuk Pak Budi     (quote 5 downlights for Budi)
+buat denah kamar 3x4 dengan 4 downlight          (3x4 m room with 4 downlights)
+ringkasan hari ini                               (today's summary)
 ```
 
-## Setup untuk tim
+## Team setup (Supabase)
 
-Tanpa setup, data hanya tersimpan di komputermu. Supaya dipakai bersama, sambungkan ke Supabase: ikuti [docs/PASANG.md](docs/PASANG.md).
+Without setup, data stays on your computer only. To share it with a team:
 
-Jangan pernah mengunggah `config.json`, password, atau kunci `service_role` ke GitHub.
+1. Create a Supabase project.
+2. In the SQL Editor, run every file in [supabase/migrations](supabase/migrations) in order.
+3. Register yourself as owner:
+
+```sql
+insert into members(email, name, role) values ('you@company.com', 'Your Name', 'owner');
+```
+
+4. Under Authentication, add a user with the same email and a password.
+5. **Required:** turn off public sign-ups (Authentication → Sign In / Providers → *Allow new users to sign up*). Access is matched by email.
+6. Create `~/.voltcraft/config.json` yourself:
+
+```json
+{ "url": "https://xxxx.supabase.co", "anon_key": "...", "email": "you@company.com", "password": "..." }
+```
+
+7. Run `chmod 600 ~/.voltcraft/config.json`, then start a new session.
+
+For each teammate: add them on the **Team** page, create their Supabase user, and have them create their own config file. Each organization uses its own Supabase project, so data is never shared between organizations.
+
+## Update
+
+### Claude Code
+
+```bash
+claude plugin marketplace update voltcraft
+```
+```bash
+claude plugin update voltcraft@voltcraft
+```
+
+### Codex
+
+```bash
+codex plugin marketplace upgrade voltcraft
+```
+```bash
+codex plugin add voltcraft@voltcraft
+```
+
+## Security
+
+Never commit `config.json`, passwords, or the `service_role` key. To customize the app for your organization, fork this repository and install from your fork.
