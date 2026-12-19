@@ -106,6 +106,10 @@ Semua komputer dan aplikasi yang tersambung ke project Supabase yang sama meliha
 - **Tidak saling menimpa diam-diam:** kalau orang lain sudah merevisi quotation lebih dulu, versi lamamu ditolak. Muat ulang, lalu ulangi perubahan. Draft purchase order dan tugas memakai simpanan terakhir.
 - Pakai versi plugin yang sama di semua komputer.
 
+## Dari HP (khusus pemilik)
+
+Plugin berjalan di komputer. Untuk chat dari aplikasi Claude di HP, sambungkan konektor **Supabase** di claude.ai lalu unggah skill di `hp/voltcraft-hp/` (ganti dulu `PROJECT_ID` dan `EMAIL`, lalu zip foldernya). Konektor itu punya akses penuh ke database, jadi pakai hanya untuk akun pemilik dan baca setiap permintaan izin. Anggota tim memakai web atau plugin. Denah, export Excel, dan import file butuh komputer.
+
 ## Update
 
 ### Claude Code

@@ -1,12 +1,20 @@
 ---
 name: proyek
-description: Papan tugas proyek - cek progres proyek sudah sampai mana, buat tugas, checklist, pindahkan status (todo, doing, review, done), penanggung jawab dan tenggat. Pakai untuk "progres proyek", "tugas hari ini", "tambah tugas", "sudah selesai".
+description: Papan tugas proyek - progres, buat tugas, checklist, pindah status (todo, doing, review, done), penanggung jawab dan tenggat. Pakai untuk "progres proyek", "sudah dikerjakan belum", "tugas hari ini", "tambah tugas", "sudah dipasang".
 ---
 # Proyek
 
 1. `lihat_tugas` dulu (boleh `project`). Jangan menebak id atau nama proyek.
-2. Laporan progres per proyek: jumlah done dari total, yang sedang dikerjakan, lalu yang lewat tenggat. Progres tugas = checklist selesai / total.
-3. Tambah atau ubah: `simpan_tugas`. Untuk ubah kirim `id` dan hanya kolom yang berubah. `checklist` mengganti seluruh daftar, jadi sertakan butir lama.
-4. Ringkas perubahan dan tunggu "ya" sebelum menyimpan.
-5. Quotation yang DEAL otomatis punya tugas "Pekerjaan / Work <nomor>" (label = nomor quotation): jangan buat lagi. "Sudah dikerjakan belum": lihat status dan checklist tugas itu.
-6. Papan visual: `buka_web` → `<url>#/proyek`. Menghapus tugas hanya dari web.
+2. Laporan: done dari total, yang sedang dikerjakan, lalu yang lewat tenggat. Progres tugas = checklist selesai / total.
+3. Quotation DEAL sudah punya tugas "Pekerjaan / Work <nomor>" (label = nomor quotation) dengan checklist siapkan barang, pasang, tes/commissioning, serah terima. Jangan buat lagi.
+4. Ubah: `simpan_tugas` dengan `id` dan hanya yang berubah. `checklist` mengganti seluruh daftar: kirim semua butir lama beserta `done`-nya.
+5. "Sudah dipasang": centang butir itu, usulkan status (`doing`, `review`, `done`), dan catat hal penting di `note` (sertakan isi note lama).
+6. Semua butir selesai: tawarkan `done`, lalu cek apakah barang sudah dikeluarkan dan pembayaran lunas (`lihat_quotation`).
+7. Papan visual: `buka_web` → `<url>#/proyek`. Hapus tugas hanya dari web.
+
+## Cara mencatat (berlaku untuk semua perubahan)
+1. Baca dulu data yang ada. Jangan menebak SKU, nama, gudang, nomor, atau angka; kalau kurang atau ambigu, tanya sekaligus dalam satu pesan.
+2. Tampilkan ringkasan yang akan disimpan, tunggu "ya". Satu "ya" untuk daftar yang ditampilkan utuh.
+3. Simpan. Kalau tool menolak, tampilkan pesannya apa adanya dan jangan diakali.
+4. Balas dengan bukti: nomor atau id, apa yang berubah, sisa atau status sesudahnya, dan langkah berikutnya bila ada.
+5. Beberapa barang dalam satu pesan: hitung barisnya, dan sesudah menyimpan sebutkan berapa yang berhasil dan mana yang gagal. Jangan ada yang dilewati diam-diam.

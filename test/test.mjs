@@ -440,3 +440,39 @@ test('revisi dengan versi lama ditolak, tidak menimpa', async () => {
   await assert.rejects(save(q.rev, 9), /sudah diubah orang lain/);
   assert.equal(Number((await rpc('quote.get', { number: q.number })).lines[0].qty), 2);
 });
+
+test('skill: semua tool chat dibahas, tidak ada nama tool karangan', async () => {
+  const { readdirSync } = await import('node:fs');
+  const root = new URL('../', import.meta.url);
+  const skills = readdirSync(new URL('skills/', root)).filter(n => !n.startsWith('.')).map(n => readFileSync(new URL(`skills/${n}/SKILL.md`, root), 'utf8')).join('\n');
+  const tools = [...readFileSync(new URL('server/mcp.mjs', root), 'utf8').matchAll(/^  \['([a-z_]+)', '/gm)].map(m => m[1]);
+  assert.equal(tools.length, 30);
+  assert.deepEqual(tools.filter(t => !skills.includes('`' + t + '`')), [], 'tool belum ada di skill');
+  const verbs = /`((?:cek|catat|batalkan|log|daftar|simpan|atur|import|lihat|status|export|buka)_[a-z]+)`/g;
+  assert.deepEqual([...skills.matchAll(verbs)].map(m => m[1]).filter(t => !tools.includes(t)), []);
+});
+
+test('skill HP: semua contoh aksi jalan di database, dengan bentuk SQL yang sama', async () => {
+  const skill = readFileSync(new URL('../hp/voltcraft-hp/SKILL.md', import.meta.url), 'utf8');
+  const { db, rpc } = await localDb();
+  await rpc('master.save', { entity: 'items', data: { sku: 'A1', name: 'lampu', sell_price: 1000, cost: 500 } });
+  await rpc('master.save', { entity: 'warehouses', data: { code: 'SBY', name: 'SBY' } });
+  const email = (await db.query('select email from members limit 1')).rows[0].email;
+  const template = skill.match(/```sql\n([\s\S]*?)```/)[1];
+  const vars = {};
+  const calls = [...skill.matchAll(/```text\n([\s\S]*?)```/g)].flatMap(m => m[1].trim().split('\n'));
+  assert.ok(calls.length > 25);
+  for (const line of calls) {
+    const [, action, json] = line.match(/^(\S+) (.*)$/);
+    const filled = json.replace(/"<(ID_\w+|REV)>"/g, (_, k) => vars[k]).replace('<NOMOR>', vars.NOMOR);
+    const body = JSON.stringify({ ...JSON.parse(filled), _via: 'chat (hp)' });
+    const sql = template.replace("'EMAIL'", `'${email}'`).replace("'AKSI'", `'${action}'`).replace('{"_via": "chat (hp)"}', () => body);
+    const out = (await db.exec(sql).catch(e => assert.fail(`${line}: ${e.message}`))).at(-2).rows[0].rc;
+    if (action === 'stock.post') vars.ID_STOK ??= out.id;
+    if (action === 'quote.save') { vars.NOMOR = out.number; vars.REV = out.rev; }
+    if (action === 'payment.add') vars.ID_BAYAR = out.payments.at(-1).id;
+    if (action === 'po.save') vars.ID_PO = out.id;
+    if (action === 'opname.save') vars.ID_OPNAME = out.id;
+  }
+  assert.equal((await db.query("select count(*)::int n from audit_log where via = 'chat (hp)'")).rows[0].n > 0, true);
+});

@@ -105,6 +105,10 @@ Every computer and app connected to the same Supabase project sees the same data
 - **No silent overwrite:** if someone else revised a quotation first, your older version is rejected. Reload and apply your change again. Purchase order and task drafts keep the last save.
 - Keep the plugin on the same version on every computer.
 
+## From your phone (owner only)
+
+The plugin runs on a computer. To chat from the Claude mobile app, connect the **Supabase** connector in claude.ai and upload the skill in `hp/voltcraft-hp/` (replace `PROJECT_ID` and `EMAIL` first, then zip the folder). That connector has full access to your database, so use it for the owner's account only and check each permission request. Team members should use the web app or the plugin. Floor plans, Excel export, and file import need a computer.
+
 ## Update
 
 ### Claude Code

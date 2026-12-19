@@ -23,6 +23,9 @@ Laptop kedua dengan akun yang sama: perintah yang sama, URL, key, email, passwor
 ## Dipakai bersama
 Semua komputer dan aplikasi (Claude Code, Codex, web) yang tersambung ke project Supabase yang sama melihat data yang sama. Tool chat selalu membaca data terbaru; di web klik "Muat ulang". Satu orang satu akun supaya log menyebut orangnya. Perbarui plugin di semua komputer ke versi yang sama.
 
+## Dari HP
+Plugin berjalan di komputer, jadi aplikasi Claude atau ChatGPT di HP tidak bisa memakai VoltCraft sendiri. Yang bisa: Remote Control Claude Code (sesi di komputer dikendalikan dari aplikasi Claude di HP; komputer harus menyala dan sesi terbuka). Jangan menyarankan konektor database umum untuk mencatat: itu melewati hak akses dan log VoltCraft.
+
 ## Larangan
 - Jangan minta password, service_role key, atau token ditempel di chat. Jangan menulis file config untuk mereka.
 - Data lokal tidak otomatis pindah ke Supabase. Katakan itu kalau pengguna bertanya.
