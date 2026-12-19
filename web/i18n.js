@@ -5,6 +5,8 @@ export const LOCALE = lang === 'en' ? 'en-GB' : 'id-ID';
 export function setLang(next) { localStorage.setItem('vc_lang', next); location.reload(); }
 
 const WORDS = `
+Kolom=Field|Nilai=Value|Jenis=Type|Dari gudang=From warehouse|Ke gudang=To warehouse|Referensi=Reference|Sebelum=Before|Sesudah=After|Data mentah (JSON)=Raw data (JSON)
+Muat ulang=Refresh|Ambil data terbaru=Get the latest data
 + Quotation langsung=+ Direct quotation|+ Quotation dari denah=+ Quotation from floor plan|Keluarkan barang langsung=Release goods now
 habis=out of stock|menipis=low
 Isi dari denah=Fill from floor plan|Tanpa denah=No floor plan|Lantai=Floor|Stok gudang=Warehouse stock|Ambil barang dari gudang=Take goods from warehouse|Jumlah quo=Quotes|Nilai=Value|Stok per grup=Stock by group|Qty stok=Stock qty|Nilai (harga jual)=Value (selling price)|Perlu order=Needs order|Aman=OK|Total tanpa cancel=Total without cancelled|Hold=Hold|Deal=Deal|Pekerjaan:=Work:|Belum mulai=Not started|SKU=SKU|Qty=Qty|Penjualan=Sales|HPP=COGS|Fee=Fee
@@ -62,6 +64,7 @@ const PATTERNS = [
   [/^aman \(ada (.+)\)$/, 'OK ($1 available)'],
   [/^kurang (\S+) \(ada (.+)\)$/, 'short $1 ($2 available)'],
   [/^Ada di (\S+)$/, 'In $1'],
+  [/^Lihat detail \((\d+)\)$/, 'Show details ($1)'],
   [/^Filter (.+)$/, (_, a) => `Filter ${t(a)}`],
   [/^(.+) baru$/, (_, a) => `New ${t(a).toLowerCase()}`],
   [/^Jumlah fisik (.+)$/, 'Physical count $1'],

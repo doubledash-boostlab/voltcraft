@@ -12,5 +12,12 @@ export const page = (title, buttons = []) => {
     b.onclick = () => Promise.resolve(fn()).catch(e => popup(e.message, { title: 'Gagal' }));
     $('#act').append(b);
   }
+  // data bisa berubah dari komputer lain; halaman rincian yang sedang diisi (PO, opname, denah) tidak diberi tombol ini
+  if (!/^#\/(po|opname|denah)\/\d/.test(location.hash)) {
+    const b = document.createElement('button');
+    b.textContent = 'Muat ulang'; b.title = 'Ambil data terbaru';
+    b.onclick = () => dispatchEvent(new Event('hashchange'));
+    $('#act').append(b);
+  }
   return $('#body');
 };

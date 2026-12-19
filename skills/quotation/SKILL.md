@@ -24,6 +24,8 @@ Alur satu proyek: denah (`denah`) → quotation → deal → tugas (`proyek`) da
 `lihat_denah` untuk id-nya. `cek_kebutuhan` dengan `design_id` (dan `floor` bila hanya satu lantai), tampilkan hasilnya, lalu `simpan_quotation` dengan `design_id`, `floor`, `wh` tanpa `lines`. Lantai tidak disebut: tanya "lantai berapa atau semua?" bila denahnya bertingkat.
 
 ## Revisi
+Sertakan `rev` dari `lihat_quotation`. Ditolak "sudah diubah orang lain": ambil ulang, tunjukkan bedanya, baru simpan lagi.
+
 `simpan_quotation` dengan `number` dan seluruh baris (bukan hanya yang berubah). Ambil baris lama dengan `lihat_quotation`. Revisi mengembalikan status ke draft. Gudang, proyek, designer, diskon, dan fee yang tidak dikirim tetap seperti semula. Jangan pakai `design_id` untuk revisi kecuali pengguna minta isi ulang dari denah: baris tambahan akan hilang.
 Harga: baris tanpa `price` memakai harga lama quotation itu; barang baru memakai harga jual. Isi `price` hanya bila pengguna mengubah harga. Untuk memperbarui ke harga terbaru, ambil dari `cek_stok` dan isi `price`. Saat `cek_kebutuhan`, sertakan `price` lama supaya totalnya sama dengan yang akan disimpan.
 

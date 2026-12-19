@@ -120,14 +120,14 @@ test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
     return r.isError ? Promise.reject(new Error(r.content[0].text)) : JSON.parse(r.content[0].text);
   };
   try {
-    await send('initialize', { protocolVersion: '2025-06-18' });
+    await send('initialize', { protocolVersion: '2025-06-18', clientInfo: { name: 'claude-code' } });
     const names = (await send('tools/list')).tools.map(x => x.name);
     assert.equal(names.length, 30);
     assert.equal(new Set(names).size, names.length, 'nama tool tidak boleh dobel');
     await tool('simpan_master', { entity: 'items', data: { sku: 'A1', name: '=HYPERLINK("x")' } });
     await tool('catat_stok', { type: 'masuk', sku: 'A1', qty: 3, to: 'UTAMA' });
     assert.equal((await tool('cek_stok', { q: 'A1' }))[0].on_hand, 3);
-    assert.equal((await tool('log_stok'))[0].via, 'chat');
+    assert.equal((await tool('log_stok'))[0].via, 'chat (claude-code)', 'log menyebut aplikasi yang mengubah');
     const out = path.join(home, 's.xlsx');
     assert.equal((await tool('export_excel', { report: 'stok', out })).baris, 1);
     await assert.rejects(tool('export_excel', { report: 'stok', out }), /EEXIST/);
@@ -312,7 +312,7 @@ test('pasang otomatis: tabel dibuat sekali, owner pertama terdaftar, proyek sala
   const cfg = { url: 'https://abc.supabase.co', email: 'a@b.co', db_url: 'postgresql://postgres.abc:x@pool:5432/postgres' };
   await migrate(cfg, async () => client);
   await migrate(cfg, async () => client);
-  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 9);
+  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 10);
   assert.deepEqual((await db.query('select email, role from members')).rows, [{ email: 'a@b.co', role: 'owner' }]);
   await assert.rejects(migrate({ ...cfg, db_url: 'postgresql://postgres.lain:x@pool:5432/postgres' }, async () => client), /bukan proyek/);
 });
@@ -429,4 +429,14 @@ test('quotation deal menjadi tugas proyek', async () => {
   assert.equal((await rpc('task.list')).length, 1, 'tidak dobel');
   await a('batal');
   assert.equal((await rpc('task.list')).length, 1, 'tugas tidak dihapus walau batal');
+});
+
+test('revisi dengan versi lama ditolak, tidak menimpa', async () => {
+  const { rpc } = await localDb();
+  await rpc('master.save', { entity: 'items', data: { sku: 'R1', name: 'x', sell_price: 100 } });
+  const q = await rpc('quote.save', { customer: 'C', lines: [{ sku: 'R1', qty: 1 }] });
+  const save = (rev, qty) => rpc('quote.save', { number: q.number, rev, lines: [{ sku: 'R1', qty }] });
+  await save(q.rev, 2);
+  await assert.rejects(save(q.rev, 9), /sudah diubah orang lain/);
+  assert.equal(Number((await rpc('quote.get', { number: q.number })).lines[0].qty), 2);
 });

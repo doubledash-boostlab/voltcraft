@@ -20,6 +20,9 @@ Sekali per komputer:
 
 Laptop kedua dengan akun yang sama: perintah yang sama, URL, key, email, password yang sama, connection string dikosongkan. Datanya sama.
 
+## Dipakai bersama
+Semua komputer dan aplikasi (Claude Code, Codex, web) yang tersambung ke project Supabase yang sama melihat data yang sama. Tool chat selalu membaca data terbaru; di web klik "Muat ulang". Satu orang satu akun supaya log menyebut orangnya. Perbarui plugin di semua komputer ke versi yang sama.
+
 ## Larangan
 - Jangan minta password, service_role key, atau token ditempel di chat. Jangan menulis file config untuk mereka.
 - Data lokal tidak otomatis pindah ke Supabase. Katakan itu kalau pengguna bertanya.

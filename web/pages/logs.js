@@ -10,6 +10,19 @@ import { page } from '../components/page.js';
 const STEP = 100;
 let range = lastWeek(); // dipakai bersama tab Stok dan User
 
+// rincian yang bisa dibuka: tabel Sebelum/Sesudah, baris baru atau berubah ditandai, JSON asli di bawahnya
+const cell = (lines, other) => lines.map(l => other && !other.includes(l) ? `<mark>${esc(l)}</mark>` : esc(l)).join('<br>');
+const table = (head, rows) => `<table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+const detail = e => {
+  // stok: satu kejadian = daftar kolom dan nilai; user: sebelum dan sesudah
+  const rows = e.fields ?? e.changes;
+  if (!rows?.length) return '';
+  return `<details><summary>Lihat detail (${rows.length})</summary>${e.fields
+    ? table(['Kolom', 'Nilai'], e.fields.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join(''))
+    : table(['Kolom', 'Sebelum', 'Sesudah'], e.changes.map(c => `<tr><th>${esc(c.field)}</th><td>${cell(c.before)}</td><td>${cell(c.after, c.before)}</td></tr>`).join(''))}
+    <details><summary>Data mentah (JSON)</summary><pre>${esc(JSON.stringify(e.raw, null, 2))}</pre></details></details>`;
+};
+
 async function timeline({ action, event, pickLabel, name }) {
   const body = page('Log aktivitas');
   const ago = n => day(Date.now() - n * 864e5);
@@ -26,7 +39,7 @@ async function timeline({ action, event, pickLabel, name }) {
     $('.timeline', body).innerHTML = list.slice(0, shown).map(e => {
       const at = new Date(e.row.ts);
       return `<li class="${e.tone}"><time>${esc(at.toLocaleDateString('id-ID'))}<b>${esc(at.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }))}</b></time><i aria-hidden="true">${e.mark}</i>
-        <div><h3>${esc(e.title)}</h3><div class="card">${e.detail ? `<p>${esc(e.detail)}</p>` : ''}<small>${esc(e.row.actor || '–')} · ${esc(e.row.via || '–')}</small></div></div></li>`;
+        <div><h3>${esc(e.title)}</h3><div class="card">${e.detail ? `<p>${esc(e.detail)}</p>` : ''}<small>${esc(e.row.actor || '–')} · ${esc(e.row.via || '–')}</small>${detail(e)}</div></div></li>`;
     }).join('');
     $('[data-more]', body).hidden = list.length <= shown;
   };

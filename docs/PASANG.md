@@ -83,6 +83,10 @@ Web untuk tim tanpa plugin: unggah folder `web/` ke hosting statis, isi `url` da
 
 Memindahkan data asli dari file CSV: lihat petunjuk di awal `supabase/impor-data-asli.sql`.
 
+Susunan folder: `skills/` (alur chat), `server/` (alat chat dan web lokal), `web/` (`pages`, `components`, `domain`, `styles`), `supabase/migrations/` (database), `test/`.
+
+Pemakaian bersama, log, dan muat ulang: lihat bagian **Dipakai bersama** di [README](../README.id.md).
+
 ## 5. Email, Calendar, Drive
 
 Pakai connector di akun Claude / ChatGPT masing-masing. Plugin tidak menyimpan akses email.

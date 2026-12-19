@@ -96,6 +96,16 @@ order kekurangan untuk Q2601-001
 omset dan profit tahun ini
 ```
 
+## Dipakai bersama
+
+Semua komputer dan aplikasi yang tersambung ke project Supabase yang sama melihat data yang sama, baik Claude Code, Codex, maupun web.
+
+- **Satu orang satu akun** (halaman Team dan user Supabase), supaya log menyebut siapa yang mengubah.
+- **Log aktivitas** menampilkan akun, waktu, dan asalnya: web, atau chat beserta nama aplikasinya.
+- **Data terbaru:** chat selalu membaca data langsung. Di web, klik **Muat ulang**.
+- **Tidak saling menimpa diam-diam:** kalau orang lain sudah merevisi quotation lebih dulu, versi lamamu ditolak. Muat ulang, lalu ulangi perubahan. Draft purchase order dan tugas memakai simpanan terakhir.
+- Pakai versi plugin yang sama di semua komputer.
+
 ## Update
 
 ### Claude Code

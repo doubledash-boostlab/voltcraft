@@ -55,7 +55,7 @@ export async function quoteForm(q = {}, lines = [], done = r => (location.hash =
     { k: 'lines', label: 'Daftar barang', req: true, mount: lineTable(stockOf, 'wh', plan ? source : undefined), value: formatLines(lines) },
     ...(inside ? [pic('designer', 'PIC desain (Designer)', { section: 'Tim dan fee (fee tidak dicetak ke customer)' }), { k: 'fee_design', label: 'Fee desain (Rp)', rule: 'money', mode: 'decimal', value: q.fee_design || '' },
       pic('testcom_by', 'PIC testcom'), { k: 'fee_testcom', label: 'Fee testcom (Rp)', rule: 'money', mode: 'decimal', value: q.fee_testcom || '' }] : [])],
-    async v => done(await rpc('quote.save', { ...v, number: q.number, design_id: designId, discount_pct: Number(v.discount_pct || 0), lines: parseLines(v.lines || '') })),
+    async v => done(await rpc('quote.save', { ...v, number: q.number, rev: q.rev, design_id: designId, discount_pct: Number(v.discount_pct || 0), lines: parseLines(v.lines || '') })),
     { preview: summary, wide: true });
 }
 

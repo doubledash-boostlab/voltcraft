@@ -30,7 +30,7 @@ const TOOLS = [
   ['atur_relasi', 'Relasi aksesoris: sku butuh/cocok/pengganti related_sku.', obj({ sku: S, related_sku: S, kind: { enum: ['butuh', 'cocok', 'pengganti'] }, qty: N, remove: B }, ['sku', 'related_sku', 'kind']), 'relations.save', true],
   ['import_barang', 'Import banyak barang + stok awal. Beri rows[] atau file (path JSON {rows,relations}). commit=false menampilkan preview; commit=true hanya setelah pengguna setuju.', obj({ rows: { type: 'array', items: { type: 'object' } }, relations: { type: 'array', items: { type: 'object' } }, file: S, commit: B }), 'import.items', true],
   ['cek_kebutuhan', 'Hitung daftar barang: stok cukup atau tidak, aksesoris yang kurang, subtotal, diskon, pajak, total. Tanpa lines, beri design_id (dan floor) untuk menghitung dari denah.', obj({ lines, design_id: N, floor: N, wh: S, discount_pct: N, tax_pct: N }), 'quote.check'],
-  ['simpan_quotation', 'Buat quotation draft, atau revisi bila number diisi (semua baris diganti; baris tanpa price memakai harga lama quotation itu; gudang, proyek, fee yang tidak dikirim tetap). Tanpa lines, design_id membuat baris dari denah: floor = satu lantai, kosong = semua, aksesoris wajib ikut. fee_design, fee_testcom (Rupiah) dan testcom_by bersifat INTERNAL (owner/admin), jangan pernah ditulis di teks, PDF, atau email untuk customer.', obj({ number: S, customer: S, project: S, designer: S, wh: S, discount_pct: N, tax_pct: N, notes: S, design_id: N, floor: N, fee_design: N, fee_testcom: N, testcom_by: S, lines }), 'quote.save', true],
+  ['simpan_quotation', 'Buat quotation draft, atau revisi bila number diisi (semua baris diganti; isi rev dari lihat_quotation supaya perubahan orang lain tidak tertimpa; baris tanpa price memakai harga lama quotation itu; gudang, proyek, fee yang tidak dikirim tetap). Tanpa lines, design_id membuat baris dari denah: floor = satu lantai, kosong = semua, aksesoris wajib ikut. fee_design, fee_testcom (Rupiah) dan testcom_by bersifat INTERNAL (owner/admin), jangan pernah ditulis di teks, PDF, atau email untuk customer.', obj({ number: S, rev: N, customer: S, project: S, designer: S, wh: S, discount_pct: N, tax_pct: N, notes: S, design_id: N, floor: N, fee_design: N, fee_testcom: N, testcom_by: S, lines }), 'quote.save', true],
   ['lihat_quotation', 'Satu quotation (number) atau daftar (opsional status).', obj({ number: S, status: S }), null],
   ['status_quotation', 'Ubah status: draft > disetujui > terkirim > deal (stok dipesan) > selesai (stok keluar dari gudang wh; ditolak kalau kurang). hold = ditunda (pesanan stok dilepas), lanjut = kembali ke status sebelum hold, atau batal. Konfirmasi dulu.', obj({ number: S, status: { enum: ['disetujui', 'terkirim', 'deal', 'selesai', 'batal', 'hold', 'lanjut'] }, wh: S }, ['number', 'status']), 'quote.status', true],
   ['cek_proyek', 'Kesiapan stok satu quotation/proyek: kebutuhan per barang, tersedia tiap gudang, kurang di gudang quotation, sedang di-order, dan daftar PO terkait.', obj({ number: S }, ['number']), 'quote.stock'],
@@ -81,11 +81,14 @@ async function quoteArgs(call, args) {
   return next;
 }
 
+// aplikasi yang memakai (Claude Code, Codex, ...) ikut tercatat di log
+let via = 'chat';
+
 async function run(name, args) {
   const tool = TOOLS.find(t => t[0] === name);
   if (!tool) throw new Error('Tool tidak dikenal: ' + name);
   const { rpc, url, mode } = await backend();
-  const call = (action, p) => rpc(action, { ...p, _via: 'chat' });
+  const call = (action, p) => rpc(action, { ...p, _via: via });
   if (name === 'buka_web') return { url, mode, ...(mode === 'lokal'
     ? { catatan: 'Data lokal di ~/.voltcraft/db (belum tersambung Supabase).', cara_sambung: `node "${fileURLToPath(new URL('../scripts/connect.mjs', import.meta.url))}"` }
     : { catatan: 'Tersambung Supabase.' }) };
@@ -144,7 +147,8 @@ createInterface({ input: process.stdin }).on('line', async line => {
   try { msg = JSON.parse(line); } catch { return reply(null, null, { code: -32700, message: 'parse error' }); }
   const { id, method, params = {} } = msg;
   if (id === undefined) return; // notifikasi
-  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.3.7' } });
+  if (method === 'initialize' && params.clientInfo?.name) via = `chat (${String(params.clientInfo.name).slice(0, 40)})`;
+  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.3.8' } });
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: TOOLS.map(([name, description, inputSchema, , writes]) => ({ name, description, inputSchema, annotations: { readOnlyHint: !writes && name !== 'export_excel' } })) });
   if (method !== 'tools/call') return reply(id, null, { code: -32601, message: 'method tidak dikenal' });

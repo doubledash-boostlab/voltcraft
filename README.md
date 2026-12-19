@@ -95,6 +95,16 @@ order kekurangan untuk Q2601-001                 (order what is missing)
 omset dan profit tahun ini                       (revenue and profit this year)
 ```
 
+## Use it together
+
+Every computer and app connected to the same Supabase project sees the same data, whether it is Claude Code, Codex, or the web app.
+
+- **One account per person** (Team page plus a Supabase user), so the log shows who did what.
+- **Activity log** shows the account, the time, and the source: web, or chat with the app name.
+- **Latest data:** chat always reads live data. In the web app, click **Muat ulang** (Refresh).
+- **No silent overwrite:** if someone else revised a quotation first, your older version is rejected. Reload and apply your change again. Purchase order and task drafts keep the last save.
+- Keep the plugin on the same version on every computer.
+
 ## Update
 
 ### Claude Code

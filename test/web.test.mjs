@@ -176,3 +176,18 @@ test('keluarkan barang langsung: langkah status yang tersisa', async () => {
   assert.deepEqual(releaseSteps('deal'), ['selesai']);
   for (const s of ['selesai', 'batal', 'hold']) assert.deepEqual(releaseSteps(s), []);
 });
+
+test('log: perubahan dibaca per kolom, bukan JSON mentah', async () => {
+  const { changes, describeChange } = await import('../web/domain/audit.js');
+  const r = { before: { checklist: [{ t: 'A', done: false }], note: null, updated_at: '1' }, after: { checklist: [{ t: 'A', done: true }], note: 'ok', updated_at: '2' } };
+  assert.deepEqual(changes(r), [{ field: 'checklist', before: ['○ A'], after: ['✓ A'] }, { field: 'note', before: ['–'], after: ['ok'] }]);
+  assert.equal(describeChange(r), 'checklist diubah; note: – → ok');
+  assert.deepEqual(changes({ after: { name: 'X' } }), [{ field: 'name', before: ['–'], after: ['X'] }]);
+});
+
+test('log stok punya rincian yang bisa dibuka', async () => {
+  const { stockEvent } = await import('../web/domain/audit.js');
+  const e = stockEvent({ type: 'masuk', sku: 'A', name: 'x', qty: '2', from: null, to: 'SBY' });
+  assert.deepEqual(e.fields.slice(2, 5), [['Jumlah', 2], ['Dari gudang', '–'], ['Ke gudang', 'SBY']]);
+  assert.equal(e.raw.sku, 'A');
+});

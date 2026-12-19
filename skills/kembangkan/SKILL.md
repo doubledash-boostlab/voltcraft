@@ -15,7 +15,7 @@ Folder plugin adalah dua tingkat di atas file ini. Kerjakan di salinan repo mili
 | Perabot | `web/editor/denah.js` → `FURNITURE` (nama, lebar, panjang, tinggi meter) |
 | Perilaku denah 2D/3D | `web/editor/denah.js` |
 | Halaman web | `web/pages/` (satu file per halaman); daftarkan di `web/app.js` (`PAGES`) dan `web/components/menu.js` |
-| Komponen (tabel, form, popup, kartu, grafik) | `web/components/` |
+| Komponen | `web/components/`: `grid` + `column-filter` (tabel), `form`, `popup`, `line-table` (barang quotation), `page`, `menu`, `chart` |
 | Aturan bisnis tanpa layar (hitungan, validasi, laporan) | `web/domain/`; tulis tes dulu di `test/web.test.mjs` |
 | Koneksi server | `web/core/api.js` |
 | Tampilan | `web/styles/` (warna dan font di `tokens.css`) |
