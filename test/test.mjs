@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sign } from '../server/web.mjs';
+import { buildSetup } from '../scripts/sql.mjs';
 import { localDb } from '../server/backend.mjs';
 
 test('stok, mutasi, quotation, log, hak akses', async () => {
@@ -120,7 +121,7 @@ test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
   };
   try {
     await send('initialize', { protocolVersion: '2025-06-18' });
-    assert.equal((await send('tools/list')).tools.length, 22);
+    assert.equal((await send('tools/list')).tools.length, 29);
     await tool('simpan_master', { entity: 'items', data: { sku: 'A1', name: '=HYPERLINK("x")' } });
     await tool('catat_stok', { type: 'masuk', sku: 'A1', qty: 3, to: 'UTAMA' });
     assert.equal((await tool('cek_stok', { q: 'A1' }))[0].on_hand, 3);
@@ -128,6 +129,20 @@ test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
     const out = path.join(home, 's.xlsx');
     assert.equal((await tool('export_excel', { report: 'stok', out })).baris, 1);
     await assert.rejects(tool('export_excel', { report: 'stok', out }), /EEXIST/);
+    // order dan opname dari chat
+    const po = await tool('simpan_order', { vendor: 'PT Uji', warehouse: 'UTAMA', lines: [{ sku: 'A1', qty: 2 }] });
+    assert.match(po.number, /^PO/);
+    await tool('status_order', { id: po.id, status: 'dipesan' });
+    assert.equal((await tool('lihat_order', { status: 'dipesan' }))[0].vendor, 'PT Uji');
+    const so = await tool('simpan_opname', { warehouse: 'UTAMA' });
+    await tool('simpan_opname', { id: so.id, lines: [{ sku: 'A1', counted: 7 }] });
+    await tool('simpan_opname', { id: so.id, lines: [] });
+    assert.equal((await tool('lihat_opname', { id: so.id }))[0].lines.find(l => l.sku === 'A1').counted, 7, 'hitungan lama tidak hilang');
+    for (const report of ['order', 'opname', 'stok', 'vendor']) {
+      const file = path.join(home, `${report}.xlsx`);
+      assert.ok((await tool('export_excel', { report, out: file })).baris >= 1, report);
+    }
+    assert.ok(Array.isArray(await tool('daftar_laporan')));
     const web = await tool('buka_web');
     const { origin, searchParams } = new URL(web.url);
     const token = searchParams.get('k');
@@ -211,16 +226,46 @@ test('log bisa diminta per rentang tanggal', async () => {
   }
 });
 
+test('kode gudang tidak boleh memuat HTML', async () => {
+  const { db, rpc } = await localDb();
+  const save = code => rpc('master.save', { entity: 'warehouses', data: { code, name: 'G' } });
+  for (const code of ['x"><img src=x onerror=alert(1)>', "a'b", 'a&b']) await assert.rejects(save(code), /kode_gudang/);
+  await save('BALI 2/A-1_b.');
+  await db.close();
+});
+
+test('setup.sql: install baru, jalan ulang, dan update dari pasang manual', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const read = f => readFile(new URL('../supabase/' + f, import.meta.url), 'utf8');
+  const setup = await read('setup.sql');
+  assert.equal(setup, await buildSetup(), 'setup.sql basi: jalankan npm run sql');
+  const files = (await readdir(new URL('../supabase/migrations/', import.meta.url))).filter(f => f.endsWith('.sql')).sort();
+  for (const manual of [0, 2, files.length]) { // baru, pasang manual sebagian, pasang manual lengkap
+    const { db } = await localDb();
+    await db.exec('drop schema public cascade; create schema public; grant usage on schema public to public;');
+    await db.exec('do $$ begin create role anon; create role authenticated; exception when duplicate_object then null; end $$');
+    for (const f of files.slice(0, manual)) await db.exec(await read('migrations/' + f));
+    await db.exec(setup);
+    await db.exec(setup);
+    assert.deepEqual((await db.query('select name from rc_migrations order by name')).rows.map(r => r.name), files);
+    await db.exec("insert into members values ('a@x.id', 'A', 'owner', true); set role authenticated; set request.jwt.claims = '{\"email\":\"a@x.id\"}';");
+    for (const action of ['me', 'task.list', 'po.list', 'log.audit']) await db.query('select rc($1)', [action]);
+    await assert.rejects(db.query('select * from rc_migrations'), /permission denied/);
+    await assert.rejects(db.query("select rc_core('me', '{}')"), /permission denied/);
+    await db.close();
+  }
+});
+
 test('versi di web sama dengan package.json', async () => {
   const { readFile } = await import('node:fs/promises');
   const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url)));
   assert.equal((await import('../web/version.js')).VERSION, version);
 });
 
-test('migration.sql memindahkan data asli tanpa menggandakan', async () => {
+test('impor-data-asli.sql memindahkan data asli tanpa menggandakan', async () => {
   const { readFile } = await import('node:fs/promises');
   const { db, rpc } = await localDb();
-  const sql = await readFile(new URL('../supabase/migration.sql', import.meta.url), 'utf8');
+  const sql = await readFile(new URL('../supabase/impor-data-asli.sql', import.meta.url), 'utf8');
   await db.exec(sql);
   await db.exec(sql);
   await db.exec(`insert into impor.barang (sku, name, vendor, sell_price, cost) values ('REAL-1', 'Barang asli', 'PT Asli', 'Rp 150.000', '2,5');
@@ -245,4 +290,54 @@ test('terjemahan Inggris stabil', async () => {
   const samples = [...keys, '1 item', '2 item   |   1 item dipilih', '3 baris · 2 kelompok', 'Halaman 1 / 2', 'Gudang UTAMA', 'Vendor baru', 'Filter Nama', 'Ubah vendor', 'Dibayar Rp 0', 'PO1 · Gudang UTAMA', 'Jumlah fisik A-1', 'Revisi Q1', 'Tandai selesai', 'Status:', '1 dari 2 tugas selesai', 'Piutang 2026', 'Tenggat 2026-01-01'];
   for (const s of samples) assert.equal(t(t(s)), t(s), s);
   assert.equal(t('Stok'), 'Stock');
+});
+
+test('pasang otomatis: tabel dibuat sekali, owner pertama terdaftar, proyek salah ditolak', async () => {
+  const { migrate } = await import('../server/backend.mjs');
+  const { db } = await localDb();
+  await db.exec('drop schema public cascade; create schema public');
+  const client = { query: async (sql, params) => params ? db.query(sql, params) : db.exec(sql), end: async () => {} };
+  const cfg = { url: 'https://abc.supabase.co', email: 'a@b.co', db_url: 'postgresql://postgres.abc:x@pool:5432/postgres' };
+  await migrate(cfg, async () => client);
+  await migrate(cfg, async () => client);
+  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 5);
+  assert.deepEqual((await db.query('select email, role from members')).rows, [{ email: 'a@b.co', role: 'owner' }]);
+  await assert.rejects(migrate({ ...cfg, db_url: 'postgresql://postgres.lain:x@pool:5432/postgres' }, async () => client), /bukan proyek/);
+});
+
+test('sambung satu langkah: config tersimpan hanya kalau login berhasil', async () => {
+  const { createServer } = await import('node:http');
+  const { readFile, stat } = await import('node:fs/promises');
+  const fake = createServer((req, res) => {
+    let raw = '';
+    req.on('data', c => raw += c).on('end', () => {
+      const bad = req.url.startsWith('/auth') && JSON.parse(raw).password !== 'benar';
+      res.writeHead(bad ? 400 : 200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(bad ? { msg: 'Invalid login' } : { access_token: 't' }));
+    });
+  });
+  await new Promise(r => fake.listen(4393, '127.0.0.1', r));
+  const home = await mkdtemp(path.join(tmpdir(), 'voltcraft-'));
+  const run = password => new Promise(done => {
+    const proc = spawn('node', [fileURLToPath(new URL('../scripts/connect.mjs', import.meta.url))], { env: { ...process.env, VOLTCRAFT_HOME: home } });
+    proc.stdin.end(`http://127.0.0.1:4393\nanon\na@b.co\n${password}\n\n`);
+    proc.on('exit', done);
+  });
+  try {
+    assert.equal(await run('salah'), 1);
+    await assert.rejects(stat(path.join(home, 'config.json')));
+    assert.equal(await run('benar'), 0);
+    assert.deepEqual(JSON.parse(await readFile(path.join(home, 'config.json'), 'utf8')), { url: 'http://127.0.0.1:4393', anon_key: 'anon', email: 'a@b.co', password: 'benar' });
+    if (process.platform !== 'win32') assert.equal((await stat(path.join(home, 'config.json'))).mode & 0o777, 0o600);
+  } finally { fake.close(); }
+});
+
+test('koneksi database selalu memeriksa sertifikat server', async () => {
+  const { pgOptions } = await import('../server/backend.mjs');
+  const ca = fileURLToPath(new URL('../package.json', import.meta.url));
+  const o = await pgOptions({ db_url: 'postgresql://postgres.abc:x@pool:5432/postgres?sslmode=no-verify', db_ca: ca });
+  assert.equal(o.ssl.rejectUnauthorized, true);
+  assert.match(o.ssl.ca, /voltcraft/);
+  assert.doesNotMatch(o.connectionString, /sslmode/);
+  await assert.rejects(pgOptions({ db_url: 'postgresql://x@pool/postgres' }), /sertifikat/);
 });

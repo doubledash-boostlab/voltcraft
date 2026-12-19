@@ -69,7 +69,7 @@ const PATTERNS = [
   [/^Lantai (\d+)$/, 'Floor $1'],
   [/^(Lebar|Panjang) \((.*)\)$/, (_, a, u) => `${a === 'Lebar' ? 'Width' : 'Length'} (${u})`],
   [/^Posisi ([xy]) \(m\)$/, 'Position $1 (m)'],
-  [/^Database belum punya tabel Inventory\..*$/, 'The database has no Inventory tables yet. Run supabase/migrations/0003_inventory.sql in the Supabase SQL Editor, then reload.'],
+  [/^Database belum punya tabel Inventory\..*$/, 'The database has no Inventory tables yet. Run supabase/setup.sql in the Supabase SQL Editor, then reload.'],
   // pesan dari database
   [/^Stok tidak cukup: ada (.*), diminta (.*)\.$/, 'Not enough stock: $1 available, $2 requested.'],
   [/^SKU "?(.*?)"? tidak ditemukan\.$/, 'SKU "$1" not found.'],

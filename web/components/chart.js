@@ -1,4 +1,4 @@
-import { LOCALE } from './i18n.js';
+import { LOCALE } from '../i18n.js';
 // Omset vs profit kotor per bulan, 12 bulan sampai bulan `now` (dashboard: satu tahun kalender). Dihitung dari daftar quotation yang deal atau selesai.
 // Omset = subtotal setelah diskon (tanpa pajak). Profit = omset - HPP, hanya untuk quotation yang harga modalnya lengkap.
 const COLOR = { omset: '#3987e5', profit: '#199e70' };

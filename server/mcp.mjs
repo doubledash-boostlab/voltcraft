@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 // Server MCP (stdio) tanpa dependency. Claude Code dan Codex memakai file yang sama.
-import { readFile, writeFile, realpath } from 'node:fs/promises';
+import { readFile, writeFile, realpath, mkdir, readdir, stat } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 import { backend } from './backend.mjs';
 import { xlsx } from '../web/xlsx.js';
+import { stockReport, orderReport, opnameReport, mergeCounts } from '../web/domain/reports.js';
+
+// "rak" laporan: semua export tanpa out tersimpan di sini supaya bisa dibuka lagi
+const LIBRARY = path.join(homedir(), 'Documents', 'VoltCraft');
 
 const S = { type: 'string' }, N = { type: 'number' }, B = { type: 'boolean' };
 const lines = { type: 'array', items: { type: 'object', properties: { sku: S, qty: N, room: S, price: N }, required: ['sku', 'qty'] } };
@@ -33,7 +38,14 @@ const TOOLS = [
   ['dashboard', 'Ringkasan stok, penjualan, piutang, barang yang perlu dipesan.', obj(), 'dashboard'],
   ['lihat_denah', 'Daftar denah, atau isi satu denah bila id diisi.', obj({ id: N }), null],
   ['simpan_denah', 'Buat/ubah denah listrik. Satuan meter, x ke kanan, y ke bawah. design={unit:"m"|"ft", rooms:[{name,x,y,w,h}], openings:[{kind:"pintu"|"jendela",x,y,w,rot}] (di garis dinding; rot 0=dinding bawah, 90=kiri, 180=atas, 270=kanan), items:[{symbol,sku?,x,y,room}], wires:[{type:"lampu"|"daya",points:[[x,y],...]}], furniture:[{type,x,y,rot}]}. symbol: lampu, downlight, lampu_dinding, tube, kipas, exhaust, stopkontak6, stopkontak16, saklar, saklar2, saklar3, db, panel, gateway, relay, sensor, cctv, ap, ac. furniture type: sofa, kasur, meja_makan, meja, kursi, lemari, kompor, wastafel, kloset, mesin_cuci, tangga, lift. Untuk ubah sertakan id, rev terbaru, dan SELURUH isi.', obj({ id: N, rev: N, name: S, customer: S, design: obj({ unit: S, rooms: { type: 'array' }, openings: { type: 'array' }, items: { type: 'array' }, wires: { type: 'array' }, furniture: { type: 'array' } }, ['rooms', 'items']) }, ['design']), 'design.save', true],
-  ['export_excel', 'Simpan data ke file .xlsx. report: stok, log, atau quotation (isi number).', obj({ report: { enum: ['stok', 'log', 'quotation'] }, number: S, out: S }, ['report']), null],
+  ['lihat_order', 'Daftar purchase order ke vendor (number, vendor, gudang, status, barang). Filter id, vendor, atau status.', obj({ id: N, vendor: S, status: { enum: ['draft', 'dipesan', 'diterima', 'batal'] } }), null],
+  ['simpan_order', 'Buat draft purchase order (vendor, warehouse, lines), atau ubah draft (id; lines mengganti seluruh daftar). Konfirmasi dulu.', obj({ id: N, vendor: S, warehouse: S, note: S, lines: { type: 'array', items: obj({ sku: S, qty: N, cost: N }, ['sku', 'qty']) } }), 'po.save', true],
+  ['status_order', 'Ubah status purchase order: draft > dipesan > diterima (stok masuk otomatis), atau batal. Konfirmasi dulu.', obj({ id: N, status: { enum: ['dipesan', 'diterima', 'batal'] } }, ['id', 'status']), 'po.status', true],
+  ['lihat_opname', 'Daftar stok opname dengan jumlah sistem dan fisik per barang. Filter id atau status.', obj({ id: N, status: { enum: ['draft', 'selesai', 'batal'] } }), null],
+  ['simpan_opname', 'Mulai stok opname satu gudang (warehouse), atau isi hasil hitung (id, lines sku + counted). Boleh sebagian; hitungan lain tidak hilang.', obj({ id: N, warehouse: S, note: S, lines: { type: 'array', items: obj({ sku: S, counted: N }, ['sku', 'counted']) } }), 'opname.save', true],
+  ['status_opname', 'Selesaikan stok opname (stok dikoreksi sesuai hitungan fisik) atau batalkan. Tampilkan selisih dan konfirmasi dulu.', obj({ id: N, status: { enum: ['selesai', 'batal'] } }, ['id', 'status']), 'opname.status', true],
+  ['export_excel', 'Simpan laporan ke file .xlsx di Documents/VoltCraft. report: stok, order, opname, log, vendor, customer, atau quotation (isi number). order/opname bisa dibatasi dengan id.', obj({ report: { enum: ['stok', 'order', 'opname', 'log', 'vendor', 'customer', 'quotation'] }, number: S, id: N, out: S }, ['report']), null],
+  ['daftar_laporan', 'File laporan Excel yang pernah dibuat (Documents/VoltCraft), terbaru dulu.', obj(), null],
   ['buka_web', 'Alamat web VoltCraft (tabel, dashboard, quotation, denah 2D/3D).', obj(), null],
 ];
 
@@ -56,14 +68,41 @@ async function run(name, args) {
   if (!tool) throw new Error('Tool tidak dikenal: ' + name);
   const { rpc, url, mode } = await backend();
   const call = (action, p) => rpc(action, { ...p, _via: 'chat' });
-  if (name === 'buka_web') return { url, mode, catatan: mode === 'lokal' ? 'Data lokal di ~/.voltcraft/db (belum tersambung Supabase).' : 'Tersambung Supabase.' };
+  if (name === 'buka_web') return { url, mode, ...(mode === 'lokal'
+    ? { catatan: 'Data lokal di ~/.voltcraft/db (belum tersambung Supabase).', cara_sambung: `node "${fileURLToPath(new URL('../scripts/connect.mjs', import.meta.url))}"` }
+    : { catatan: 'Tersambung Supabase.' }) };
   if (name === 'lihat_quotation') return args.number ? call('quote.get', args) : call('quote.list', args);
   if (name === 'lihat_denah') return args.id ? call('design.get', args) : call('design.list', {});
+  const pick = list => list.filter(x => (args.id == null || x.id === args.id) && (!args.status || x.status === args.status) && (!args.vendor || x.vendor === args.vendor));
+  if (name === 'lihat_order') return pick(await call('po.list', {}));
+  if (name === 'lihat_opname') return pick(await call('opname.list', {}));
+  if (name === 'simpan_opname') {
+    let { id, lines } = args, made;
+    if (!id) { made = await call('opname.save', args); id = made.id; if (!lines) return made; }
+    const current = (await call('opname.list', {})).find(x => x.id === id);
+    if (lines && current) lines = mergeCounts(current.lines, lines);
+    return { ...made, ...await call('opname.save', { id, note: args.note, ...(lines && { lines }) }) };
+  }
+  if (name === 'daftar_laporan') {
+    const names = (await readdir(LIBRARY).catch(() => [])).filter(f => f.endsWith('.xlsx'));
+    const files = await Promise.all(names.map(async f => ({ file: path.join(LIBRARY, f), dibuat: (await stat(path.join(LIBRARY, f))).mtime.toISOString() })));
+    return files.sort((a, b) => b.dibuat.localeCompare(a.dibuat)).slice(0, 50);
+  }
   if (name === 'export_excel') {
-    const rows = args.report === 'stok' ? await call('items.list', {})
-      : args.report === 'log' ? await call('log.movements', { limit: 5000 })
-      : (await call('quote.get', args)).lines;
-    const out = await safePath(args.out || path.join(homedir(), 'Downloads', `voltcraft-${args.report}-${Date.now()}.xlsx`));
+    const reports = {
+      stok: async () => stockReport(await call('items.list', {}), (await call('master.list', { entity: 'warehouses' })).map(w => w.code)),
+      order: async () => orderReport(pick(await call('po.list', {}))),
+      opname: async () => opnameReport(pick(await call('opname.list', {}))),
+      log: () => call('log.movements', { limit: 5000 }),
+      vendor: () => call('master.list', { entity: 'vendors' }),
+      customer: () => call('master.list', { entity: 'customers' }),
+      quotation: async () => (await call('quote.get', { number: args.number })).lines,
+    };
+    if (!Object.hasOwn(reports, args.report)) throw new Error('Laporan tidak dikenal: ' + args.report);
+    const rows = await reports[args.report]();
+    if (!args.out) await mkdir(LIBRARY, { recursive: true });
+    const stamp = new Date().toLocaleString('sv').replace(/[ :]/g, '-');
+    const out = await safePath(args.out || path.join(LIBRARY, `${args.report}-${stamp}.xlsx`));
     if (!out.endsWith('.xlsx')) throw new Error('Nama file harus berakhiran .xlsx');
     await writeFile(out, xlsx(rows), { flag: 'wx' });
     return { file: out, baris: rows.length };
@@ -86,7 +125,7 @@ createInterface({ input: process.stdin }).on('line', async line => {
   try { msg = JSON.parse(line); } catch { return reply(null, null, { code: -32700, message: 'parse error' }); }
   const { id, method, params = {} } = msg;
   if (id === undefined) return; // notifikasi
-  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.2.1' } });
+  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.3.0' } });
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: TOOLS.map(([name, description, inputSchema, , writes]) => ({ name, description, inputSchema, annotations: { readOnlyHint: !writes && name !== 'export_excel' } })) });
   if (method !== 'tools/call') return reply(id, null, { code: -32601, message: 'method tidak dikenal' });

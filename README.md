@@ -19,7 +19,9 @@ Inventory, quotations, and smart home floor plans in one plugin for Claude Code 
 | Sketch to plan | Send a photo of a hand drawing to turn it into a floor plan |
 | Project board | See how far each project is: task columns, checklists, assignees, and due dates |
 | Dashboard | Stock, sales, and receivables at a glance |
-| Export | Reports to Excel |
+| Purchasing | Purchase orders to vendors from chat or web, goods receipt, order data |
+| Stock count | Physical count per warehouse, differences, correction |
+| Export | Stock, order, stock count, vendor and customer reports to Excel, kept in `Documents/VoltCraft` |
 | Follow-up | Email drafts and installation schedules through your own Gmail and Calendar connectors |
 
 ## Requirements
@@ -48,6 +50,27 @@ codex plugin marketplace add doubledash-boostlab/voltcraft
 codex plugin add voltcraft@voltcraft
 ```
 
+## Set up Supabase first (once)
+
+The plugin works without this step, but data then stays on your computer only.
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. Authentication → Add user (email and password). **Required:** turn off *Allow new users to sign up*, because access rights are matched by email.
+3. In chat, type `sambungkan voltcraft ke supabase` (connect VoltCraft to Supabase), then run the command it gives you in a terminal. It asks for:
+   - Project URL and anon key (Project Settings → API; never `service_role`)
+   - that user's email and password
+   - the connection string from **Connect** → **Session pooler**, then the database password
+   - the SSL certificate file (Database Settings → SSL → Download); drag it into the terminal
+4. Start a new session.
+
+Done. Tables are created and updated automatically, no SQL Editor needed.
+
+**Second laptop, same account:** install the plugin and run step 3 with the same URL, key, email and password, leaving the connection string empty. Both laptops see the same data. Claude Code and Codex on one laptop only need to be connected once.
+
+Other teammates: add them on the **Team** page, create their Supabase user, then they run step 3 with their own account and no connection string. The connection string grants full database access, so it is for the project owner only.
+
+Details: [docs/PASANG.md](docs/PASANG.md).
+
 ## Get started
 
 1. Open a new session.
@@ -65,30 +88,6 @@ buat denah kamar 3x4 dengan 4 downlight          (3x4 m room with 4 downlights)
 ringkasan hari ini                               (today's summary)
 progres proyek Rumah Budi                        (project progress)
 ```
-
-## Team setup (Supabase)
-
-Without setup, data stays on your computer only. To share it with a team:
-
-1. Create a Supabase project.
-2. In the SQL Editor, run every file in [supabase/migrations](supabase/migrations) in order.
-3. Register yourself as owner:
-
-```sql
-insert into members(email, name, role) values ('you@company.com', 'Your Name', 'owner');
-```
-
-4. Under Authentication, add a user with the same email and a password.
-5. **Required:** turn off public sign-ups (Authentication → Sign In / Providers → *Allow new users to sign up*). Access is matched by email.
-6. Create `~/.voltcraft/config.json` yourself:
-
-```json
-{ "url": "https://xxxx.supabase.co", "anon_key": "...", "email": "you@company.com", "password": "..." }
-```
-
-7. Run `chmod 600 ~/.voltcraft/config.json`, then start a new session.
-
-For each teammate: add them on the **Team** page, create their Supabase user, and have them create their own config file. Each organization uses its own Supabase project, so data is never shared between organizations.
 
 ## Update
 
@@ -110,7 +109,7 @@ codex plugin marketplace upgrade voltcraft
 codex plugin add voltcraft@voltcraft
 ```
 
-If your team already uses Supabase, run any new file in [supabase/migrations](supabase/migrations) in the SQL Editor after updating.
+Supabase with `db_url` updates automatically. Without `db_url`, run [supabase/setup.sql](supabase/setup.sql) again in the SQL Editor; your data is kept.
 
 ## Security
 

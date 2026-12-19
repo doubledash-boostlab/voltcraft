@@ -1,6 +1,6 @@
 // Form isian di panel kanan (atau dialog tengah untuk login): label jelas, tanda wajib, petunjuk, validasi per kolom,
 // header dan tombol tetap terlihat, dan konfirmasi sebelum membuang isian yang belum disimpan.
-import { validate } from './validate.js';
+import { validate } from '../domain/validate.js';
 import { popup } from './popup.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

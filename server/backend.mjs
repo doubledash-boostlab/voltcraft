@@ -20,8 +20,42 @@ async function config() {
   catch (e) { if (e.code === 'ENOENT') return null; throw new Error('config.json rusak: ' + e.message); }
 }
 
-function supabase(cfg) {
-  let token;
+// db_url (opsional, hanya di komputer pemilik project): plugin memasang dan memperbarui tabel sendiri dari setup.sql.
+export async function migrate(cfg, connect = pgClient) {
+  const ref = new URL(cfg.url).hostname.split('.')[0];
+  const target = new URL(cfg.db_url);
+  // cegah salah pasang ke database lain: kode proyek harus sama dengan yang di "url"
+  if (target.username !== `postgres.${ref}` && target.hostname !== `db.${ref}.supabase.co`) throw new Error(`db_url bukan proyek "${ref}". Ambil connection string dari proyek yang sama dengan url.`);
+  const sql = await readFile(path.join(ROOT, 'supabase', 'setup.sql'), 'utf8');
+  const client = await connect(cfg);
+  try {
+    // kunci: Claude dan Codex yang mulai bersamaan tidak memasang dua kali
+    await client.query('select pg_advisory_xact_lock(727272);\n' + sql);
+    // install baru: akun di config menjadi owner pertama
+    await client.query("insert into members (email, name, role) select $1, $1, 'owner' where not exists (select 1 from members)", [cfg.email]);
+  } finally { await client.end(); }
+}
+
+// Password database lewat koneksi ini, jadi sertifikat server WAJIB diperiksa. CA Supabase bukan CA publik: perlu file db_ca.
+export async function pgOptions(cfg) {
+  if (!cfg.db_ca) throw new Error('db_url perlu sertifikat SSL Supabase. Unduh di Database Settings, lalu isi "db_ca" dengan lokasi filenya.');
+  const url = new URL(cfg.db_url);
+  // parameter ssl di connection string akan menimpa pengaturan di bawah
+  for (const k of [...url.searchParams.keys()]) if (k.startsWith('ssl')) url.searchParams.delete(k);
+  return { connectionString: url.href, ssl: { ca: await readFile(cfg.db_ca, 'utf8'), rejectUnauthorized: true } };
+}
+
+async function pgClient(cfg) {
+  const options = await pgOptions(cfg);
+  const { default: pg } = await dependency('pg@8.16.3', ['pg', 'lib', 'index.js']);
+  const client = new pg.Client(options);
+  await client.connect();
+  return client;
+}
+
+export function supabase(cfg) {
+  let token, ready;
+  const prepare = () => !cfg.db_url ? null : (ready ??= migrate(cfg).catch(e => { ready = null; throw new Error('Gagal memperbarui database: ' + e.message); }));
   const call = async (url, body, auth) => {
     const res = await fetch(cfg.url.replace(/\/$/, '') + url, {
       method: 'POST', body: JSON.stringify(body),
@@ -33,27 +67,29 @@ function supabase(cfg) {
   };
   const login = async () => (token = (await call('/auth/v1/token?grant_type=password', { email: cfg.email, password: cfg.password })).access_token);
   return async (action, p) => {
+    await prepare();
     if (!token) await login();
     try { return await call('/rest/v1/rpc/rc', { action, p }, token); }
     catch (e) { if (e.status !== 401) throw e; await login(); return call('/rest/v1/rpc/rc', { action, p }, token); }
   };
 }
 
-async function loadPGlite() {
+// paket tambahan dipasang ke HOME/deps saat pertama dipakai
+async function dependency(spec, file) {
   const deps = path.join(HOME, 'deps');
-  const entry = path.join(deps, 'node_modules', '@electric-sql', 'pglite', 'dist', 'index.js');
+  const entry = path.join(deps, 'node_modules', ...file);
   if (!existsSync(entry)) {
-    process.stderr.write(`[voltcraft] memasang ${PGLITE} ke ${deps} (sekali saja)\n`);
+    process.stderr.write(`[voltcraft] memasang ${spec} ke ${deps} (sekali saja)\n`);
     // Lewat shell: di Windows npm adalah npm.cmd, yang ditolak Node bila dijalankan langsung (EINVAL).
     // Folder tujuan dikirim sebagai cwd, bukan di perintah, supaya spasi di path tidak masalah.
     await mkdir(deps, { recursive: true });
-    execSync(`npm install --prefix . --no-audit --no-fund ${PGLITE}`, { cwd: deps, stdio: ['ignore', 'ignore', 'inherit'] });
+    execSync(`npm install --prefix . --no-audit --no-fund ${spec}`, { cwd: deps, stdio: ['ignore', 'ignore', 'inherit'] });
   }
-  return (await import(pathToFileURL(entry).href)).PGlite;
+  return import(pathToFileURL(entry).href);
 }
 
 export async function localDb(dir) {
-  const PGlite = await loadPGlite();
+  const { PGlite } = await dependency(PGLITE, ['@electric-sql', 'pglite', 'dist', 'index.js']);
   if (dir) await mkdir(dir, { recursive: true });
   const db = new PGlite(dir);
   await db.exec('create table if not exists rc_migrations (name text primary key)');

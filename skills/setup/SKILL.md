@@ -11,12 +11,14 @@ description: Pasang, cek, atau sambungkan VoltCraft (mode lokal atau Supabase). 
 
 Pertama kali di mode lokal, server memasang database lokal (PGlite) ke `~/.voltcraft/deps`. Perlu internet dan bisa agak lama.
 
-## Pindah ke Supabase
-Dilakukan pengguna sendiri, ikuti `docs/PASANG.md` di folder plugin. Ringkasnya:
-1. Buat project Supabase, jalankan `supabase/migrations/*.sql` di SQL Editor.
-2. Buat user di Authentication, lalu daftarkan email itu sebagai owner di tabel `members`.
-3. Pengguna membuat sendiri `~/.voltcraft/config.json`.
-4. Restart Claude Code / Codex.
+## Sambungkan Supabase
+Sekali per komputer:
+1. Panggil `buka_web`. Kalau mode sudah `supabase`, selesai (Claude Code dan Codex berbagi `~/.voltcraft/config.json`).
+2. Pengguna belum punya project: buat di supabase.com, tambah user di Authentication, matikan pendaftaran umum.
+3. Berikan perintah `cara_sambung` dari `buka_web` dalam blok kode, untuk dijalankan **pengguna sendiri** di terminal. Jangan menjalankannya dan jangan menanyakan isinya.
+4. Sesudah "Tersambung", minta mulai sesi baru.
+
+Laptop kedua dengan akun yang sama: perintah yang sama, URL, key, email, password yang sama, connection string dikosongkan. Datanya sama.
 
 ## Larangan
 - Jangan minta password, service_role key, atau token ditempel di chat. Jangan menulis file config untuk mereka.

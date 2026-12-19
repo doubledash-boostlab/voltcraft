@@ -9,3 +9,4 @@ description: Ringkasan bisnis dari dashboard - stok, penjualan per status dan bu
 3. Quotation belum DEAL bukan pendapatan. DEAL bukan uang diterima; yang diterima adalah `paid`.
 4. Bila `sku_tanpa_harga` > 0, katakan nilai stok belum lengkap.
 5. Excel: `export_excel`. Grafik/tabel: `buka_web` → `<url>#/dashboard`.
+6. Data order, stok, atau opname: jawab dengan tabel markdown, lalu `export_excel` report `order`/`stok`/`opname` supaya ada file Excel. File tersimpan di `Documents/VoltCraft`; `daftar_laporan` untuk membuka yang lama.

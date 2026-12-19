@@ -1,0 +1,29 @@
+/* tabel seperti halaman Database di Fleet: satu kotak siku berisi toolbar dan grid */
+.xsheet { border:1px solid var(--line); background:var(--card); min-width:0 }
+.xsheet > .bar { margin:0; padding:10px 14px; background:var(--muted-bg); border-bottom:1px solid var(--line) }
+.xsheet > .bar label { display:flex; align-items:center; gap:6px; margin:0; font-size:12px }
+.xsheet > .bar input[type=date] { width:auto }
+.groupby { display:flex; font-size:12px }
+.groupby select { width:auto }
+tr.filter input[list]::-webkit-calendar-picker-indicator { opacity:1; cursor:pointer }
+.sheet td { position:relative }
+.sheet td.edit { cursor:text }
+.sheet td.editing { padding:0 }
+.sheet td.editing input, .sheet td.editing select { width:100%; min-width:124px; height:44px; padding:8px 12px; border:0; background:var(--card); outline:2px solid #21a366; outline-offset:-2px }
+.sheet [aria-invalid=true] { outline:2px solid #ff4d5e !important; outline-offset:-2px }
+.cellerr { position:absolute; left:0; top:100%; z-index:6; padding:4px 10px; background:#ff4d5e; color:#fff; font-size:12px; white-space:nowrap }
+.sheet tfoot .cellerr { top:auto; bottom:100% }
+.sheet tr.head th[draggable] { cursor:grab }
+.sheet tr.group td { cursor:pointer; font-weight:500; background:var(--muted-bg) }
+.sheet tr.group th.rn { cursor:pointer }
+.sheet tr.group td span { position:sticky; left:56px }
+.sheet tr.group small { color:var(--mut); margin-left:8px }
+nav .group > button { display:flex; align-items:center; gap:11px; width:100%; border:0; background:transparent; color:var(--mut); padding:9px 12px; margin-bottom:2px; text-align:left; font-weight:600 }
+nav .group > button span { flex:1 }
+nav .group > button svg { width:18px; height:18px; flex:none }
+nav .group > button svg:last-child { width:14px; height:14px; transition:transform .15s }
+nav .group > button[aria-expanded=false] svg:last-child { transform:rotate(-90deg) }
+nav .group > button:hover { background:var(--muted-bg); color:var(--ink) }
+nav .group > button.in { color:var(--ink) }
+nav .group .items { margin-left:20px; padding-left:8px; border-left:1px solid var(--line) }
+nav .group .items[hidden] { display:none }

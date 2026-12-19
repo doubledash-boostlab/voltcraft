@@ -1,0 +1,14 @@
+/* Token gaya shadcn: ganti warna/font cukup di sini. */
+:root {
+  color-scheme:dark;
+  --bg:#0f131b; --card:#171c27; --muted-bg:#1f2533; --ink:#e6eaf2; --mut:#9aa5bb; --line:#2a3242;
+  --acc:#5b8def; --acc-soft:#1e2c4d; --ring:#5b8def66; --bad:#ff6b61; --warn:#f0a04b; --ok:#4cc47a;
+  --c1:#2563eb; --c2:#e8990c; --c3:#8b5cf6; --c4:#1c9c50; --c5:#db3fa6;
+  --radius:0; --radius-lg:0; --shadow:0 1px 2px #0006, 0 8px 24px -18px #000c;
+  --body:Poppins, system-ui, sans-serif; --head:Montserrat, Poppins, system-ui, sans-serif;
+}
+* { box-sizing:border-box }
+body { margin:0; font:13.5px/1.55 var(--body); background:var(--bg); color:var(--ink); display:grid; grid-template-columns:224px minmax(0,1fr); min-height:100vh }
+h1, h2 { font-family:var(--head); letter-spacing:-.01em; margin:0 }
+h1 { font-size:24px; font-weight:800; margin-bottom:14px } h2 { font-size:15px; font-weight:700 }
+:focus-visible { outline:2px solid var(--acc); outline-offset:2px }

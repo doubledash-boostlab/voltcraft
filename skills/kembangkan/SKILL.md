@@ -11,10 +11,14 @@ Folder plugin adalah dua tingkat di atas file ini. Kerjakan di salinan repo mili
 
 | Mau ubah | File |
 |---|---|
-| Simbol listrik / smart home | `web/denah.js` → `SYMBOLS` (satu baris per simbol) |
-| Perabot | `web/denah.js` → `FURNITURE` (nama, lebar, panjang, tinggi meter) |
-| Perilaku denah 2D/3D | `web/denah.js` |
-| Halaman web | `web/app.js`, `web/style.css` |
+| Simbol listrik / smart home | `web/editor/denah.js` → `SYMBOLS` (satu baris per simbol) |
+| Perabot | `web/editor/denah.js` → `FURNITURE` (nama, lebar, panjang, tinggi meter) |
+| Perilaku denah 2D/3D | `web/editor/denah.js` |
+| Halaman web | `web/pages/` (satu file per halaman); daftarkan di `web/app.js` (`PAGES`) dan `web/components/menu.js` |
+| Komponen (tabel, form, popup, kartu, grafik) | `web/components/` |
+| Aturan bisnis tanpa layar (hitungan, validasi, laporan) | `web/domain/`; tulis tes dulu di `test/web.test.mjs` |
+| Koneksi server | `web/core/api.js` |
+| Tampilan | `web/styles/` (warna dan font di `tokens.css`) |
 | Aturan data, hak akses, hitungan | `supabase/migrations/` (fungsi `rc`) |
 | Tool chat | `server/mcp.mjs` → `TOOLS` |
 | Alur chat | `skills/<nama>/SKILL.md` |
@@ -23,7 +27,7 @@ Simbol atau perabot baru juga harus ditambahkan ke keterangan tool `simpan_denah
 
 ## Aturan
 
-1. Perubahan database sesudah dipakai: JANGAN edit migrasi lama. Buat file baru `supabase/migrations/000N_nama.sql` (`alter table ...`, `create or replace function ...`). Mode lokal menjalankannya otomatis; di Supabase jalankan di SQL Editor.
+1. Perubahan database sesudah dipakai: JANGAN edit migrasi lama. Buat file baru `supabase/migrations/000N_nama.sql` (`alter table ...`, `create or replace function ...`). Lalu `npm run sql` untuk memperbarui `supabase/setup.sql`. Mode lokal menjalankan migrasi otomatis; di Supabase jalankan `setup.sql` di SQL Editor.
 2. Fitur data baru = aksi di `rc()` + tool di `TOOLS` + halaman bila perlu + skill. Cek peran dengan `rc_need`.
 3. Stok dan log tidak boleh diubah atau dihapus; koreksi lewat baris baru.
 4. Jalankan `npm test`, lalu cek di browser lewat `npm run web`.

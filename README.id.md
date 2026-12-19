@@ -17,7 +17,9 @@ Stok, quotation, dan denah smart home dalam satu plugin untuk Claude Code dan Co
 | Sketsa ke denah | Kirim foto gambar tangan untuk diubah menjadi denah |
 | Papan proyek | Lihat tiap proyek sudah sampai mana: kolom tugas, checklist, penanggung jawab, tenggat |
 | Dashboard | Ringkasan stok, penjualan, dan piutang |
-| Export | Laporan ke Excel |
+| Order barang | Purchase order ke vendor dari chat atau web, terima barang, data order |
+| Stok opname | Hitung fisik gudang, lihat selisih, koreksi |
+| Export | Laporan stok, order, opname, vendor, customer ke Excel; tersimpan di `Documents/VoltCraft` |
 | Follow up | Draf email dan jadwal pasang lewat konektor Gmail dan Calendar milikmu |
 
 ## Kebutuhan
@@ -46,6 +48,27 @@ codex plugin marketplace add doubledash-boostlab/voltcraft
 codex plugin add voltcraft@voltcraft
 ```
 
+## Siapkan Supabase dulu (sekali saja)
+
+Tanpa langkah ini plugin tetap jalan, tetapi data hanya tersimpan di komputermu.
+
+1. Buat project di [supabase.com](https://supabase.com).
+2. Authentication → Add user (email dan password). **Wajib:** matikan *Allow new users to sign up*, karena hak akses dicocokkan lewat email.
+3. Di chat ketik `sambungkan voltcraft ke supabase`, lalu jalankan perintah yang diberikan di terminal. Isi:
+   - Project URL dan anon key (Project Settings → API; jangan `service_role`)
+   - email dan password user tadi
+   - connection string dari tombol **Connect** → **Session pooler**, lalu password database
+   - file sertifikat SSL (Database Settings → SSL → Download); seret filenya ke terminal
+4. Mulai sesi baru.
+
+Selesai. Tabel dipasang dan diperbarui otomatis, tanpa SQL Editor.
+
+**Laptop kedua, akun yang sama:** pasang plugin, jalankan langkah 3 dengan URL, key, email, dan password yang sama, connection string dikosongkan. Kedua laptop melihat data yang sama. Claude Code dan Codex di satu laptop cukup disambungkan sekali.
+
+Anggota tim lain: tambah di halaman **Team**, buat user-nya di Supabase, lalu langkah 3 dengan akun mereka, tanpa connection string. Connection string memberi akses penuh ke database, jadi hanya untuk pemilik project.
+
+Rincian: [docs/PASANG.md](docs/PASANG.md).
+
 ## Mulai
 
 1. Buka sesi baru.
@@ -57,23 +80,15 @@ Contoh perintah chat:
 
 ```text
 cek stok downlight
+order 20 downlight ke vendor PT Contoh
+kasih data order dalam Excel
+mulai opname gudang UTAMA
 masuk 10 pcs DEMO-DL9
 buatkan quotation 5 downlight untuk Pak Budi
 buat denah kamar 3x4 dengan 4 downlight
 ringkasan hari ini
 progres proyek Rumah Budi
 ```
-
-## Setup untuk tim (Supabase)
-
-Tanpa setup, data hanya tersimpan di komputermu. Supaya dipakai bersama, ikuti [docs/PASANG.md](docs/PASANG.md). Ringkasnya:
-
-1. Buat project Supabase dan jalankan semua file di [supabase/migrations](supabase/migrations) berurutan.
-2. Daftarkan dirimu sebagai owner dan buat akunnya di Authentication.
-3. **Wajib:** matikan pendaftaran umum di Supabase. Hak akses dicocokkan lewat email.
-4. Buat sendiri `~/.voltcraft/config.json`.
-
-Tiap organisasi memakai project Supabase sendiri, jadi data antar organisasi tidak tercampur.
 
 ## Update
 
@@ -95,7 +110,7 @@ codex plugin marketplace upgrade voltcraft
 codex plugin add voltcraft@voltcraft
 ```
 
-Kalau tim sudah memakai Supabase, jalankan file baru di [supabase/migrations](supabase/migrations) lewat SQL Editor setelah update.
+Supabase dengan `db_url` diperbarui otomatis. Tanpa `db_url`, jalankan lagi [supabase/setup.sql](supabase/setup.sql) di SQL Editor; data tidak dihapus.
 
 ## Keamanan
 

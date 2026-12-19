@@ -1,7 +1,7 @@
 // Editor denah listrik: lembar gambar 2D (dinding, pintu, jendela, simbol, kabel, ukuran,
 // legenda, kotak judul) dan tampilan 3D dari data yang sama. Satuan data: meter.
 
-import { popup } from './popup.js';
+import { popup } from '../components/popup.js';
 import { createView, scene } from './view3d.js';
 
 // Simbol digambar dalam kotak -1..1. z = tinggi pasang (m).

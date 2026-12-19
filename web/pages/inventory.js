@@ -1,6 +1,6 @@
 // Purchase order dan stok opname: daftar (grid atau tabel) + halaman rincian.
-import { FILE_ICONS } from './explorer.js';
-import { t } from './i18n.js';
+import { FILE_ICONS } from '../components/explorer.js';
+import { t } from '../i18n.js';
 const PO_STATUS = { draft: 'Draft', dipesan: 'Dipesan', diterima: 'Diterima', batal: 'Batal' };
 const SO_STATUS = { draft: 'Draft', selesai: 'Selesai', batal: 'Batal' };
 
@@ -9,7 +9,7 @@ export function inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $
     try { return await rpc(action); }
     catch (e) {
       if (!/Aksi tidak dikenal/.test(e.message)) throw e;
-      throw new Error('Database belum punya tabel Inventory. Jalankan supabase/migrations/0003_inventory.sql di SQL Editor Supabase, lalu muat ulang.');
+      throw new Error('Database belum punya tabel Inventory. Jalankan supabase/setup.sql di SQL Editor Supabase, lalu muat ulang.');
     }
   };
   const warehouses = async () => (await rpc('master.list', { entity: 'warehouses' })).map(w => w.code);

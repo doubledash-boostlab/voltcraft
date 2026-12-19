@@ -1,6 +1,6 @@
 // Team sebagai kartu: avatar, nama, email, role. Bisa dicari dan disaring per role; klik kartu untuk mengubah.
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-export const ROLES = ['owner', 'admin', 'gudang', 'sales', 'designer', 'viewer'];
+import { esc } from '../domain/format.js';
+import { ROLES } from '../domain/roles.js';
 const HUES = { owner: 42, admin: 265, gudang: 150, sales: 210, designer: 325, viewer: 220 };
 const initials = m => (m.name || m.email).split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
