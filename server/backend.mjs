@@ -4,7 +4,7 @@
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -44,8 +44,10 @@ async function loadPGlite() {
   const entry = path.join(deps, 'node_modules', '@electric-sql', 'pglite', 'dist', 'index.js');
   if (!existsSync(entry)) {
     process.stderr.write(`[voltcraft] memasang ${PGLITE} ke ${deps} (sekali saja)\n`);
-    execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm',
-      ['install', '--prefix', deps, '--no-audit', '--no-fund', PGLITE], { stdio: ['ignore', 'ignore', 'inherit'] });
+    // Lewat shell: di Windows npm adalah npm.cmd, yang ditolak Node bila dijalankan langsung (EINVAL).
+    // Folder tujuan dikirim sebagai cwd, bukan di perintah, supaya spasi di path tidak masalah.
+    await mkdir(deps, { recursive: true });
+    execSync(`npm install --prefix . --no-audit --no-fund ${PGLITE}`, { cwd: deps, stdio: ['ignore', 'ignore', 'inherit'] });
   }
   return (await import(pathToFileURL(entry).href)).PGlite;
 }

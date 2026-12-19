@@ -142,7 +142,7 @@ test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
     assert.equal((await rpc({ 'x-voltcraft-time': ts, 'x-voltcraft-sign': proof })).status, 403, 'jawaban /who tidak bisa dipakai');
     assert.equal((await fetch(origin + '/../server/mcp.mjs')).status, 404);
     await assert.rejects(tool('import_barang', { file: path.join(home, 'web-token'), commit: false }), /harus .json/);
-    await assert.rejects(tool('import_barang', { file: '/etc/hosts.json', commit: false }), /tidak diizinkan/);
+    await assert.rejects(tool('import_barang', { file: '/hosts.json', commit: false }), /tidak diizinkan/);
   } finally {
     proc.kill();
     await rm(home, { recursive: true, force: true });
