@@ -25,7 +25,8 @@ const control = (f, id) => {
   return `<input ${attrs} type="${f.type || 'text'}" autocomplete="${f.type === 'password' ? 'current-password' : 'off'}"${f.mode ? ` inputmode="${f.mode}"` : ''} value="${esc(f.value)}">`;
 };
 
-export function ask(title, fields, onOk, { side = true, submit = 'Simpan' } = {}) {
+// preview(values): ringkasan yang dihitung ulang selagi mengisi
+export function ask(title, fields, onOk, { side = true, submit = 'Simpan', preview } = {}) {
   const dlg = document.querySelector('#dlg');
   if (dlg.open) dlg.close();
   dlg.className = side ? 'side' : '';
@@ -38,7 +39,7 @@ export function ask(title, fields, onOk, { side = true, submit = 'Simpan' } = {}
     <header><h1 id="dlg-title">${esc(title)}</h1><button type="button" class="x" aria-label="Tutup">×</button></header>
     <div class="fields">${list.map((f, i) => `${f.section ? `<h2>${esc(f.section)}</h2>` : ''}<div class="field${f.wide ? ' wide' : ''}">
       <label for="f${i}">${esc(f.label)}${f.req ? ' <span class="star" aria-hidden="true">*</span>' : ''}</label>${control(f, 'f' + i)}
-      <small id="f${i}-msg" class="msg" data-hint=""></small></div>`).join('')}</div>
+      <small id="f${i}-msg" class="msg" data-hint=""></small></div>`).join('')}${preview ? '<p class="preview wide" aria-live="polite"></p>' : ''}</div>
     <footer><p class="err" role="alert"></p><div class="bar"><button type="button" id="x">Batal</button><button class="primary">${esc(submit)}</button></div></footer></form>`;
   const form = dlg.querySelector('form'), save = form.querySelector('button.primary'), err = form.querySelector('.err');
   const input = i => form.querySelector('#f' + i);
@@ -60,6 +61,16 @@ export function ask(title, fields, onOk, { side = true, submit = 'Simpan' } = {}
     input(i).oninput = () => { touched.add(i); err.textContent = ''; show(i, ''); };
     input(i).onblur = () => { if (touched.has(i)) show(i, check(f, i).error); };
   });
+  if (preview) {
+    const box = form.querySelector('.preview');
+    let timer, turn = 0;
+    const update = () => { clearTimeout(timer); timer = setTimeout(async () => {
+      const mine = ++turn, text = await preview(Object.fromEntries(new FormData(form))).catch(e => e.message);
+      if (mine === turn) box.textContent = text;
+    }, 500); };
+    form.addEventListener('input', update);
+    update();
+  }
   const snapshot = () => JSON.stringify([...new FormData(form)]);
   const start = snapshot();
   let asking = false;

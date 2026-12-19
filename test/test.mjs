@@ -300,7 +300,7 @@ test('pasang otomatis: tabel dibuat sekali, owner pertama terdaftar, proyek sala
   const cfg = { url: 'https://abc.supabase.co', email: 'a@b.co', db_url: 'postgresql://postgres.abc:x@pool:5432/postgres' };
   await migrate(cfg, async () => client);
   await migrate(cfg, async () => client);
-  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 6);
+  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 7);
   assert.deepEqual((await db.query('select email, role from members')).rows, [{ email: 'a@b.co', role: 'owner' }]);
   await assert.rejects(migrate({ ...cfg, db_url: 'postgresql://postgres.lain:x@pool:5432/postgres' }, async () => client), /bukan proyek/);
 });
@@ -352,4 +352,19 @@ test('master grup dan brand: bisa ditambah, terisi dari barang, ejaan disamakan'
   assert.equal((await rpc('items.list'))[0].grp, 'Lampu', 'ejaan mengikuti master');
   await assert.rejects(rpc('master.save', { entity: 'brands', data: { name: '  ' } }), /wajib/);
   assert.ok((await names('vendors')).length === 0, 'aksi master lama tetap jalan');
+});
+
+test('quotation: fee desain, fee testcom, dan profit bersih hanya untuk owner/admin', async () => {
+  const { db, rpc } = await localDb();
+  await rpc('master.save', { entity: 'items', data: { sku: 'F1', name: 'x', sell_price: 1000, cost: 400 } });
+  const q = await rpc('quote.save', { customer: 'C', lines: [{ sku: 'F1', qty: 10 }], fee_design: 1500, fee_testcom: 500, testcom_by: 'Budi' });
+  assert.deepEqual([q.gross_profit, q.fee_design, q.fee_testcom, q.net_profit, q.testcom_by], [6000, 1500, 500, 4000, 'Budi']);
+  const rev = await rpc('quote.save', { number: q.number, lines: [{ sku: 'F1', qty: 10 }] });
+  assert.equal(rev.net_profit, 4000, 'revisi tanpa isian fee mempertahankan fee lama');
+  assert.equal((await rpc('quote.list'))[0].net_profit, 4000);
+  await db.query("update members set role = 'sales'");
+  const seen = await rpc('quote.save', { number: q.number, lines: [{ sku: 'F1', qty: 10 }], fee_design: 1 });
+  assert.ok(!('fee_design' in seen) && !('net_profit' in seen), 'sales tidak melihat fee');
+  await db.query("update members set role = 'owner'");
+  assert.equal((await rpc('quote.get', { number: q.number })).fee_design, 1500, 'sales tidak bisa mengubah fee');
 });

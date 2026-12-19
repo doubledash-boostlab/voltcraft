@@ -11,6 +11,7 @@ const SUDAH_ADA = {
   '0004_log_rentang.sql': "to_regprocedure('public.rc_inventory(text,jsonb)') is not null",
   '0005_kode_gudang.sql': "exists (select 1 from pg_constraint where conname = 'kode_gudang_hanya_huruf_angka')",
   '0006_grup_brand.sql': "to_regclass('public.item_groups') is not null",
+  '0007_fee_quotation.sql': "exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'quotations' and column_name = 'fee_design')",
 };
 
 export async function buildSetup() {

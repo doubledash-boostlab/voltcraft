@@ -29,3 +29,5 @@ dialog.side .legend { padding:12px 22px 0; margin:0 }
 dialog.side .fields { padding:8px 22px 16px; flex:1 }
 dialog.side footer { position:sticky; bottom:0; background:var(--card); padding:12px 22px; border-top:1px solid var(--line) }
 dialog.side footer .err:empty { display:none }
+
+#dlg .preview { grid-column:1 / -1; margin:0; padding:10px 12px; background:var(--muted-bg); border-left:3px solid var(--acc); font-weight:500 }

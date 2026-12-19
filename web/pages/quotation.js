@@ -2,6 +2,7 @@ import { rpc } from '../core/api.js';
 import { esc, fmt, rp } from '../domain/format.js';
 import { parseLines, formatLines } from '../domain/quotation.js';
 import { columns } from '../domain/table.js';
+import { validate } from '../domain/validate.js';
 import { ask } from '../components/form.js';
 import { page } from '../components/page.js';
 import { browse } from '../components/browse.js';
@@ -9,19 +10,33 @@ import { popup } from '../components/popup.js';
 import { download } from '../components/download.js';
 import { FILE_ICONS } from '../components/explorer.js';
 
-export function quoteForm(q = {}, lines = [], done = r => (location.hash = '#/quotation/' + r.number)) {
+export async function quoteForm(q = {}, lines = [], done = r => (location.hash = '#/quotation/' + r.number)) {
+  // fee dan profit bersih hanya untuk owner/admin, dan tidak ikut tercetak
+  const inside = ['owner', 'admin'].includes((await rpc('me')).role);
+  const summary = async v => {
+    const list = parseLines(v.lines || '').filter(l => l.sku && l.qty > 0);
+    if (!list.length) return 'Isi daftar barang untuk melihat hitungan.';
+    const c = await rpc('quote.check', { lines: list, discount_pct: Number(v.discount_pct || 0) });
+    const sales = c.total - c.tax;
+    if (c.hpp == null) return `Penjualan ${rp(sales)} · Profit bersih belum bisa dihitung: harga modal barang belum lengkap.`;
+    const num = k => Number(validate('money', v[k] || '').value) || 0;
+    return `Penjualan ${rp(sales)} · HPP ${rp(c.hpp)} · Fee ${rp(num('fee_design') + num('fee_testcom'))} · Profit bersih ${rp(c.gross_profit - num('fee_design') - num('fee_testcom'))}`;
+  };
   ask(q.number ? 'Revisi ' + q.number : 'Quotation baru', [
     { k: 'customer', label: 'Customer', value: q.customer, req: true, readonly: !!q.number, wide: true }, { k: 'project', label: 'Proyek', value: q.project }, { k: 'designer', label: 'Designer', value: q.designer },
     { k: 'discount_pct', label: 'Diskon (%)', rule: 'money pct', mode: 'decimal', value: q.discount_pct ?? 0 },
-    { k: 'lines', label: 'Daftar barang', req: true, area: true, rows: 8, hint: 'Satu per baris: SKU, jumlah, ruang, harga. Harga kosong = harga lama atau harga jual.', value: formatLines(lines) }],
-    async v => done(await rpc('quote.save', { ...v, number: q.number, design_id: q.design_id, discount_pct: Number(v.discount_pct || 0), lines: parseLines(v.lines || '') })));
+    { k: 'lines', label: 'Daftar barang', req: true, area: true, rows: 8, hint: 'Satu per baris: SKU, jumlah, ruang, harga. Harga kosong = harga lama atau harga jual.', value: formatLines(lines) },
+    ...(inside ? [{ k: 'fee_design', label: 'Fee desain (Rp)', section: 'Internal, tidak dicetak ke customer', rule: 'money', mode: 'decimal', value: q.fee_design || '' },
+      { k: 'fee_testcom', label: 'Fee testcom (Rp)', rule: 'money', mode: 'decimal', value: q.fee_testcom || '' }, { k: 'testcom_by', label: 'PIC testcom', value: q.testcom_by || '' }] : [])],
+    async v => done(await rpc('quote.save', { ...v, number: q.number, design_id: q.design_id, discount_pct: Number(v.discount_pct || 0), lines: parseLines(v.lines || '') })),
+    inside ? { preview: summary } : {});
 }
 
 export async function quotation(number) {
   if (!number) {
     const rows = await rpc('quote.list');
     return browse(page('Quotation', [['+ Quotation', () => quoteForm(), true]]), rows,
-      columns('number:Nomor,rev:Rev,date:Tanggal,customer:Customer,project:Proyek,designer:Designer,status:Status,total:Total:rp,paid:Dibayar:rp'),
+      columns('number:Nomor,rev:Rev,date:Tanggal,customer:Customer,project:Proyek,designer:Designer,status:Status,total:Total:rp,paid:Dibayar:rp,net_profit:Profit bersih:rp'),
       { name: 'quotation', date: r => String(r.date).slice(0, 10), onRow: r => (location.hash = '#/quotation/' + r.number),
         add: { fields: ['customer', 'project', 'designer'], required: ['customer'], unique: false, save: async v => quoteForm(v) } },
       { icon: FILE_ICONS.quotation, date: r => String(r.date).slice(0, 10), tile: r => ({ name: r.number, sub: r.customer, tag: r.status, tip: `${r.project || '–'}\n${rp(r.total)}\nRev ${r.rev} · ${r.date}`, open: () => (location.hash = '#/quotation/' + r.number) }) });
@@ -45,6 +60,7 @@ export async function quotation(number) {
   // Versi cetak untuk customer: tanpa HPP dan profit.
   const rooms = [...new Set(q.lines.map(l => l.room || ''))];
   body.innerHTML = `<p class="noprint">Status: <b>${esc(q.status)}</b> · Dibayar ${rp(q.paid)}${q.hpp != null ? ` · HPP ${rp(q.hpp)} · Profit kotor ${rp(q.gross_profit)}` : ''}</p>
+  ${q.fee_design != null ? `<p class="noprint">Fee desain ${rp(q.fee_design)}${q.designer ? ` (${esc(q.designer)})` : ''} · Fee testcom ${rp(q.fee_testcom)}${q.testcom_by ? ` (${esc(q.testcom_by)})` : ''} · <b>Profit bersih ${q.net_profit != null ? rp(q.net_profit) : 'belum bisa dihitung, harga modal belum lengkap'}</b></p>` : ''}
   ${q.payments.length ? `<table class="noprint pays"><tr><th>Tanggal</th><th>Jumlah</th><th>Referensi</th><th>Akun</th><th>Alasan batal</th><th></th></tr>${q.payments.map(x =>
     `<tr><td>${esc(x.date)}</td><td class="num">${rp(x.amount)}</td><td>${esc(x.ref)}</td><td>${esc(x.actor)}</td><td>${esc(x.note)}</td><td>${x.reverses ? 'pembatal' : x.reversed ? 'dibatalkan' : `<button data-pay="${Number(x.id)}">Batalkan</button>`}</td></tr>`).join('')}</table>` : ''}
   <article class="doc"><div class="head"><div><h1>${esc(c.company)}</h1>${esc(c.address)}<br>${esc(c.phone)}</div>

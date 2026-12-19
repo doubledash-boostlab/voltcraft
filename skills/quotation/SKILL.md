@@ -26,3 +26,6 @@ Salah input: `lihat_quotation` → cari `id` di `payments`, konfirmasi, `batalka
 - Harga dari database. Harga khusus hanya bila pengguna menyebutnya.
 - HPP dan profit jangan dimasukkan ke teks untuk customer.
 - Excel: `export_excel` report `quotation`.
+
+## Pembagian internal
+Owner/admin bisa mengisi `fee_design`, `fee_testcom`, `testcom_by`. Hasil `lihat_quotation` memuat `net_profit` = profit kotor dikurangi kedua fee (kosong bila ada harga modal yang belum diisi). Angka ini internal: jangan masukkan ke pesan, PDF, atau email untuk customer.
