@@ -1,5 +1,8 @@
 // ikon garis 24x24 untuk sidebar
 const ICONS = {
+  grup: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  brand_item: 'M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01',
+  master: 'M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0',
   brand: 'M13 2L4 14h7l-1 8 10-13h-7z',
   dashboard: 'M3 3h8v8H3zM13 3h8v5h-8zM13 12h8v9h-8zM3 15h8v6H3z',
   stok: 'M12 3l9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8',

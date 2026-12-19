@@ -3,13 +3,14 @@ import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
 const ROOT = new URL('../supabase/', import.meta.url);
-// Tanda bahwa file lama sudah pernah dijalankan manual, sebelum ada setup.sql. File baru tidak perlu ditambahkan.
+// Tanda bahwa file lama sudah pernah dijalankan manual, sebelum ada setup.sql. File baru juga didaftarkan, untuk yang menjalankan isi migrations/ satu per satu.
 const SUDAH_ADA = {
   '0001_voltcraft.sql': "to_regclass('public.items') is not null",
   '0002_tugas.sql': "to_regclass('public.tasks') is not null",
   '0003_inventory.sql': "to_regclass('public.purchase_orders') is not null",
   '0004_log_rentang.sql': "to_regprocedure('public.rc_inventory(text,jsonb)') is not null",
   '0005_kode_gudang.sql': "exists (select 1 from pg_constraint where conname = 'kode_gudang_hanya_huruf_angka')",
+  '0006_grup_brand.sql': "to_regclass('public.item_groups') is not null",
 };
 
 export async function buildSetup() {

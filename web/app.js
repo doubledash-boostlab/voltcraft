@@ -25,6 +25,8 @@ const PAGES = {
   dashboard, proyek, stok, log, denah, quotation, pengaturan, aktivitas: audit, po: inv.po, opname: inv.opname,
   vendor: master('Vendor', 'vendors', ['name', 'country', 'contact', 'email', 'phone', 'notes']),
   customer: master('Customer', 'customers', ['name', 'address', 'contact', 'email', 'phone', 'notes']),
+  grup: master('Grup', 'groups', ['name']),
+  brand: master('Brand', 'brands', ['name']),
   team: master('Team', 'members', ['email', 'name', 'role']),
 };
 

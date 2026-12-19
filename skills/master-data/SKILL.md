@@ -23,3 +23,5 @@ Lighting · Driver & Power · Saklar & Stop Kontak · Smart Home Panel · Smart 
 4. Setelah disetujui, ulangi dengan `commit: true`.
 
 `stock` hanya dipakai untuk SKU yang belum punya transaksi, jadi import ulang tidak menggandakan stok.
+
+Grup dan Brand punya master sendiri (`groups`, `brands`). Sebelum menambah barang, cek `daftar_master` dan pakai ejaan yang sudah ada.

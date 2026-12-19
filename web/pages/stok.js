@@ -11,11 +11,15 @@ import { popup } from '../components/popup.js';
 export async function stok() {
   const rows = await rpc('items.list');
   const whs = (await rpc('master.list', { entity: 'warehouses' })).map(w => w.code);
+  // Grup, Brand, Vendor dipilih dari master; database lama tanpa master grup/brand: tetap bisa diketik
+  const master = entity => rpc('master.list', { entity }).then(l => ['', ...l.map(x => x.name)], () => undefined);
+  const [grp, brand, vendor] = await Promise.all(['groups', 'brands', 'vendors'].map(master));
+  const options = Object.fromEntries(Object.entries({ grp, brand, vendor }).filter(([, v]) => v));
   const perWh = await Promise.all(whs.map(wh => rpc('items.list', { wh })));
   const split = splitByWarehouse(rows, whs, perWh);
   const item = (r = {}) => ask(r.sku ? 'Ubah barang' : 'Barang baru',
     [{ k: 'sku', section: 'Identitas', req: true, readonly: !!r.sku }, { k: 'uom' }, { k: 'name', req: true }, { k: 'brand' }, { k: 'vendor', rule: 'keep' }, { k: 'grp' }, { k: 'sub_grp' },
-      { k: 'sell_price', section: 'Harga dan stok', rule: 'keep money' }, { k: 'cost', rule: 'keep money' }, { k: 'min_stock', rule: 'keep money' }].map(f => ({ ...f, value: r[f.k] })),
+      { k: 'sell_price', section: 'Harga dan stok', rule: 'keep money' }, { k: 'cost', rule: 'keep money' }, { k: 'min_stock', rule: 'keep money' }].map(f => ({ ...f, value: r[f.k], ...(options[f.k] && { options: options[f.k] }) })),
     async data => { await rpc('master.save', { entity: 'items', data }); stok(); });
   const sheets = sortSheets(whs);
   let gudang = sheets.find(w => w === localStorage.getItem('vc_gudang')) || sheets[0]; // lembar yang sedang dibuka
@@ -46,13 +50,13 @@ export async function stok() {
     tabs.innerHTML = sheets.map(w => `<button data-wh="${esc(w)}" aria-pressed="${w === wh}">${esc(w)}</button>`).join('');
     for (const b of tabs.children) b.onclick = () => show(b.dataset.wh);
     grid(table, split.filter(r => r.gudang === wh || !r.gudang), cols, { name: 'stok-' + wh, onRow: item,
-    edit: { fields: ['name', 'grp', 'brand', 'vendor', 'sell_price'], rules: { name: 'req', vendor: 'keep', sell_price: 'keep money' },
+    edit: { options, fields: ['name', 'grp', 'brand', 'vendor', 'sell_price'], rules: { name: 'req', vendor: 'keep', sell_price: 'keep money' },
       save: async (r, k, v) => {
         await rpc('master.save', { entity: 'items', data: { sku: r.sku, [k]: v } });
         // lembar gudang lain ikut berubah
         for (const o of split) if (o.sku === r.sku) o[k] = k === 'sell_price' && v !== '' ? Number(v) : v;
       } },
-    add: { rules: { on_hand: 'pos', sell_price: 'money' }, fields: ['sku', 'name', 'grp', 'brand', 'vendor', 'on_hand', 'sell_price'], required: ['sku', 'name'],
+    add: { options, rules: { on_hand: 'pos', sell_price: 'money' }, fields: ['sku', 'name', 'grp', 'brand', 'vendor', 'on_hand', 'sell_price'], required: ['sku', 'name'],
     save: async ({ on_hand, ...data }) => {
       // Sisa di baris baru = stok awal (sudah divalidasi oleh aturan 'pos')
       await rpc('master.save', { entity: 'items', data });

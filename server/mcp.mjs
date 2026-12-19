@@ -23,8 +23,8 @@ const TOOLS = [
   ['batalkan_stok', 'Batalkan satu transaksi stok yang salah (membuat transaksi kebalikan). Wajib ada alasan.', obj({ id: N, note: S }, ['id', 'note']), 'stock.reverse', true],
   ['log_stok', 'Riwayat keluar, masuk, mutasi: siapa, kapan, dari/ke gudang mana. Filter sku, type, wh, since, until (YYYY-MM-DD).', obj({ sku: S, type: S, wh: S, since: S, until: S, limit: N }), 'log.movements'],
   ['log_aktivitas', 'Audit perubahan data oleh tiap akun (sebelum dan sesudah). Hanya owner/admin.', obj({ tbl: S, actor: S, limit: N }), 'log.audit'],
-  ['daftar_master', 'Daftar vendors, customers, warehouses, atau members (team).', obj({ entity: { enum: ['vendors', 'customers', 'warehouses', 'members'] } }, ['entity']), 'master.list'],
-  ['simpan_master', 'Tambah/ubah data. items: data {sku,name,brand,grp,sub_grp,uom,vendor,sell_price,cost,min_stock}. vendors/customers: {name,...}. warehouses: {code,name}. members: {email,name,role}.', obj({ entity: { enum: ['items', 'vendors', 'customers', 'warehouses', 'members'] }, data: { type: 'object' } }, ['entity', 'data']), 'master.save', true],
+  ['daftar_master', 'Daftar vendors, customers, warehouses, members (team), groups (grup barang), atau brands.', obj({ entity: { enum: ['vendors', 'customers', 'warehouses', 'members', 'groups', 'brands'] } }, ['entity']), 'master.list'],
+  ['simpan_master', 'Tambah/ubah data. items: data {sku,name,brand,grp,sub_grp,uom,vendor,sell_price,cost,min_stock}. vendors/customers: {name,...}. warehouses: {code,name}. groups/brands: {name}. members: {email,name,role}.', obj({ entity: { enum: ['items', 'vendors', 'customers', 'warehouses', 'members', 'groups', 'brands'] }, data: { type: 'object' } }, ['entity', 'data']), 'master.save', true],
   ['atur_relasi', 'Relasi aksesoris: sku butuh/cocok/pengganti related_sku.', obj({ sku: S, related_sku: S, kind: { enum: ['butuh', 'cocok', 'pengganti'] }, qty: N, remove: B }, ['sku', 'related_sku', 'kind']), 'relations.save', true],
   ['import_barang', 'Import banyak barang + stok awal. Beri rows[] atau file (path JSON {rows,relations}). commit=false menampilkan preview; commit=true hanya setelah pengguna setuju.', obj({ rows: { type: 'array', items: { type: 'object' } }, relations: { type: 'array', items: { type: 'object' } }, file: S, commit: B }), 'import.items', true],
   ['cek_kebutuhan', 'Hitung daftar barang: stok cukup atau tidak, aksesoris yang kurang, subtotal, diskon, pajak, total.', obj({ lines, wh: S, discount_pct: N, tax_pct: N }, ['lines']), 'quote.check'],
@@ -125,7 +125,7 @@ createInterface({ input: process.stdin }).on('line', async line => {
   try { msg = JSON.parse(line); } catch { return reply(null, null, { code: -32700, message: 'parse error' }); }
   const { id, method, params = {} } = msg;
   if (id === undefined) return; // notifikasi
-  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.3.0' } });
+  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.3.1' } });
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: TOOLS.map(([name, description, inputSchema, , writes]) => ({ name, description, inputSchema, annotations: { readOnlyHint: !writes && name !== 'export_excel' } })) });
   if (method !== 'tools/call') return reply(id, null, { code: -32601, message: 'method tidak dikenal' });

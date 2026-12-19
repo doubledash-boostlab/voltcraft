@@ -300,7 +300,7 @@ test('pasang otomatis: tabel dibuat sekali, owner pertama terdaftar, proyek sala
   const cfg = { url: 'https://abc.supabase.co', email: 'a@b.co', db_url: 'postgresql://postgres.abc:x@pool:5432/postgres' };
   await migrate(cfg, async () => client);
   await migrate(cfg, async () => client);
-  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 5);
+  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 6);
   assert.deepEqual((await db.query('select email, role from members')).rows, [{ email: 'a@b.co', role: 'owner' }]);
   await assert.rejects(migrate({ ...cfg, db_url: 'postgresql://postgres.lain:x@pool:5432/postgres' }, async () => client), /bukan proyek/);
 });
@@ -340,4 +340,16 @@ test('koneksi database selalu memeriksa sertifikat server', async () => {
   assert.match(o.ssl.ca, /voltcraft/);
   assert.doesNotMatch(o.connectionString, /sslmode/);
   await assert.rejects(pgOptions({ db_url: 'postgresql://x@pool/postgres' }), /sertifikat/);
+});
+
+test('master grup dan brand: bisa ditambah, terisi dari barang, ejaan disamakan', async () => {
+  const { rpc } = await localDb();
+  const names = async entity => (await rpc('master.list', { entity })).map(x => x.name);
+  await rpc('master.save', { entity: 'groups', data: { name: 'Lampu' } });
+  await rpc('master.save', { entity: 'items', data: { sku: 'G1', name: 'a', grp: 'lampu', brand: 'Merek A' } });
+  assert.deepEqual(await names('groups'), ['Lampu']);
+  assert.deepEqual(await names('brands'), ['Merek A']);
+  assert.equal((await rpc('items.list'))[0].grp, 'Lampu', 'ejaan mengikuti master');
+  await assert.rejects(rpc('master.save', { entity: 'brands', data: { name: '  ' } }), /wajib/);
+  assert.ok((await names('vendors')).length === 0, 'aksi master lama tetap jalan');
 });

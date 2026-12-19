@@ -22,7 +22,7 @@ export function inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $
     const [codes, names] = await Promise.all([warehouses(), vendors()]), whList = [...codes].sort((a, b) => (b === 'UTAMA') - (a === 'UTAMA'));
     const body = page('Purchase order', [['+ Purchase order', async () => {
       const whs = await warehouses();
-      ask('Purchase order baru', [{ k: 'vendor', req: true, options: ['', ...names], hint: 'Belum ada di daftar? Tambahkan di menu Vendor & Customer' }, { k: 'warehouse', label: 'Gudang tujuan', options: whs, value: whs.includes('UTAMA') ? 'UTAMA' : whs[0] }, { k: 'note' }],
+      ask('Purchase order baru', [{ k: 'vendor', req: true, options: ['', ...names], hint: 'Belum ada di daftar? Tambahkan di Master Data > Vendor' }, { k: 'warehouse', label: 'Gudang tujuan', options: whs, value: whs.includes('UTAMA') ? 'UTAMA' : whs[0] }, { k: 'note' }],
         async v => { const made = await rpc('po.save', v); location.hash = '#/po/' + made.id; }, { submit: 'Buat draft' });
     }, true]]);
     const cost = list.some(x => 'total' in x);

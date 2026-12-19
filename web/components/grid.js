@@ -28,7 +28,7 @@ export function grid(el, rows, cols, { name = 'data', onRow, add, date, edit, in
   el.innerHTML = `<div class="xsheet"><div class="bar"><button class="xl">Export Excel</button>${date ? `<label>Dari <input type="date" data-d="from"></label><label>Sampai <input type="date" data-d="to"></label><button class="all">Semua tanggal</button>` : ''}<span class="groupby"><select data-group aria-label="Kelompokkan menurut"><option value="">Kelompokkan</option>${cols.map(c => `<option value="${c.k}">${esc(c.t)}</option>`).join('')}</select></span><span class="count"></span></div><div class="scroll sheet" tabindex="0"><table><thead>
     <tr class="head"><th class="rn">#</th>${cols.map(c => `<th data-k="${c.k}" draggable="true">${esc(c.t)}</th>`).join('')}</tr>
     <tr class="filter"><th class="rn"></th>${cols.map(c => `<th><input data-f="${c.k}" list="${listId(c.k)}" placeholder="filter" aria-label="Filter ${esc(c.t)}"><datalist id="${listId(c.k)}">${choices[c.k].map(v => `<option value="${esc(v)}">`).join('')}</datalist></th>`).join('')}</tr></thead><tbody></tbody>${add ? `<tfoot><tr class="new"><th class="rn">+</th>${cols.map(c => `<td>${!add.fields.includes(c.k) ? '' : add.options?.[c.k]
-      ? `<select data-new="${c.k}" aria-label="${esc(c.t)}">${add.options[c.k].map(o => `<option>${esc(o)}</option>`).join('')}</select>`
+      ? `<select data-new="${c.k}" aria-label="${esc(c.t)}">${add.options[c.k].map(o => `<option value="${esc(o)}">${esc(o || 'Pilih ' + c.t)}</option>`).join('')}</select>`
       : `<input data-new="${c.k}" aria-label="${esc(c.t)}" placeholder="${esc(c.t)} baru">`}</td>`).join('')}</tr></tfoot>` : ''}</table></div><div class="pager"><label>Baris per halaman <select data-size>${PER_PAGE.map(n => `<option value="${n}" ${n === per ? 'selected' : ''}>${n || 'Semua'}</option>`).join('')}</select></label><button data-go="-1" aria-label="Halaman sebelumnya">‹</button><span class="at"></span><button data-go="1" aria-label="Halaman berikutnya">›</button></div></div>`;
   let shown = rows;
   const box = $('.sheet', el);
@@ -91,7 +91,7 @@ export function grid(el, rows, cols, { name = 'data', onRow, add, date, edit, in
     if (!edit || !x?.r || !td || !edit.fields.includes(column.k) || edit.when?.(x.r) === false || td.classList.contains('editing')) return false;
     const r = x.r, k = column.k, old = String(r[k] ?? ''), options = edit.options?.[k];
     const input = document.createElement(options ? 'select' : 'input');
-    if (options) input.innerHTML = options.map(o => `<option>${esc(o)}</option>`).join('');
+    if (options) input.innerHTML = options.map(o => `<option value="${esc(o)}">${esc(o || '–')}</option>`).join('');
     input.value = options ? old : typed ?? old;
     input.setAttribute('aria-label', column.t);
     td.classList.add('editing');
