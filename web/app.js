@@ -55,29 +55,69 @@ const download = (name, rows) => {
   a.download = name + '.xlsx'; a.click(); URL.revokeObjectURL(a.href);
 };
 
-// Tabel ala Excel: filter per kolom, klik judul untuk urut, export yang sedang tampil.
-function grid(el, rows, cols, { name = 'data', onRow } = {}) {
-  let sort = null, dir = 1;
+// Tabel seperti halaman Database di Fleet: kotak bersudut siku, nomor baris, pilih sel (klik/panah, Ctrl+C), klik ganda atau Enter untuk buka,
+// filter per kolom, klik judul untuk urut, export yang sedang tampil.
+function grid(el, rows, cols, { name = 'data', onRow, add } = {}) {
+  let sort = null, dir = 1, sel = null;
   const filters = {};
   const text = (r, c) => { const v = r[c.k]; return v == null ? '' : typeof v === 'object' ? Object.entries(v).map(([a, b]) => `${a}:${b}`).join(' ') : String(v); };
-  el.innerHTML = `<div class="bar"><span class="count"></span><button class="xl">Export Excel</button></div><div class="scroll"><table><thead>
-    <tr>${cols.map(c => `<th data-k="${c.k}">${esc(c.t)}</th>`).join('')}</tr>
-    <tr class="filter">${cols.map(c => `<th><input data-f="${c.k}" placeholder="filter"></th>`).join('')}</tr></thead><tbody></tbody></table></div>`;
+  el.innerHTML = `<div class="xsheet"><div class="bar"><button class="xl">Export Excel</button><span class="count"></span></div><div class="scroll sheet" tabindex="0"><table><thead>
+    <tr class="head"><th class="rn">#</th>${cols.map(c => `<th data-k="${c.k}">${esc(c.t)}</th>`).join('')}</tr>
+    <tr class="filter"><th class="rn"></th>${cols.map(c => `<th><input data-f="${c.k}" placeholder="filter"></th>`).join('')}</tr></thead><tbody></tbody>${add ? `<tfoot><tr class="new"><th class="rn">+</th>${cols.map(c => `<td>${!add.fields.includes(c.k) ? '' : add.options?.[c.k]
+      ? `<select data-new="${c.k}" aria-label="${esc(c.t)}">${add.options[c.k].map(o => `<option>${esc(o)}</option>`).join('')}</select>`
+      : `<input data-new="${c.k}" aria-label="${esc(c.t)}" placeholder="${esc(c.t)} baru">`}</td>`).join('')}</tr></tfoot>` : ''}</table></div></div>`;
   let shown = rows;
+  const box = $('.sheet', el);
+  const select = (r, c) => {
+    for (const x of box.querySelectorAll('.sel, .hl')) x.classList.remove('sel', 'hl');
+    sel = null;
+    const tr = $('tbody', el).rows[r], td = tr?.cells[c + 1];
+    if (!td) return;
+    sel = { r, c };
+    td.classList.add('sel'); tr.cells[0].classList.add('hl');
+    td.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  const open = () => sel && onRow && onRow(shown[sel.r]);
   const draw = () => {
     shown = rows.filter(r => cols.every(c => !filters[c.k] || text(r, c).toLowerCase().includes(filters[c.k])));
     if (sort) shown = [...shown].sort((a, b) => dir * (typeof a[sort.k] === 'number' ? a[sort.k] - b[sort.k] : text(a, sort).localeCompare(text(b, sort), 'id', { numeric: true })));
     $('.count', el).textContent = `${shown.length} baris`;
-    $('tbody', el).innerHTML = shown.map((r, i) => `<tr data-i="${i}" class="${onRow ? 'click' : ''}">${cols.map(c =>
+    for (const th of el.querySelectorAll('th[data-k]')) th.dataset.sort = sort?.k === th.dataset.k ? (dir > 0 ? '▲' : '▼') : '';
+    $('tbody', el).innerHTML = shown.map((r, i) => `<tr><th class="rn">${i + 1}</th>${cols.map(c =>
       `<td class="${typeof r[c.k] === 'number' ? 'num' : ''} ${c.k === 'status' ? esc(r[c.k]) : ''}">${esc(c.money ? rp(r[c.k]) : typeof r[c.k] === 'number' ? fmt(r[c.k]) : text(r, c))}</td>`).join('')}</tr>`).join('');
+    sel = null;
+    for (const x of box.querySelectorAll('.hl')) x.classList.remove('hl');
   };
   el.oninput = e => { if (e.target.dataset.f) { filters[e.target.dataset.f] = e.target.value.toLowerCase(); draw(); } };
   el.onclick = e => {
     const k = e.target.dataset.k;
     if (k) { dir = sort?.k === k ? -dir : 1; sort = cols.find(c => c.k === k); draw(); return; }
     if (e.target.classList.contains('xl')) return download(name, shown);
-    const tr = e.target.closest('tbody tr');
-    if (tr && onRow) onRow(shown[tr.dataset.i]);
+    const td = e.target.closest('tbody td');
+    if (td) { select(td.parentNode.sectionRowIndex, td.cellIndex - 1); box.focus({ preventScroll: true }); }
+  };
+  el.ondblclick = e => { if (e.target.closest('tbody td')) open(); };
+  let saving = false;
+  const addRow = async () => {
+    const data = Object.fromEntries([...el.querySelectorAll('[data-new]')].map(x => [x.dataset.new, x.value.trim()]).filter(([, v]) => v !== ''));
+    const missing = add.required.filter(k => !data[k]);
+    if (missing.length) return $(`[data-new="${missing[0]}"]`, el).focus();
+    const key = add.required[0];
+    if (rows.some(r => String(r[key]).toLowerCase() === data[key].toLowerCase())) return alert(`${data[key]} sudah ada. Klik dua kali barisnya untuk mengubah.`);
+    saving = true;
+    try { await add.save(data); $('[data-new]', main)?.focus(); }
+    catch (err) { alert(err.message); }
+    finally { saving = false; }
+  };
+  el.onkeydown = e => {
+    if (e.target.dataset.new) { if (e.key === 'Enter' && !saving) { e.preventDefault(); addRow(); } return; }
+    if (!sel || e.target !== box) return;
+    const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+    if (step) {
+      e.preventDefault();
+      select(Math.min(shown.length - 1, Math.max(0, sel.r + step[0])), Math.min(cols.length - 1, Math.max(0, sel.c + step[1])));
+    } else if (e.key === 'Enter') { e.preventDefault(); open(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key === 'c') { e.preventDefault(); navigator.clipboard.writeText($('.sel', box).textContent); }
   };
   draw();
 }
@@ -108,7 +148,8 @@ async function stok() {
     async v => { await rpc('stock.post', { ...v, qty: Number(v.qty) }); stok(); });
   const body = page('Stok', [['+ Transaksi stok', move, true], ['+ Barang', () => item()],
     ['+ Gudang', () => ask('Gudang baru', [{ k: 'code', label: 'kode' }, { k: 'name', label: 'nama' }], async data => { await rpc('master.save', { entity: 'warehouses', data }); stok(); })]]);
-  grid(body, rows, col('sku:SKU,name:Nama,grp:Grup,brand:Brand,vendor:Vendor,on_hand:Sisa,reserved:Dipesan,available:Tersedia,per_gudang:Per gudang,status:Status,sell_price:Harga jual:rp,butuh:Butuh aksesoris'), { name: 'stok', onRow: item });
+  grid(body, rows, col('sku:SKU,name:Nama,grp:Grup,brand:Brand,vendor:Vendor,on_hand:Sisa,reserved:Dipesan,available:Tersedia,per_gudang:Per gudang,status:Status,sell_price:Harga jual:rp,butuh:Butuh aksesoris'), { name: 'stok', onRow: item, add: { fields: ['sku', 'name', 'grp', 'brand', 'vendor', 'sell_price'], required: ['sku', 'name'],
+    save: async data => { await rpc('master.save', { entity: 'items', data }); await stok(); } } });
 }
 
 async function log() {
@@ -129,7 +170,9 @@ async function audit() {
 const master = (title, entity, fields) => async () => {
   const edit = (r = {}) => ask(title, fields.map(k => k === 'role' ? { k, options: ['viewer', 'gudang', 'sales', 'designer', 'admin', 'owner'], value: r[k] } : { k, value: r[k] }),
     async data => { await rpc('master.save', { entity, data }); master(title, entity, fields)(); });
-  grid(page(title, [['+ Tambah', () => edit(), true]]), await rpc('master.list', { entity }), col(fields.join(',')), { name: entity, onRow: edit });
+  const add = { fields, required: entity === 'members' ? ['email', 'role'] : ['name'], options: { role: ['viewer', 'gudang', 'sales', 'designer', 'admin', 'owner'] },
+    save: async data => { await rpc('master.save', { entity, data }); await master(title, entity, fields)(); } };
+  grid(page(title, [['+ Tambah', () => edit(), true]]), await rpc('master.list', { entity }), col(fields.join(',')), { name: entity, onRow: edit, add });
 };
 
 const parseLines = text => text.split('\n').map(s => s.trim()).filter(Boolean).map(s => {
@@ -198,22 +241,22 @@ function gudangSvg(whs, items) {
   const at = i => [left + 125 + i * 250, 228 + (i % 2) * 26];
   const roads = data.slice(1).map((_, i) => {
     const [x1, y1] = at(i), [x2, y2] = at(i + 1), mx = (x1 + x2) / 2;
-    return `<path d="M${x1} ${y1 + 30}L${mx} ${(y1 + y2) / 2 + 68}L${x2} ${y2 + 30}" fill="none" stroke="var(--c${i % 2 ? 1 : 4})" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${mx}" cy="${(y1 + y2) / 2 + 68}" r="4" fill="#fff" stroke="var(--c${i % 2 ? 1 : 4})" stroke-width="2.5"/>`;
+    return `<path d="M${x1} ${y1 + 30}L${mx} ${(y1 + y2) / 2 + 68}L${x2} ${y2 + 30}" fill="none" stroke="var(--c${i % 2 ? 1 : 4})" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${mx}" cy="${(y1 + y2) / 2 + 68}" r="4" fill="var(--card)" stroke="var(--c${i % 2 ? 1 : 4})" stroke-width="2.5"/>`;
   }).join('');
   const blocks = data.map((d, i) => {
     const [cx, cy] = at(i), h = 26 + 74 * d.unit / max;
     const p = (x, y, z) => `${(cx + (x - y) * .866).toFixed(1)},${(cy + (x + y) * .5 - z).toFixed(1)}`;
-    const face = (pts, fill) => `<polygon points="${pts.map(v => p(...v)).join(' ')}" fill="${fill}" stroke="#c3d0e6" stroke-width="1" stroke-linejoin="round"/>`;
-    const roof = [-40, -15, 10, 35].map(x => `<path d="M${p(x, -40, h)}L${p(x, 40, h)}" stroke="#d3deef" fill="none"/>`).join('');
+    const face = (pts, fill) => `<polygon points="${pts.map(v => p(...v)).join(' ')}" fill="${fill}" stroke="#45557a" stroke-width="1" stroke-linejoin="round"/>`;
+    const roof = [-40, -15, 10, 35].map(x => `<path d="M${p(x, -40, h)}L${p(x, 40, h)}" stroke="#45557a" fill="none"/>`).join('');
     const doors = [-48, -16, 16].map(x => face([[x, 40, 0], [x + 20, 40, 0], [x + 20, 40, 17], [x, 40, 17]], '#3b76e8')).join('');
     const strip = face([[65, -30, h - 16], [65, 30, h - 16], [65, 30, h - 8], [65, -30, h - 8]], '#8fb0f2');
     const ty = cy - 52 - h - 40;
     return `<g><title>${esc(d.name)}: ${fmt(d.unit)} unit, ${d.sku} SKU</title><ellipse cx="${cx}" cy="${cy + 14}" rx="112" ry="40" fill="#2563eb" opacity=".07"/>
-      ${face([[-65, 40, 0], [65, 40, 0], [65, 40, h], [-65, 40, h]], '#eef3fc')}${face([[65, -40, 0], [65, 40, 0], [65, 40, h], [65, -40, h]], '#dbe5f7')}
-      ${face([[-65, -40, h], [65, -40, h], [65, 40, h], [-65, 40, h]], '#fff')}${roof}${doors}${strip}
-      <rect x="${cx - 78}" y="${ty}" width="156" height="40" rx="10" fill="#fff" stroke="#e2e8f2"/>
-      <text x="${cx}" y="${ty + 17}" text-anchor="middle" font-size="12.5" font-weight="600" fill="#182033">${esc(String(d.name || d.code).slice(0, 20))}</text>
-      <text x="${cx}" y="${ty + 32}" text-anchor="middle" font-size="11" fill="#5f6b80">${fmt(d.unit)} unit, ${d.sku} SKU</text></g>`;
+      ${face([[-65, 40, 0], [65, 40, 0], [65, 40, h], [-65, 40, h]], '#27324a')}${face([[65, -40, 0], [65, 40, 0], [65, 40, h], [65, -40, h]], '#202a40')}
+      ${face([[-65, -40, h], [65, -40, h], [65, 40, h], [-65, 40, h]], '#333f5c')}${roof}${doors}${strip}
+      <rect x="${cx - 78}" y="${ty}" width="156" height="40" rx="10" fill="var(--muted-bg)" stroke="var(--line)"/>
+      <text x="${cx}" y="${ty + 17}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">${esc(String(d.name || d.code).slice(0, 20))}</text>
+      <text x="${cx}" y="${ty + 32}" text-anchor="middle" font-size="11" fill="var(--mut)">${fmt(d.unit)} unit, ${d.sku} SKU</text></g>`;
   }).join('');
   const grid = Array.from({ length: 14 }, (_, i) => `<path d="M${i * 130 - 600} 0l600 346M${i * 130} 0l-600 346"/>`).join('');
   return `<svg viewBox="0 0 ${W} 330" role="img" aria-label="Isi tiap gudang"><g stroke="#2563eb" stroke-opacity=".07">${grid}</g>${roads}${blocks}</svg>`;
