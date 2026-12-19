@@ -7,6 +7,7 @@ import { inventory } from './inventory.js';
 import { teamCards, ROLES } from './team.js';
 import { monthly, omsetChart } from './chart.js';
 import { VERSION } from './version.js';
+import { lang, setLang } from './i18n.js';
 import { icons, FILE_ICONS } from './explorer.js';
 import { editor } from './denah.js';
 
@@ -455,7 +456,7 @@ function gudangSvg(whs, items) {
       ${face([[-65, 40, 0], [65, 40, 0], [65, 40, h], [-65, 40, h]], '#27324a')}${face([[65, -40, 0], [65, 40, 0], [65, 40, h], [65, -40, h]], '#202a40')}
       ${face([[-65, -40, h], [65, -40, h], [65, 40, h], [-65, 40, h]], '#333f5c')}${roof}${doors}${strip}
       <rect x="${cx - 82}" y="${ty}" width="164" height="56" rx="10" fill="var(--muted-bg)" stroke="var(--line)"/>
-      <text x="${cx}" y="${ty + 17}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">${esc(String(d.name || d.code).slice(0, 20))}</text>
+      <text class="wname" x="${cx}" y="${ty + 17}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">${esc(String(d.name || d.code).slice(0, 20))}</text>
       <text x="${cx}" y="${ty + 32}" text-anchor="middle" font-size="11" fill="var(--mut)">${fmt(d.unit)} unit, ${d.sku} SKU</text>
       <text x="${cx}" y="${ty + 48}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ok)">${rp(d.nilai)}</text></g>`;
   }).join('');
@@ -672,7 +673,8 @@ function drawNav(name) {
     if (typeof item === 'string') return link(item);
     const [title, glyph, keys] = item, shown = keys.some(here) || localStorage.getItem('vc_nav_' + glyph) !== 'tutup';
     return `<div class="group"><button type="button" data-group="${glyph}" class="${keys.some(here) ? 'in' : ''}" aria-expanded="${shown}">${icon(glyph)}<span>${title}</span>${icon('chevron')}</button><div class="items" ${shown ? '' : 'hidden'}>${keys.map(link).join('')}</div></div>`;
-  }).join('') + `<small class="version">VoltCraft v${VERSION}</small>`;
+  }).join('') + `<div class="lang" role="group" aria-label="Bahasa / Language">${[['id', 'ID', 'Indonesia'], ['en', 'EN', 'English']].map(([k, short, name]) => `<button type="button" data-lang="${k}" aria-pressed="${k === lang}" aria-label="${name}">${short}</button>`).join('')}</div><small class="version">VoltCraft v${VERSION}</small>`;
+  for (const b of $('#nav').querySelectorAll('[data-lang]')) b.onclick = () => b.dataset.lang !== lang && setLang(b.dataset.lang);
   for (const toggle of $('#nav').querySelectorAll('.group > button')) toggle.onclick = () => {
     const show = toggle.getAttribute('aria-expanded') !== 'true';
     toggle.setAttribute('aria-expanded', show);
@@ -686,7 +688,6 @@ async function route() {
   drawNav(name);
   main.onclick = main.oninput = main.onkeydown = null;
   if (dlg.classList.contains('side')) dlg.close();
-  document.body.classList.toggle('wide', name === 'denah' && !!arg);
   // setiap pindah halaman: penanda memuat selama data diambil, lalu isinya muncul perlahan
   const here = location.hash;
   main.classList.remove('fade');

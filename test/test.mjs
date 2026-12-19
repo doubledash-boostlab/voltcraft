@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -232,4 +233,16 @@ test('migration.sql memindahkan data asli tanpa menggandakan', async () => {
   await db.exec("insert into impor.barang (sku, name, sell_price) values ('REAL-2', 'Salah', 'seratus')");
   await assert.rejects(run(), /bukan angka/);
   assert.equal((await rpc('items.list', { q: 'REAL-2' })).length, 0);
+});
+
+// layar diterjemahkan ulang setiap berubah: hasil Inggris yang diterjemahkan lagi harus tetap sama, kalau tidak halaman macet
+test('terjemahan Inggris stabil', async () => {
+  globalThis.localStorage = { getItem: () => 'en' };
+  const { t } = await import('../web/i18n.js?en');
+  delete globalThis.localStorage;
+  const src = readFileSync(new URL('../web/i18n.js', import.meta.url), 'utf8');
+  const keys = src.split('const WORDS = `')[1].split('`;')[0].split(/[|\n]/).filter(Boolean).map(p => p.slice(0, p.indexOf('=', p.startsWith('=') ? 1 : 0)));
+  const samples = [...keys, '1 item', '2 item   |   1 item dipilih', '3 baris · 2 kelompok', 'Halaman 1 / 2', 'Gudang UTAMA', 'Vendor baru', 'Filter Nama', 'Ubah vendor', 'Dibayar Rp 0', 'PO1 · Gudang UTAMA', 'Jumlah fisik A-1', 'Revisi Q1', 'Tandai selesai', 'Status:', '1 dari 2 tugas selesai', 'Piutang 2026', 'Tenggat 2026-01-01'];
+  for (const s of samples) assert.equal(t(t(s)), t(s), s);
+  assert.equal(t('Stok'), 'Stock');
 });

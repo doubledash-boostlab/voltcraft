@@ -1,0 +1,116 @@
+// Bahasa tampilan: Indonesia (asli) atau Inggris. Teks ditulis dalam Indonesia di kode; saat memilih Inggris,
+// teks di layar diterjemahkan setelah digambar. Data milik pengguna (isi tabel, nama, catatan) tidak diterjemahkan.
+export const lang = globalThis.localStorage?.getItem('vc_lang') === 'en' ? 'en' : 'id';
+export const LOCALE = lang === 'en' ? 'en-GB' : 'id-ID';
+export function setLang(next) { localStorage.setItem('vc_lang', next); location.reload(); }
+
+const WORDS = `
+Memuat…=Loading…|Gagal=Failed|Konfirmasi=Confirm|Pemberitahuan=Notice|Simpan=Save|Batal=Cancel|Tutup=Close|Ubah=Edit|Ubah ›=Edit ›|Hapus=Delete|Cari=Search|Semua=All|Tambah=Add
+Menyimpan…=Saving…|wajib diisi=required|Tidak bisa diubah=Cannot be changed|Buang perubahan?=Discard changes?|Isian yang belum disimpan akan hilang.=Unsaved entries will be lost.
+Wajib diisi.=Required.|Tidak bisa dikosongkan.=Cannot be empty.|Harus angka, mis. 150000 atau 150.000.=Must be a number, e.g. 150000 or 150.000.|Harus lebih dari 0.=Must be more than 0.|Maksimal 100.=Maximum 100.|Format email tidak benar.=Invalid email address.|Nomor telepon tidak benar.=Invalid phone number.
+Proyek=Project|Pengaturan=Settings|Stok=Stock|Stok opname=Stock count|Log aktivitas=Activity log|User=User|Denah=Floor plans|Denah 2D/3D=Floor plans 2D/3D|Vendor & Customer=Vendors & Customers
+Export Excel=Export Excel|Kelompokkan: tarik judul kolom ke sini atau=Group: drag a column title here or|pilih kolom=pick a column|Kelompokkan menurut=Group by|Dari=From|Sampai=To|Semua tanggal=All dates|Baris per halaman=Rows per page|Halaman sebelumnya=Previous page|Halaman berikutnya=Next page|(kosong)=(empty)|Tampilan=View|☰ Tabel=☰ Table|Urutkan=Sort|Terbaru=Newest|Berkas=Files
+Nama=Name|Grup=Group|Sub grup=Sub group|Satuan=Unit|Sisa=On hand|Dipesan=Ordered|Tersedia=Available|Per gudang=Per warehouse|Harga jual=Selling price|Harga modal=Cost price|Harga beli=Buy price|Harga=Price|Butuh aksesoris=Needs accessories|Stok minimum=Minimum stock|Minimum=Minimum
+Waktu=Time|Jenis=Type|Ke=To|Jumlah=Quantity|Dokumen=Document|Catatan=Note|Akun=Account|Lewat=Via|Membatalkan=Reverses|Data=Data|Aksi=Action|Kunci=Key|Perubahan=Changes|Tanggal=Date|Nomor=Number|Gudang=Warehouse|Barang=Item|Status=Status|Diubah oleh=Changed by|Dibayar=Paid|Negara=Country|Kontak=Contact|Alamat=Address|Telepon=Phone|Kode=Code|Vendor=Vendor|Dihitung=Counted|Selisih=Difference|Sistem=System|Fisik=Physical
+Barang baru=New item|Ubah barang=Edit item|Identitas=Identity|Harga dan stok=Price and stock|Mis. pcs, set, meter=E.g. pcs, set, metre|Vendor baru otomatis ditambahkan=A new vendor is added automatically|Rupiah, mis. 150.000=Rupiah, e.g. 150.000|Rupiah=Rupiah|Di bawah angka ini berstatus menipis=Below this it shows as low|Singkat, mis. UTAMA=Short, e.g. UTAMA
+Stok keluar=Stock out|Mutasi=Transfer|Mutasi antar gudang=Transfer between warehouses|Dari gudang=From warehouse|Ke gudang=To warehouse|Mis. nomor surat jalan=E.g. delivery note number|Gudang asal dan tujuan tidak boleh sama.=Source and destination must differ.|Catat keluar=Record stock out|Pindahkan=Transfer|+ Gudang=+ Warehouse|Gudang baru=New warehouse|Nama gudang=Warehouse name|Alasan=Reason
+Anggota baru=New member|viewer hanya bisa melihat=viewer can only look|Email ini sudah ada di Team.=This email is already in Team.|Tambah anggota=Add member|+ Anggota=+ Member|Cari nama atau email=Search name or email|Cari anggota=Search members|Saring role=Filter by role|(tanpa nama)=(no name)|nonaktif=inactive|Tidak ada anggota yang cocok.=No matching members.|Ubah anggota=Edit member|Ubah vendor=Edit vendor|Ubah customer=Edit customer
++ Denah baru=+ New floor plan|Denah baru=New floor plan|Nama denah=Plan name|Quotation baru=New quotation|Diskon (%)=Discount (%)|Daftar barang=Item list|Satu per baris: SKU, jumlah, ruang, harga. Harga kosong = harga lama atau harga jual.=One per line: SKU, quantity, room, price. Empty price = previous or selling price.|Cetak / PDF=Print / PDF|+ Pembayaran=+ Payment|Pembayaran=Payment|Referensi=Reference|Batalkan=Cancel|Alasan batal=Cancel reason|pembatal=reversal|dibatalkan=cancelled|Kepada:=To:|Syarat:=Terms:|Hormat kami,=Sincerely,|Batalkan pembayaran=Cancel payment
+draft=draft|disetujui=approved|terkirim=sent|deal=deal|selesai=completed|Draft=Draft|Diterima=Received|diterima=received|dipesan=ordered|batal=cancelled|Selesai=Done
+Muat data contoh (bisa dicoba)=Load sample data (to try it)|Isi gudang=Warehouse contents|Isi tiap gudang=Contents of each warehouse|Total nilai barang (harga jual)=Total stock value (selling price)|Jumlah SKU=SKU count|Habis=Out of stock|Menipis=Low stock|SKU tanpa harga=SKUs without price|Nilai stok (harga jual)=Stock value (selling price)|Nilai stok (modal)=Stock value (cost)|Kesehatan stok per grup=Stock health by group|Belum ada barang.=No items yet.|Lainnya=Other|Tahun=Year
+Omset=Revenue|Profit kotor=Gross profit|Lihat angka=See figures|Bulan=Month
+Task=Task|+ Tugas=+ Task|Ubah tugas=Edit task|Tugas baru=New task|Judul tugas=Task title|Penanggung jawab=Assignee|Tenggat=Due date|Label=Labels|Pisahkan dengan koma=Separate with commas|Satu per baris, awali [x] bila selesai=One per line, start with [x] when done|Hapus tugas=Delete task|Belum dikerjakan=To do|Dikerjakan=In progress|Diperiksa=In review|Progres=Progress|Lewat tenggat=Overdue|Belum ada tugas=No tasks yet|Klik "+ Tugas", atau tulis di chat: "buat tugas survey untuk proyek Rumah Budi".=Click "+ Task", or ask in chat to create one.|Lepas di sini=Drop here
+Pengaturan quotation=Quotation settings|Nama perusahaan=Company name|Pajak (%)=Tax (%)|Syarat=Terms|company=company|address=address|phone=phone|terms=terms|tax_pct=tax %
+Purchase order baru=New purchase order|Belum ada di daftar? Tambahkan di menu Vendor & Customer=Not listed? Add it under Vendors & Customers|Gudang tujuan=Destination warehouse|Buat draft=Create draft|‹ Daftar PO=‹ PO list|Simpan draft=Save draft|Pesan=Order|Terima barang=Receive goods|Batalkan PO=Cancel PO|Pilih barang…=Choose an item…|Hapus baris=Remove line|+ Barang=+ Item|Belum ada barang.=No items yet.
++ Stok opname=+ Stock count|Stok opname baru=New stock count|Gudang yang dihitung=Warehouse to count|Mulai hitung=Start counting|‹ Daftar opname=‹ Count list|Selesaikan=Finish|Cari SKU atau nama=Search SKU or name
+Silakan login=Please sign in|Masuk=Sign in|Password=Password
+Lampu plafon=Ceiling lamp|Lampu=Lamp|Lampu dinding=Wall lamp|Lampu TL=Tube light|Kipas plafon=Ceiling fan|Stop kontak 6A=Socket 6A|Stop kontak & saklar=Sockets & switches|Stop kontak 16A=Socket 16A|Saklar 1 arah=1-gang switch|Saklar 2 arah=2-gang switch|Saklar 3 arah=3-gang switch|Panel DB / MCB=DB / MCB panel|Panel smart home=Smart home panel|Kasur=Bed|Meja makan=Dining table|Meja=Table|Kursi=Chair|Lemari=Wardrobe|Kompor=Stove|Wastafel=Sink|Kloset=Toilet|Mesin cuci=Washing machine|Tangga=Stairs|Kabel lampu=Lighting cable|Kabel daya=Power cable
+Pilih / geser=Select / move|Pilih=Select|Lapisan=Layers|Aksesoris=Accessories|Listrik=Electrical|Ruang siap pakai=Ready-made rooms|cari nama atau SKU=search name or SKU|Cari di kategori ini=Search this category|Tutup daftar objek=Close the object list|Semua lantai=All floors|Tambah lantai=Add floor|Hapus lantai kosong teratas=Remove the empty top floor|Lengkap=Everything|Ikon perangkat saja=Device icons only|Smart home saja=Smart home only|Tampilan=View|Pilih satu lantai dulu.=Pick a single floor first.|cari SKU, nama, atau grup=search SKU, name or group|Cari barang stok=Search stock items|Tidak ada barang yang cocok.=No matching items.|Pintu & jendela=Doors & windows|Kabel=Cables|Belum ada isi.=Nothing yet.|Objek=Objects|Struktur=Structure|Perabot=Furniture|Ruang kecil=Small room|Ruang sedang=Medium room|Ruang besar=Large room|Perbesar=Zoom in|Perkecil=Zoom out|Sembunyikan panel=Hide panel|Tampilkan panel=Show panel|Seret ke gambar, atau klik lalu klik di gambar.=Drag onto the drawing, or click and then click the drawing.|Seret untuk memutar dan memiringkan, roda mouse untuk zoom.=Drag to rotate and tilt, use the wheel to zoom.|Browser ini tidak mendukung 3D (WebGL).=This browser does not support 3D (WebGL).|Gambar ruang dulu, baru taruh pintu atau jendela.=Draw a room first, then place doors or windows.|ruang=room|Gambar ruang=Draw room|Pintu=Door|Jendela=Window|Pas layar=Fit to screen|Unduh gambar=Download image|Buat quotation=Create quotation|cari simbol atau barang=search symbol or item|Barang stok=Stock items|LEGENDA=LEGEND|PROYEK=PROJECT|GAMBAR=DRAWING|Denah listrik & smart home=Electrical & smart home plan|REVISI=REVISION|TANGGAL=DATE|Ruang=Room|Properti=Properties|Klik benda di gambar untuk mengubahnya.=Click something in the drawing to edit it.|Nama ruang=Room name|di luar ruang=outside rooms|Barang stok (untuk quotation)=Stock item (for quotation)|— belum dipilih —=— not chosen —|Putar 90°=Rotate 90°|Duplikat=Duplicate|belum disimpan=not saved|Kebutuhan=Requirements|jalur datar saja, belum turun dinding dan cadangan=flat runs only, without wall drops or spare|Seret benda untuk memindahkan (menempel otomatis, tahan Alt untuk bebas), seret area kosong untuk menggeser, roda mouse untuk zoom.=Drag an object to move it (it snaps into place, hold Alt to move freely), drag empty space to pan, use the wheel to zoom.|Tekan dan seret untuk menggambar ruang.=Press and drag to draw a room.|Klik dekat dinding.=Click near a wall.|Klik titik demi titik (menempel ke simbol). Klik ganda atau Enter untuk selesai.=Click point by point (snaps to symbols). Double-click or Enter to finish.|Klik titik demi titik. Klik ganda atau Enter untuk selesai.=Click point by point. Double-click or Enter to finish.|Klik di gambar untuk menaruh. Esc untuk berhenti.=Click the drawing to place. Esc to stop.|Belum ada simbol yang dipasangkan ke barang stok. Klik simbol, pilih barangnya.=No symbol is linked to a stock item yet. Click a symbol and choose its item.
+`;
+const DICT = new Map(WORDS.split(/[|\n]/).filter(Boolean).map(p => { const i = p.indexOf('=', p.startsWith('=') ? 1 : 0); return [p.slice(0, i), p.slice(i + 1)]; }));
+
+// teks yang berisi angka atau nama; $1 dst. dipertahankan, t() menerjemahkan potongan yang juga kata
+const PATTERNS = [
+  [/^(\d+) baris(?: · (\d+) kelompok)?$/, (_, n, g) => `${n} rows${g ? ` · ${g} groups` : ''}`],
+  [/^Halaman (\d+) \/ (\d+)$/, 'Page $1 / $2'],
+  [/^(\d+) item(?!s)(.*)$/, (_, n, rest) => `${n} items${rest.replace('1 item dipilih', '1 selected')}`],
+  [/^(\d+) dari (\d+) tugas selesai$/, '$1 of $2 tasks done'],
+  [/^(\d+) dari (\d+) aman$/, '$1 of $2 OK'],
+  [/^(\d+) dari (\d+) dihitung · (\d+) selisih$/, '$1 of $2 counted · $3 differences'],
+  [/^(\d+) SKU tanpa harga belum terhitung$/, '$1 SKUs without a price are not included'],
+  [/^(\d+) quotation tanpa harga modal lengkap tidak ikut dihitung di profit\.$/, '$1 quotations without full cost prices are left out of profit.'],
+  [/^Belum ada quotation deal atau selesai di tahun (\d+)\.$/, 'No deal or completed quotations in $1.'],
+  [/^Grafik (.*) per bulan, (.*) sampai (.*)\. Panah kiri dan kanan.*$/, 'Monthly chart, $2 to $3. Use left and right arrows to read each month.'],
+  [/^Piutang (\d+)$/, 'Receivables $1'],
+  [/^Quotation per status (\d+)$/, 'Quotations by status $1'],
+  [/^Omset vs profit (\d+)$/, 'Revenue vs profit $1'],
+  [/^(Tenggat|Lewat tenggat) (.+)$/, (_, a, b) => `${a === 'Tenggat' ? 'Due' : 'Overdue'} ${b}`],
+  [/^Status:$/, 'Status:'],
+  [/^· Dibayar (.*)$/, '· Paid $1'],
+  [/^· Gudang (.*) · Tanggal (\S+)(.*)$/, '· Warehouse $1 · Date $2$3'],
+  [/^· Tanggal (\S+)(.*)$/, '· Date $1$2'],
+  [/^Gudang (\S+)$/, 'Warehouse $1'],
+  [/^(.*) · Gudang (.*)$/, '$1 · Warehouse $2'],
+  [/^Filter (.+)$/, (_, a) => `Filter ${t(a)}`],
+  [/^(.+) baru$/, (_, a) => `New ${t(a).toLowerCase()}`],
+  [/^Jumlah fisik (.+)$/, 'Physical count $1'],
+  [/^Revisi (.+)$/, 'Revise $1'],
+  [/^Tandai (disetujui|terkirim|deal|selesai)$/, (_, s) => `Mark ${t(s)}`],
+  [/^Batalkan transaksi (\d+)\?$/, 'Reverse transaction $1?'],
+  [/^Ubah (\S+) menjadi (\S+)\?$/, (_, a, b) => `Change ${a} to ${t(b)}?`],
+  [/^Hapus tugas "(.*)"\?$/, 'Delete task "$1"?'],
+  [/^Tandai (\S+) sudah dipesan\?.*$/, 'Mark $1 as ordered? Its item lines can no longer be changed.'],
+  [/^Terima semua barang (\S+)\? Stok gudang (\S+) bertambah\.$/, 'Receive all goods of $1? Stock in $2 goes up.'],
+  [/^Batalkan (\S+)\? Stok tidak diubah\.$/, 'Cancel $1? Stock is not changed.'],
+  [/^Batalkan (\S+)\?$/, 'Cancel $1?'],
+  [/^Selesaikan (\S+)\? (\d+) barang selisih.*$/, 'Finish $1? $2 items with a difference will be corrected in stock. Uncounted items stay as they are.'],
+  [/^(.+): (.+) Perubahan tidak disimpan\.$/, (_, c, why) => `${t(c)}: ${t(why)} Change not saved.`],
+  [/^Denah: (.+)$/, 'Floor plan: $1'],
+  [/^Lantai (\d+)$/, 'Floor $1'],
+  [/^(Lebar|Panjang) \((.*)\)$/, (_, a, u) => `${a === 'Lebar' ? 'Width' : 'Length'} (${u})`],
+  [/^Posisi ([xy]) \(m\)$/, 'Position $1 (m)'],
+  [/^Database belum punya tabel Inventory\..*$/, 'The database has no Inventory tables yet. Run supabase/migrations/0003_inventory.sql in the Supabase SQL Editor, then reload.'],
+  // pesan dari database
+  [/^Stok tidak cukup: ada (.*), diminta (.*)\.$/, 'Not enough stock: $1 available, $2 requested.'],
+  [/^SKU "?(.*?)"? tidak ditemukan\.$/, 'SKU "$1" not found.'],
+  [/^Akses ditolak: role (\S+) tidak boleh melakukan ini\.$/, 'Access denied: role $1 cannot do this.'],
+  [/^SKU (.*) tertulis dua kali\.$/, 'SKU $1 is listed twice.'],
+  [/^PO masih kosong\.$/, 'The PO is still empty.'],
+  [/^Belum ada barang yang dihitung\.$/, 'No item has been counted yet.'],
+  [/^Sudah ada\. Ubah langsung di barisnya\.(.*)$/, 'Already exists. Edit it in its row.$1'],
+];
+
+export function t(text) {
+  if (lang !== 'en') return text;
+  const s = text.trim();
+  if (!s) return text;
+  let out = DICT.get(s);
+  if (out === undefined) for (const [re, to] of PATTERNS) if (re.test(s)) { out = s.replace(re, to); break; }
+  return out === undefined || out === s ? text : text.replace(s, () => out);
+}
+
+// isi milik pengguna: jangan diterjemahkan
+const DATA = 'td:not(.empty), textarea, datalist, .person .name, .person .mail, .task h3, .task p, .task label, .task .tags, .tile > span, .proj b, .wname';
+const ATTRS = ['placeholder', 'title', 'aria-label'];
+function translate(node) {
+  if (node.nodeType === 3) {
+    const el = node.parentElement;
+    if (!el || (el.closest(DATA) && !el.closest('tr.group small'))) return;
+    const next = t(node.nodeValue);
+    if (next === node.nodeValue) return;
+    // option tanpa value memakai teksnya sebagai nilai: kunci nilai aslinya dulu
+    if (el.tagName === 'OPTION' && !el.hasAttribute('value')) el.value = el.textContent;
+    node.nodeValue = next;
+    return;
+  }
+  if (node.nodeType !== 1) return;
+  for (const a of ATTRS) if (node.hasAttribute(a)) { const v = node.getAttribute(a), next = t(v); if (next !== v) node.setAttribute(a, next); }
+  for (const child of node.childNodes) translate(child);
+}
+if (lang === 'en' && globalThis.MutationObserver) {
+  document.documentElement.lang = 'en';
+  translate(document.body);
+  new MutationObserver(list => {
+    for (const m of list) if (m.type === 'childList') m.addedNodes.forEach(translate); else translate(m.target);
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+}

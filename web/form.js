@@ -36,10 +36,9 @@ export function ask(title, fields, onOk, { side = true, submit = 'Simpan' } = {}
   });
   dlg.innerHTML = `<form novalidate aria-labelledby="dlg-title">
     <header><h1 id="dlg-title">${esc(title)}</h1><button type="button" class="x" aria-label="Tutup">×</button></header>
-    ${list.some(f => f.req) ? '<p class="legend"><span aria-hidden="true">*</span> wajib diisi</p>' : ''}
     <div class="fields">${list.map((f, i) => `${f.section ? `<h2>${esc(f.section)}</h2>` : ''}<div class="field${f.wide ? ' wide' : ''}">
       <label for="f${i}">${esc(f.label)}${f.req ? ' <span class="star" aria-hidden="true">*</span>' : ''}</label>${control(f, 'f' + i)}
-      <small id="f${i}-msg" class="msg" data-hint="${esc(f.readonly ? 'Tidak bisa diubah' : f.hint || '')}"></small></div>`).join('')}</div>
+      <small id="f${i}-msg" class="msg" data-hint=""></small></div>`).join('')}</div>
     <footer><p class="err" role="alert"></p><div class="bar"><button type="button" id="x">Batal</button><button class="primary">${esc(submit)}</button></div></footer></form>`;
   const form = dlg.querySelector('form'), save = form.querySelector('button.primary'), err = form.querySelector('.err');
   const input = i => form.querySelector('#f' + i);

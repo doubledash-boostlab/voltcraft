@@ -1,5 +1,6 @@
 // Purchase order dan stok opname: daftar (grid atau tabel) + halaman rincian.
 import { FILE_ICONS } from './explorer.js';
+import { t } from './i18n.js';
 const PO_STATUS = { draft: 'Draft', dipesan: 'Dipesan', diterima: 'Diterima', batal: 'Batal' };
 const SO_STATUS = { draft: 'Draft', selesai: 'Selesai', batal: 'Batal' };
 
@@ -99,7 +100,7 @@ export function inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $
       edit: { fields: ['note'], when: r => r.status === 'draft', save: (r, k, v) => rpc('opname.save', { id: r.id, note: v }) },
       add: { fields: ['warehouse', 'note'], required: ['warehouse'], options: { warehouse: whList }, unique: false,
         save: async v => { const made = await rpc('opname.save', v); location.hash = '#/opname/' + made.id; } } },
-    { icon: FILE_ICONS.opname, date: r => r.date, tile: r => ({ name: r.number, sub: `Gudang ${r.warehouse}`, tag: r.status, tip: `Dihitung ${r.progress}\nSelisih ${r.diff}\n${r.date}`, open: () => (location.hash = '#/opname/' + r.id) }) });
+    { icon: FILE_ICONS.opname, date: r => r.date, tile: r => ({ name: r.number, sub: t(`Gudang ${r.warehouse}`), tag: r.status, tip: `Dihitung ${r.progress}\nSelisih ${r.diff}\n${r.date}`, open: () => (location.hash = '#/opname/' + r.id) }) });
   }
 
   async function opnameDetail(o) {
