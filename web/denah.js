@@ -1,6 +1,9 @@
 // Editor denah listrik: lembar gambar 2D (dinding, pintu, jendela, simbol, kabel, ukuran,
 // legenda, kotak judul) dan tampilan 3D dari data yang sama. Satuan data: meter.
 
+import { popup } from './popup.js';
+import { createView, scene } from './view3d.js';
+
 // Simbol digambar dalam kotak -1..1. z = tinggi pasang (m).
 const c = (r = .8) => `<circle r="${r}"/>`;
 const l = (d) => `<path d="${d}"/>`;
@@ -34,6 +37,20 @@ export const FURNITURE = {
 };
 const WIRES = { lampu: ['Kabel lampu', '#2f7d32', 2.75], daya: ['Kabel daya', '#dc2626', .3] };
 
+// ruang siap seret: [nama, lebar, panjang]
+const ROOMS = [['Ruang kecil', 2, 2], ['Ruang sedang', 3, 3], ['Ruang besar', 4, 5]];
+// ikon garis 24x24 untuk rel alat
+const TOOL_ICONS = {
+  pilih: 'M5 3l6 17 2.5-6.5L20 11z', ruang: 'M4 4h16v16H4z', pintu: 'M6 21V3h10v18M3 21h18M13 12v1',
+  jendela: 'M4 4h16v16H4zM12 4v16M4 12h16', lampu: 'M9 18h6M10 21h4M12 3a6 6 0 014 10.5c-.7.7-1 1.5-1 2.5H9c0-1-.3-1.8-1-2.5A6 6 0 0112 3z',
+  daya: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',
+};
+// kategori di rel kiri; masing-masing membuka daftar bendanya sendiri
+const CATS = [['ruang', 'Ruang', TOOL_ICONS.ruang], ['aksesoris', 'Aksesoris', 'M4 13v-2a2 2 0 012-2h12a2 2 0 012 2v2M3 13h18v4H3zM6 17v3M18 17v3M7 9V6h10v3'],
+  ['iot', 'IoT', 'M12 18h.01M8.5 14.5a5 5 0 017 0M5.5 11.5a9 9 0 0113 0M2.5 8.5a13 13 0 0119 0'], ['listrik', 'Listrik', 'M13 2L4 14h7l-1 8 9-12h-7z']];
+// barang stok masuk kategori mana
+const catOf = p => /aksesoris|accessor|driver|psu|kabel/i.test(`${p.grp} ${p.sub_grp} ${p.name}`) ? 'aksesoris' : SYMBOLS[guessSymbol(p)].g === 'Smart home' ? 'iot' : 'listrik';
+
 const num = v => Number(v) || 0;
 const r2 = v => Math.round(v * 20) / 20; // kelipatan 5 cm
 const symbolFor = i => SYMBOLS[i.symbol] ? i.symbol : null;
@@ -48,9 +65,27 @@ export async function editor({ el, design, items: products, save, quote, check, 
   for (const k of ['rooms', 'items', 'wires', 'openings', 'furniture']) data[k] ??= [];
   data.unit ??= 'm';
   const bySku = Object.fromEntries(products.map(p => [p.sku, p]));
-  let view = '2d', tool = 'pilih', place = null, sel = null, dirty = false, angle = .7, box = null, wire = null;
-  const history = [];
-  const push = () => { history.push(JSON.stringify(data)); if (history.length > 100) history.shift(); dirty = true; };
+  let view = '2d', cat = null, tool = 'pilih', place = null, sel = null, dirty = false, box = null, wire = null;
+  const cam = { yaw: .45, pitch: .9, zoom: 1 }; // kamera 3D
+  // lantai: tiap benda punya floor (tanpa floor = lantai 1). preset hanya mengatur apa yang tampil.
+  let floor = 1, all = false, preset = 'lengkap';
+  const LISTS = ['rooms', 'items', 'furniture', 'openings', 'wires'];
+  const floorOf = o => o.floor || 1;
+  const onFloor = (k, f = floor) => data[k].filter(o => floorOf(o) === f);
+  const floorCount = () => Math.max(1, num(data.floors), ...LISTS.flatMap(k => data[k].map(floorOf)));
+  const floors = () => Array.from({ length: floorCount() }, (_, i) => i + 1);
+  const here = () => floor > 1 ? { floor } : {};
+  const shown = (f = floor) => ({
+    rooms: onFloor('rooms', f), openings: onFloor('openings', f),
+    furniture: preset === 'lengkap' ? onFloor('furniture', f) : [], wires: preset === 'lengkap' ? onFloor('wires', f) : [],
+    items: onFloor('items', f).filter(i => preset !== 'iot' || SYMBOLS[i.symbol]?.g === 'Smart home'),
+  });
+  const history = [], future = [];
+  const push = () => { history.push(JSON.stringify(data)); if (history.length > 100) history.shift(); future.length = 0; dirty = true; };
+  const travel = (from, to) => {
+    const state = from.pop(); if (!state) return;
+    to.push(JSON.stringify(data)); Object.assign(data, JSON.parse(state)); sel = null; dirty = true;
+  };
 
   const len = m => {
     if (data.unit !== 'ft') return (+m.toFixed(2)).toLocaleString('id-ID') + ' m';
@@ -58,54 +93,156 @@ export async function editor({ el, design, items: products, save, quote, check, 
   };
   const toM = v => data.unit === 'ft' ? num(v) * .3048 : num(v);
   const extent = () => {
-    const xs = data.rooms.flatMap(r => [num(r.x), num(r.x) + num(r.w)]), ys = data.rooms.flatMap(r => [num(r.y), num(r.y) + num(r.h)]);
+    // lantai yang masih kosong memakai bingkai seluruh gedung
+    const rooms = !all && onFloor('rooms').length ? onFloor('rooms') : data.rooms;
+    const xs = rooms.flatMap(r => [num(r.x), num(r.x) + num(r.w)]), ys = rooms.flatMap(r => [num(r.y), num(r.y) + num(r.h)]);
     if (!xs.length) return { x: 0, y: 0, w: 10, h: 8 };
     return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
   };
-  const roomAt = (x, y) => data.rooms.find(r => x >= r.x && x <= r.x + num(r.w) && y >= r.y && y <= r.y + num(r.h));
-  const wireLength = type => data.wires.filter(w => w.type === type).reduce((s, w) => s + w.points.reduce((t, p, i) => i ? t + Math.hypot(p[0] - w.points[i - 1][0], p[1] - w.points[i - 1][1]) : 0, 0), 0);
+  const roomAt = (x, y, f = floor) => onFloor('rooms', f).find(r => x >= r.x && x <= r.x + num(r.w) && y >= r.y && y <= r.y + num(r.h));
+  const wireLength = (type, wires = data.wires) => wires.filter(w => w.type === type).reduce((s, w) => s + w.points.reduce((t, p, i) => i ? t + Math.hypot(p[0] - w.points[i - 1][0], p[1] - w.points[i - 1][1]) : 0, 0), 0);
   const skuLines = () => Object.values(data.items.filter(i => i.sku).reduce((m, i) => {
     (m[i.sku + '|' + (i.room || '')] ??= { sku: i.sku, room: i.room || '', qty: 0 }).qty++; return m;
   }, {}));
 
-  el.innerHTML = `<div class="toolbar">${[['pilih', 'Pilih / geser'], ['ruang', 'Gambar ruang'], ['pintu', 'Pintu'], ['jendela', 'Jendela'], ['lampu', 'Kabel lampu'], ['daya', 'Kabel daya']]
-    .map(([k, t]) => `<button data-tool="${k}">${t}</button>`).join('')}
-    <span class="sep"></span><button data-act="undo">Undo</button><button data-act="view">2D / 3D</button><button data-act="unit">m / feet</button><button data-act="fit">Pas layar</button>
-    <span class="sep"></span><button data-act="svg">Unduh gambar</button><button data-act="print">Cetak / PDF</button><button data-act="save" class="primary">Simpan</button><button data-act="quote" class="primary">Buat quotation</button></div>
-    <p class="hint"></p>
-    <div class="denah"><div class="panel palette"><input class="q" placeholder="cari simbol atau barang"><div class="cat"></div></div>
-    <div class="canvas"></div><div class="panel side"><div class="props"></div><div class="need"></div></div></div>`;
+  const side = () => { try { return localStorage.getItem('vc_fp_side') !== 'tutup'; } catch { return true; } };
+  const line = path => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  el.innerHTML = `<div class="fp nolib${side() ? '' : ' closed'}">
+    <div class="fp-top">
+      <button data-act="undo">Undo</button><button data-act="redo">Redo</button>
+      <span class="fp-gap"></span>
+      <button data-act="svg">Unduh gambar</button><button data-act="print">Cetak / PDF</button><button data-act="save" class="primary">Simpan</button><button data-act="quote" class="primary">Buat quotation</button>
+    </div>
+    <div class="fp-rail">${CATS.map(([k, t, path]) => `<button data-cat="${k}">${line(path)}<span>${t}</span></button>`).join('')}</div>
+    <div class="fp-lib">
+      <div class="fp-lib-head"><b class="fp-title"></b><button data-act="lib" title="Tutup daftar objek" aria-label="Tutup daftar objek">×</button></div>
+      <input class="q" type="search" placeholder="cari nama atau SKU" aria-label="Cari di kategori ini">
+      <div class="lib"><div class="cat"></div>
+        <details class="fp-stock" open><summary>Barang stok</summary><div class="stock fp-grid"></div></details></div>
+    </div>
+    <div class="fp-stage">
+      <div class="canvas"></div>
+      <div class="fp-float fp-zoom"><button data-act="in" title="Perbesar" aria-label="Perbesar">+</button><button data-act="out" title="Perkecil" aria-label="Perkecil">−</button><button data-act="fit" title="Pas layar" aria-label="Pas layar">${line('M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3')}</button></div>
+      <div class="fp-float fp-view"><button data-view="2d">2D</button><button data-view="3d">3D</button></div>
+      <div class="fp-float fp-levels"><select class="preset" aria-label="Tampilan"><option value="lengkap">Lengkap</option><option value="ikon">Ikon perangkat saja</option><option value="iot">Smart home saja</option></select><span class="floors"></span></div>
+      <div class="fp-float fp-unit"><button data-unit="m">m</button><button data-unit="ft">ft</button></div>
+    </div>
+    <aside class="fp-side">
+      <button class="fp-fold" data-act="side"></button>
+      <div class="fp-scroll">
+        <div class="props"></div>
+        <section class="fp-sec"><h3>Kebutuhan</h3><div class="need"></div></section>
+      </div>
+    </aside>
+  </div>`;
   const q = s => el.querySelector(s);
-  const icon = k => `<svg viewBox="-2 -2 4 4" width="22" height="22" fill="none" stroke="${SYMBOLS[k].color}" color="${SYMBOLS[k].color}" stroke-width=".18">${SYMBOLS[k].d}</svg>`;
+  const icon = k => `<svg viewBox="-2 -2 4 4" width="26" height="26" fill="none" stroke="${SYMBOLS[k].color}" color="${SYMBOLS[k].color}" stroke-width=".18">${SYMBOLS[k].d}</svg>`;
+  const shape = (w, h) => { const s = 30 / Math.max(w, h); return `<svg viewBox="0 0 34 34" width="30" height="30" fill="#efe6d6" stroke="#8a7a5c"><rect x="${17 - w * s / 2}" y="${17 - h * s / 2}" width="${w * s}" height="${h * s}" rx="2"/></svg>`; };
+  const shut = new Set(); // kelompok yang dilipat, diingat selama halaman terbuka
 
   function palette() {
-    const f = q('.q').value.toLowerCase();
-    const chip = (key, html) => `<div class="chip ${place === key ? 'on' : ''}" draggable="true" data-key="${esc(key)}">${html}</div>`;
-    const groups = {};
-    for (const [k, s] of Object.entries(SYMBOLS)) if (s.name.toLowerCase().includes(f)) (groups[s.g] ??= []).push(chip('s:' + k, icon(k) + esc(s.name)));
-    groups['Barang stok'] = products.filter(p => `${p.sku} ${p.name} ${p.grp}`.toLowerCase().includes(f)).map(p => chip('p:' + p.sku, `${icon(guessSymbol(p))}<span>${esc(p.name)}<br><small>${esc(p.sku)} · tersedia ${fmt(p.available)}</small></span>`));
-    groups.Perabot = Object.entries(FURNITURE).filter(([, v]) => v[0].toLowerCase().includes(f)).map(([k, v]) => chip('f:' + k, `▭ <span>${v[0]}</span>`));
-    q('.cat').innerHTML = Object.entries(groups).filter(([, a]) => a.length).map(([g, a]) => `<h4>${esc(g)}</h4>${a.join('')}`).join('');
+    q('.fp').classList.toggle('nolib', !cat);
+    if (!cat) return;
+    q('.fp-title').textContent = CATS.find(c => c[0] === cat)[1];
+    const f = q('.q').value.trim().toLowerCase();
+    const has = t => t.toLowerCase().includes(f);
+    // kartu "alat" (t:) dipakai dengan menggambar, bukan diseret
+    const chip = (key, html, extra = '') => `<button type="button" class="chip${extra}${place === key || key === 't:' + tool ? ' on' : ''}" draggable="${key[0] !== 't'}" data-key="${esc(key)}">${html}</button>`;
+    const card = (key, art, name) => chip(key, `${art}<span>${name}</span>`);
+    const tools = list => list.filter(t => has(t[1])).map(([k, name]) => card('t:' + k, line(TOOL_ICONS[k]), name));
+    const symbols = group => Object.entries(SYMBOLS).filter(([, s]) => s.g === group && has(s.name)).map(([k, s]) => card('s:' + k, icon(k), esc(s.name)));
+    const groups = cat === 'ruang' ? {
+      Struktur: [...tools([['ruang', 'Gambar ruang']]), ...[['pintu', 'Pintu'], ['jendela', 'Jendela']].filter(o => has(o[1])).map(([k, name]) => card('o:' + k, line(TOOL_ICONS[k]), name))],
+      'Ruang siap pakai': ROOMS.map(([name, w, h], n) => has(name) ? card('r:' + n, shape(w, h), name) : '').filter(Boolean),
+    } : cat === 'aksesoris' ? {
+      Perabot: Object.entries(FURNITURE).filter(([, v]) => has(v[0])).map(([k, v]) => card('f:' + k, shape(v[1], v[2]), v[0])),
+    } : cat === 'iot' ? { 'Smart home': symbols('Smart home') } : {
+      Kabel: tools([['lampu', 'Kabel lampu'], ['daya', 'Kabel daya']]),
+      Lampu: symbols('Lampu'),
+      'Stop kontak & saklar': symbols('Stop kontak & saklar'),
+    };
+    q('.cat').innerHTML = Object.entries(groups).filter(([, a]) => a.length).map(([g, a]) => `<details data-g="${esc(g)}"${f || !shut.has(g) ? ' open' : ''}><summary>${esc(g)}</summary><div class="fp-grid">${a.join('')}</div></details>`).join('');
+    const mine = products.filter(p => catOf(p) === cat);
+    q('.fp-stock').hidden = !mine.length;
+    q('.stock').innerHTML = mine.filter(p => has(`${p.sku} ${p.name} ${p.grp} ${p.sub_grp || ''}`)).map(p => chip('p:' + p.sku, `${icon(guessSymbol(p))}<span>${esc(p.name)}<br><small>${esc(p.sku)} · tersedia ${fmt(p.available)}</small></span>`, ' wide')).join('') || '<p class="hint">Tidak ada barang yang cocok.</p>';
+    for (const box of q('.cat').querySelectorAll('details')) box.ontoggle = () => box.open ? shut.delete(box.dataset.g) : shut.add(box.dataset.g);
+  }
+
+  // buka/tutup satu kategori; alat yang sedang dipakai dilepas
+  function openCat(next) {
+    finishing(); cat = next; tool = 'pilih'; place = null; q('.q').value = ''; palette(); draw();
+  }
+
+  // benda saling menempel: sejajar dengan tetangganya, merapat ke dinding. Tahan Alt untuk bebas.
+  const SNAP = .25, ON_WALL = ['saklar', 'saklar2', 'saklar3', 'stopkontak6', 'stopkontak16', 'db', 'panel', 'lampu_dinding', 'ac', 'exhaust'];
+  let guides = null;
+  function snap(o, x, y, skip = []) {
+    const others = k => onFloor(k).filter(n => n !== o && !skip.includes(n));
+    const span = (f, axis) => { const [, w, h] = FURNITURE[f.type] || FURNITURE.meja, turned = num(f.rot) % 180 !== 0; return (axis === 'x') !== turned ? w : h; };
+    const axis = (a, size, value) => {
+      const rooms = others('rooms'), walls = rooms.flatMap(r => [num(r[a]), num(r[a]) + num(r[size])]);
+      let offsets = [0], targets;
+      if (o.type) { // perabot: tepinya merapat ke muka dinding atau perabot lain
+        const half = span(o, a) / 2; offsets = [-half, 0, half];
+        targets = [...rooms.flatMap(r => [num(r[a]) + .1, num(r[a]) + num(r[size]) - .1]),
+          ...others('furniture').flatMap(f => [num(f[a]) - span(f, a) / 2, num(f[a]), num(f[a]) + span(f, a) / 2])];
+      } else if (o.symbol) { // simbol: segaris dengan simbol lain dan tengah ruang
+        targets = [...others('items').map(i => num(i[a])), ...rooms.map(r => num(r[a]) + num(r[size]) / 2), ...(ON_WALL.includes(o.symbol) ? walls : [])];
+      } else { offsets = [0, num(o[size])]; targets = walls; } // ruang: dinding bertemu dinding
+      let best = { v: value, line: null, d: SNAP };
+      for (const off of offsets) for (const t of targets) { const d = Math.abs(t - value - off); if (d < best.d) best = { v: +(t - off).toFixed(3), line: t, d }; }
+      return best;
+    };
+    const h = axis('x', 'w', x), v = axis('y', 'h', y);
+    guides = { x: h.line, y: v.line };
+    return { x: h.v, y: v.v };
+  }
+  const guideLines = () => !guides ? '' : `<g pointer-events="none" stroke="#ea580c" stroke-width=".025" stroke-dasharray=".12 .08">${guides.x == null ? '' : `<path d="M${guides.x} -500V500"/>`}${guides.y == null ? '' : `<path d="M-500 ${guides.y}H500"/>`}</g>`;
+
+  // tempel pintu/jendela ke dinding terdekat
+  const snapWall = p => {
+    let best;
+    for (const r of onFloor('rooms')) for (const [x1, y1, x2, y2] of [[r.x, r.y, r.x + r.w, r.y], [r.x, r.y + r.h, r.x + r.w, r.y + r.h], [r.x, r.y, r.x, r.y + r.h], [r.x + r.w, r.y, r.x + r.w, r.y + r.h]].map(a => a.map(num))) {
+      const x = Math.min(Math.max(p.x, x1), x2), y = Math.min(Math.max(p.y, y1), y2), dist = Math.hypot(p.x - x, p.y - y);
+      if (!best || dist < best.d) best = { x: r2(x), y: r2(y), d: dist, rot: y1 === y2 ? (y1 === num(r.y) ? 180 : 0) : (x1 === num(r.x) ? 90 : 270) };
+    }
+    return best;
+  };
+  function addOpening(kind, p) {
+    const w = snapWall(p); if (!w) return popup('Gambar ruang dulu, baru taruh pintu atau jendela.');
+    push(); sel = { ...here(), kind, x: w.x, y: w.y, rot: w.rot, w: kind === 'pintu' ? .9 : 1.2 }; data.openings.push(sel); draw();
   }
 
   function add(key, p) {
     const [kind, id] = [key[0], key.slice(2)];
+    if (kind === 'o') return addOpening(id, p);
+    // benda baru jangan langsung tersembunyi oleh tampilan yang dipilih
+    const smart = kind === 's' ? SYMBOLS[id].g === 'Smart home' : kind === 'p' && SYMBOLS[guessSymbol(bySku[id])].g === 'Smart home';
+    if ((kind === 'f' && preset !== 'lengkap') || (preset === 'iot' && !smart && kind !== 'r')) { preset = kind === 'f' ? 'lengkap' : 'ikon'; q('.preset').value = preset; }
     push();
-    if (kind === 'f') { sel = { type: id, ...p, rot: 0 }; data.furniture.push(sel); }
+    if (kind === 'r') {
+      const [, w, h] = ROOMS[id];
+      sel = { ...here(), name: 'Ruang ' + (data.rooms.length + 1), x: r2(p.x - w / 2), y: r2(p.y - h / 2), w, h };
+      Object.assign(sel, snap(sel, sel.x, sel.y)); guides = null; data.rooms.push(sel); return draw();
+    }
+    if (kind === 'f') { sel = { ...here(), type: id, ...p, rot: 0 }; data.furniture.push(sel); }
     else {
       // simbol baru mengikuti barang yang sudah dipakai simbol sejenis
       const sku = kind === 'p' ? id : data.items.find(i => i.symbol === id && i.sku)?.sku;
-      sel = { symbol: kind === 's' ? id : guessSymbol(bySku[id]), ...(sku && { sku }), ...p, room: roomAt(p.x, p.y)?.name || '', rot: 0 };
+      sel = { ...here(), symbol: kind === 's' ? id : guessSymbol(bySku[id]), ...(sku && { sku }), ...p, room: roomAt(p.x, p.y)?.name || '', rot: 0 };
       data.items.push(sel);
     }
+    Object.assign(sel, snap(sel, sel.x, sel.y)); guides = null;
+    if (sel.symbol) sel.room = roomAt(sel.x, sel.y)?.name || '';
     draw();
   }
 
   // ---- 2D ----
   function sheet() {
+    const vis = shown();
     const e = extent(), m = 1.2, legendW = Math.max(3.6, e.w * .3), fs = Math.max(.16, e.w / 75);
-    const used = [...new Set(data.items.map(symbolFor).filter(Boolean))];
-    const rows = [...used.map(k => [k, SYMBOLS[k].name, data.items.filter(i => i.symbol === k).length]), ...Object.entries(WIRES).filter(([t]) => data.wires.some(w => w.type === t)).map(([t, v]) => ['wire:' + t, v[0], len(wireLength(t))])];
+    const used = [...new Set(vis.items.map(symbolFor).filter(Boolean))];
+    const rows = [...used.map(k => [k, SYMBOLS[k].name, vis.items.filter(i => i.symbol === k).length]), ...Object.entries(WIRES).filter(([t]) => vis.wires.some(w => w.type === t)).map(([t, v]) => ['wire:' + t, v[0], len(wireLength(t, vis.wires))])];
     const lx = e.x + e.w + m, rh = fs * 2;
     const titleY = e.y + rh * (rows.length + 2) + .4;
     const H = Math.max(e.h + m * 2, titleY - e.y + rh * 7 + m);
@@ -118,29 +255,52 @@ export async function editor({ el, design, items: products, save, quote, check, 
       <text x="${mx}" y="${my}" font-size="${fs}" text-anchor="middle" ${v ? `transform="rotate(-90 ${mx} ${my})"` : ''} dy="-.1">${esc(label)}</text>`;
   }
 
-  function svg2d() {
-    const s = sheet(), { e, fs } = s;
-    box ??= { ...s.vb };
+  // isi satu lantai; data-* memakai nomor urut di data asli supaya bisa dipilih
+  function plan(vis, fs) {
     const rect = (r, extra) => `<rect x="${num(r.x)}" y="${num(r.y)}" width="${num(r.w)}" height="${num(r.h)}" ${extra}/>`;
     const hi = o => o === sel ? '#ea580c' : null;
-    const furniture = data.furniture.map((f, n) => {
+    const at = (k, o) => data[k].indexOf(o);
+    const furniture = vis.furniture.map(f => {
       const [name, w, h] = FURNITURE[f.type] || FURNITURE.meja;
       const steps = f.type === 'tangga' ? Array.from({ length: 11 }, (_, i) => `<path d="M${-w / 2} ${-h / 2 + (i + 1) * h / 12}H${w / 2}"/>`).join('') : f.type === 'lift' ? `<path d="M${-w / 2} ${-h / 2}L${w / 2} ${h / 2}M${w / 2} ${-h / 2}L${-w / 2} ${h / 2}"/>` : '';
-      return `<g data-f="${n}" transform="translate(${num(f.x)} ${num(f.y)}) rotate(${num(f.rot)})" fill="#efe6d6" stroke="${hi(f) || '#8a7a5c'}" stroke-width=".025"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx=".06"/>${steps}<text y="${fs * .3}" font-size="${fs * .7}" text-anchor="middle" fill="#6b5d43" stroke="none">${name}</text></g>`;
+      return `<g data-f="${at('furniture', f)}" transform="translate(${num(f.x)} ${num(f.y)}) rotate(${num(f.rot)})" fill="#efe6d6" stroke="${hi(f) || '#8a7a5c'}" stroke-width=".025"><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx=".06"/>${steps}<text y="${fs * .3}" font-size="${fs * .7}" text-anchor="middle" fill="#6b5d43" stroke="none">${name}</text></g>`;
     }).join('');
-    const openings = data.openings.map((o, n) => {
+    const openings = vis.openings.map(o => {
       const w = num(o.w), col = hi(o) || '#222';
       const door = `<rect x="${-w / 2}" y="-.1" width="${w}" height=".2" fill="#fff" stroke="none"/><path d="M${-w / 2} 0V${-w}" /><path d="M${-w / 2} ${-w}A${w} ${w} 0 0 1 ${w / 2} 0" stroke-dasharray=".08 .06" fill="none"/>`;
       const win = `<rect x="${-w / 2}" y="-.09" width="${w}" height=".18" fill="#fff"/><path d="M${-w / 2} 0H${w / 2}" stroke="#2563eb"/>`;
-      return `<g data-o="${n}" transform="translate(${num(o.x)} ${num(o.y)}) rotate(${num(o.rot)})" stroke="${col}" stroke-width=".03">${o.kind === 'pintu' ? door : win}</g>`;
+      return `<g data-o="${at('openings', o)}" transform="translate(${num(o.x)} ${num(o.y)}) rotate(${num(o.rot)})" stroke="${col}" stroke-width=".03">${o.kind === 'pintu' ? door : win}</g>`;
     }).join('');
-    const wires = [...data.wires, ...(wire ? [wire] : [])].map((w, n) =>
-      `<polyline data-w="${n}" points="${w.points.map(p => `${num(p[0])},${num(p[1])}`).join(' ')}" fill="none" stroke="${hi(w) || WIRES[w.type]?.[1] || '#555'}" stroke-width=".035" stroke-linejoin="round"/>`).join('');
-    const symbols = data.items.map((i, n) => {
+    const drawing = wire ? [wire] : [];
+    const wires = [...vis.wires, ...drawing].map(w =>
+      `<polyline data-w="${at('wires', w)}" points="${w.points.map(p => `${num(p[0])},${num(p[1])}`).join(' ')}" fill="none" stroke="${hi(w) || WIRES[w.type]?.[1] || '#555'}" stroke-width=".035" stroke-linejoin="round"/>`).join('');
+    const symbols = vis.items.map(i => {
       const def = SYMBOLS[i.symbol] || SYMBOLS.downlight;
-      return `<g data-i="${n}" transform="translate(${num(i.x)} ${num(i.y)})" color="${hi(i) || def.color}" stroke="${hi(i) || def.color}" fill="#fff" stroke-width=".14">
-        <circle r=".22" fill="transparent" stroke="none"/><g transform="rotate(${num(i.rot)}) scale(.14)">${def.d}</g></g>`;
+      return `<g data-i="${at('items', i)}" transform="translate(${num(i.x)} ${num(i.y)})" color="${hi(i) || def.color}" stroke="${hi(i) || def.color}" fill="#fff" stroke-width=".14">
+        <circle r=".3" fill="transparent" stroke="none"/><g transform="rotate(${num(i.rot)}) scale(.14)">${def.d}</g></g>`;
     }).join('');
+    const rooms = vis.rooms.map(r => `<g data-r="${at('rooms', r)}">${rect(r, `fill="#faf7f0" fill-opacity=".72" stroke="${hi(r) || '#2b2b2b'}" stroke-width=".16"`)}</g>`).join('');
+    const names = vis.rooms.map(r => `<g pointer-events="none" text-anchor="middle"><text x="${num(r.x) + r.w / 2}" y="${num(r.y) + r.h / 2}" font-size="${fs * 1.1}" font-weight="700">${esc(String(r.name).toUpperCase())}</text><text x="${num(r.x) + r.w / 2}" y="${num(r.y) + r.h / 2 + fs * 1.3}" font-size="${fs * .85}">${esc(len(num(r.w)))} × ${esc(len(num(r.h)))}</text></g>`).join('');
+    return `${rooms}${furniture}${openings}${names}${wires}${symbols}`;
+  }
+
+  let patterns = 0;
+  function svg2d(paper = false) {
+    const s = sheet(), { e, fs } = s;
+    const gap = 2, many = floorCount();
+    const step = data.unit === 'ft' ? .3048 : .5, major = data.unit === 'ft' ? 5 : 2, gid = 'kisi' + (++patterns);
+    const cell = (n, w, color) => `<path d="M${n} 0H0V${n}" fill="none" stroke="${color}" stroke-width="${w}"/>`;
+    const grid = `<defs><pattern id="${gid}" width="${step * major}" height="${step * major}" patternUnits="userSpaceOnUse">
+      ${Array.from({ length: major - 1 }, (_, i) => `<path d="M${(i + 1) * step} 0V${step * major}M0 ${(i + 1) * step}H${step * major}" fill="none" stroke="#d9d5ce" stroke-width=".014"/>`).join('')}
+      ${cell(step * major, .032, '#c2bdb4')}</pattern></defs>`;
+    box ??= all ? { x: e.x - gap / 2, y: e.y - gap, w: many * (e.w + gap), h: e.h + gap * 1.5 } : { ...s.vb };
+    const head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" font-family="system-ui,sans-serif" fill="#111">
+      ${grid}<rect x="-500" y="-500" width="1000" height="1000" fill="${paper ? '#fff' : '#f4f2ef'}"/>
+      <rect x="-500" y="-500" width="1000" height="1000" fill="url(#${gid})"/>`;
+    // semua lantai berjajar; klik salah satu untuk mengeditnya
+    if (all) return head + floors().map((f, i) => `<g data-floor="${f}" transform="translate(${i * (e.w + gap)} 0)"><rect x="${e.x - .3}" y="${e.y - .3}" width="${e.w + .6}" height="${e.h + .6}" fill="transparent"/>${plan(shown(f), fs)}<text x="${e.x + e.w / 2}" y="${e.y - .8}" font-size="${fs * 2}" font-weight="700" text-anchor="middle">Lantai ${f}</text></g>`).join('') + '</svg>';
+    // lantai di bawahnya digambar samar sebagai patokan
+    const below = floor > 1 && !paper ? `<g pointer-events="none" fill="none" stroke="#8b8b8b" stroke-width=".06" stroke-dasharray=".2 .14">${onFloor('rooms', floor - 1).map(r => `<rect x="${num(r.x)}" y="${num(r.y)}" width="${num(r.w)}" height="${num(r.h)}"/>`).join('')}</g>` : '';
     const legend = `<g transform="translate(${s.lx} ${e.y})"><rect width="${s.legendW}" height="${s.rh * (s.rows.length + 1.5)}" fill="#fff" stroke="#222" stroke-width=".025"/>
       <text x="${s.legendW / 2}" y="${s.rh * .75}" font-size="${fs * 1.2}" font-weight="700" text-anchor="middle">LEGENDA</text>
       ${s.rows.map(([k, name, qty], i) => {
@@ -150,62 +310,50 @@ export async function editor({ el, design, items: products, save, quote, check, 
     const info = [['PROYEK', design.name], ['CUSTOMER', design.customer || '-'], ['GAMBAR', 'Denah listrik & smart home'], ['REVISI', design.rev], ['TANGGAL', new Date().toLocaleDateString('id-ID')]];
     const title = `<g transform="translate(${s.lx} ${s.titleY})"><rect width="${s.legendW}" height="${s.rh * 6.4}" fill="#fff" stroke="#222" stroke-width=".025"/>
       ${info.map(([k, v], i) => `<text x=".2" y="${s.rh * (i * 1.2 + .7)}" font-size="${fs * .75}" fill="#666">${k}</text><text x="${s.legendW - .2}" y="${s.rh * (i * 1.2 + .7)}" font-size="${fs}" text-anchor="end">${esc(v)}</text>`).join('')}</g>`;
-    const dims = data.rooms.length ? dimension(e.x, e.y - .55, e.x + e.w, e.y - .55, len(e.w), fs) + dimension(e.x - .55, e.y, e.x - .55, e.y + e.h, len(e.h), fs) : '';
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x} ${box.y} ${box.w} ${box.h}" font-family="system-ui,sans-serif" fill="#111">
-      <rect x="-500" y="-500" width="1000" height="1000" fill="#fff"/>
-      ${data.rooms.map((r, n) => `<g data-r="${n}">${rect(r, `fill="#faf7f0" stroke="${hi(r) || '#2b2b2b'}" stroke-width=".16"`)}</g>`).join('')}
-      ${furniture}${openings}
-      ${data.rooms.map(r => `<g pointer-events="none" text-anchor="middle"><text x="${num(r.x) + r.w / 2}" y="${num(r.y) + r.h / 2}" font-size="${fs * 1.1}" font-weight="700">${esc(String(r.name).toUpperCase())}</text><text x="${num(r.x) + r.w / 2}" y="${num(r.y) + r.h / 2 + fs * 1.3}" font-size="${fs * .85}">${esc(len(num(r.w)))} × ${esc(len(num(r.h)))}</text></g>`).join('')}
-      ${wires}${symbols}${dims}${legend}${title}</svg>`;
+    const dims = onFloor('rooms').length ? dimension(e.x, e.y - .55, e.x + e.w, e.y - .55, len(e.w), fs) + dimension(e.x - .55, e.y, e.x - .55, e.y + e.h, len(e.h), fs) : '';
+    return head + below + plan(shown(), fs) + dims + legend + title + (paper ? '' : guideLines()) + '</svg>';
+  }
+
+  const pos = ev => { const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(q('.canvas svg').getScreenCTM().inverse()); return { x: r2(p.x), y: r2(p.y) }; };
+  function zoomBy(k, p) {
+    if (view === '3d') { cam.zoom = Math.min(6, Math.max(.3, cam.zoom / k)); return view3?.render(); }
+    p ??= { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+    box = { x: p.x - (p.x - box.x) * k, y: p.y - (p.y - box.y) * k, w: box.w * k, h: box.h * k };
+    q('.canvas svg').setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${box.h}`);
   }
 
   function bind2d() {
     const svg = q('.canvas svg');
-    const pos = ev => { const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(q('.canvas svg').getScreenCTM().inverse()); return { x: r2(p.x), y: r2(p.y) }; };
     const drag = (move, up) => {
       const stop = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', stop); up?.(); };
       addEventListener('pointermove', move); addEventListener('pointerup', stop);
     };
-    // tempel pintu/jendela ke dinding terdekat
-    const snapWall = p => {
-      let best;
-      for (const r of data.rooms) for (const [x1, y1, x2, y2] of [[r.x, r.y, r.x + r.w, r.y], [r.x, r.y + r.h, r.x + r.w, r.y + r.h], [r.x, r.y, r.x, r.y + r.h], [r.x + r.w, r.y, r.x + r.w, r.y + r.h]].map(a => a.map(num))) {
-        const x = Math.min(Math.max(p.x, x1), x2), y = Math.min(Math.max(p.y, y1), y2), d = Math.hypot(p.x - x, p.y - y);
-        if (!best || d < best.d) best = { x: r2(x), y: r2(y), d, rot: y1 === y2 ? (y1 === num(r.y) ? 180 : 0) : (x1 === num(r.x) ? 90 : 270) };
-      }
-      return best;
-    };
-    svg.ondragover = ev => ev.preventDefault();
-    svg.ondrop = ev => { ev.preventDefault(); const key = ev.dataTransfer.getData('text/plain'); if (/^[spf]:/.test(key)) add(key, pos(ev)); };
-    svg.onwheel = ev => {
-      ev.preventDefault();
-      const p = pos(ev), k = ev.deltaY > 0 ? 1.1 : .9;
-      box = { x: p.x - (p.x - box.x) * k, y: p.y - (p.y - box.y) * k, w: box.w * k, h: box.h * k };
-      svg.setAttribute('viewBox', `${box.x} ${box.y} ${box.w} ${box.h}`);
-    };
+    svg.onwheel = ev => { ev.preventDefault(); zoomBy(ev.deltaY > 0 ? 1.1 : .9, pos(ev)); };
     svg.ondblclick = () => finishWire();
     svg.onpointerdown = ev => {
       if (ev.button) return;
+      if (all) { const g = ev.target.closest('[data-floor]'); if (g) setFloor(+g.dataset.floor); return; }
       const p = pos(ev);
-      if (place) return add(place, p);
-      if (tool === 'pintu' || tool === 'jendela') {
-        const w = snapWall(p); if (!w) return;
-        push(); sel = { kind: tool, x: w.x, y: w.y, rot: w.rot, w: tool === 'pintu' ? .9 : 1.2 }; data.openings.push(sel); return draw();
-      }
+      // klik benda yang sudah ada = pegang dan geser; menaruh baru hanya sekali (Shift untuk berkali-kali)
+      const held = ev.target.closest('[data-i],[data-f],[data-o]');
+      const once = () => { if (!ev.shiftKey) { place = null; tool = 'pilih'; palette(); draw(); } };
+      if (place) { if (!held) { add(place, p); return once(); } place = null; palette(); }
+      if (tool === 'pintu' || tool === 'jendela') { if (!held) { addOpening(tool, p); return once(); } tool = 'pilih'; }
       if (tool === 'lampu' || tool === 'daya') {
-        const near = data.items.find(i => Math.hypot(i.x - p.x, i.y - p.y) < .25);
+        const near = shown().items.find(i => Math.hypot(i.x - p.x, i.y - p.y) < .25);
         const pt = near ? [num(near.x), num(near.y)] : [p.x, p.y];
-        wire ??= { type: tool, points: [] };
+        wire ??= { ...here(), type: tool, points: [] };
         const last = wire.points.at(-1);
         if (!last || last[0] !== pt[0] || last[1] !== pt[1]) wire.points.push(pt);
         return draw();
       }
       if (tool === 'ruang') {
         push();
-        const r = { name: 'Ruang ' + (data.rooms.length + 1), x: p.x, y: p.y, w: .1, h: .1 };
+        const r = { ...here(), name: 'Ruang ' + (data.rooms.length + 1), x: p.x, y: p.y, w: 0, h: 0 };
         data.rooms.push(r); sel = r;
-        return drag(mv => { const b = pos(mv); Object.assign(r, { x: Math.min(p.x, b.x), y: Math.min(p.y, b.y), w: r2(Math.abs(b.x - p.x)), h: r2(Math.abs(b.y - p.y)) }); q('.canvas').innerHTML = svg2d(); },
-          () => { if (r.w < .5 || r.h < .5) { data.rooms.splice(data.rooms.indexOf(r), 1); sel = null; history.pop(); } draw(); });
+        if (!ev.altKey) Object.assign(p, snap(r, p.x, p.y));
+        return drag(mv => { const b = pos(mv); if (!mv.altKey) Object.assign(b, snap({ ...here(), w: 0, h: 0 }, b.x, b.y, [r])); Object.assign(r, { x: Math.min(p.x, b.x), y: Math.min(p.y, b.y), w: r2(Math.abs(b.x - p.x)), h: r2(Math.abs(b.y - p.y)) }); q('.canvas').innerHTML = svg2d(); },
+          () => { guides = null; if (r.w < .5 || r.h < .5) { data.rooms.splice(data.rooms.indexOf(r), 1); sel = null; history.pop(); } draw(); });
       }
       const g = ev.target.closest('[data-i],[data-f],[data-o],[data-w],[data-r]');
       sel = !g ? null : g.dataset.i != null ? data.items[g.dataset.i] : g.dataset.f != null ? data.furniture[g.dataset.f]
@@ -220,20 +368,23 @@ export async function editor({ el, design, items: products, save, quote, check, 
       // geser ruang: isi, pintu/jendela di dindingnya, dan titik kabel di dalamnya ikut
       const isRoom = data.rooms.includes(obj);
       const inRoom = (x, y) => x >= orig.x - .05 && x <= orig.x + num(obj.w) + .05 && y >= orig.y - .05 && y <= orig.y + num(obj.h) + .05;
-      const inside = isRoom ? [...data.items, ...data.furniture, ...data.openings].filter(i => inRoom(i.x, i.y)).map(i => [i, i.x, i.y]) : [];
-      const points = isRoom ? data.wires.flatMap(w => w.points).filter(pt => inRoom(pt[0], pt[1])).map(pt => [pt, pt[0], pt[1]]) : [];
+      const inside = isRoom ? [...onFloor('items'), ...onFloor('furniture'), ...onFloor('openings')].filter(i => inRoom(i.x, i.y)).map(i => [i, i.x, i.y]) : [];
+      const points = isRoom ? onFloor('wires').flatMap(w => w.points).filter(pt => inRoom(pt[0], pt[1])).map(pt => [pt, pt[0], pt[1]]) : [];
       let moved = false;
       drag(mv => {
         const n = pos(mv), dx = n.x - p.x, dy = n.y - p.y;
         if (!moved && !dx && !dy) return;
         if (!moved) { push(); moved = true; }
         obj.x = r2(orig.x + dx); obj.y = r2(orig.y + dy);
-        for (const [i, x, y] of inside) { i.x = r2(x + dx); i.y = r2(y + dy); }
-        for (const [pt, x, y] of points) { pt[0] = r2(x + dx); pt[1] = r2(y + dy); }
+        guides = null;
+        if (!obj.kind && !mv.altKey) Object.assign(obj, snap(obj, obj.x, obj.y, inside.map(i => i[0])));
+        const sx = obj.x - orig.x, sy = obj.y - orig.y; // isi ruang ikut pergeseran setelah menempel
+        for (const [i, x, y] of inside) { i.x = r2(x + sx); i.y = r2(y + sy); }
+        for (const [pt, x, y] of points) { pt[0] = r2(x + sx); pt[1] = r2(y + sy); }
         if (obj.symbol) obj.room = roomAt(obj.x, obj.y)?.name || '';
         if (obj.kind) Object.assign(obj, (({ x, y, rot }) => ({ x, y, rot }))(snapWall(obj)));
         q('.canvas').innerHTML = svg2d();
-      }, () => draw());
+      }, () => { guides = null; draw(); });
     };
   }
 
@@ -242,75 +393,47 @@ export async function editor({ el, design, items: products, save, quote, check, 
     wire = null; draw();
   }
 
-  // ---- 3D: proyeksi isometrik, digambar dari belakang ke depan. Geser untuk memutar. ----
+  // ---- 3D: lihat view3d.js. Seret untuk memutar dan memiringkan. ----
+  let view3 = null;
   function draw3d() {
-    q('.canvas').innerHTML = '<canvas></canvas>';
-    const cv = q('.canvas canvas'), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
-    cv.width = W * dpr; cv.height = H * dpr;
-    const g = cv.getContext('2d'); g.scale(dpr, dpr);
-    const e = extent(), s = Math.min(W / (Math.hypot(e.w, e.h) + 1), H / (Math.hypot(e.w, e.h) * .65 + 3));
-    const rot = (x, y) => { const X = x - e.x - e.w / 2, Y = y - e.y - e.h / 2; return [X * Math.cos(angle) - Y * Math.sin(angle), X * Math.sin(angle) + Y * Math.cos(angle)]; };
-    const P = (x, y, z) => { const [a, b] = rot(x, y); return [W / 2 + s * a, H / 2 + s * (b * .55 - z * .8) + s * .8]; };
-    const faces = [];
-    const face = (pts, fill, stroke = '#33333388', bias = 0) => faces.push({ pts, fill, stroke, d: pts.reduce((t, p) => t + rot(p[0], p[1])[1], 0) / pts.length + bias });
-    for (const r of data.rooms) face([[r.x, r.y, 0], [r.x + r.w, r.y, 0], [r.x + r.w, r.y + r.h, 0], [r.x, r.y + r.h, 0]].map(p => p.map(num)), '#f3ecdd', '#8884', -1000);
-    // dinding dipotong di posisi pintu/jendela
-    const seen = new Set();
-    for (const r of data.rooms) for (const [x1, y1, x2, y2] of [[r.x, r.y, r.x + r.w, r.y], [r.x + r.w, r.y, r.x + r.w, r.y + r.h], [r.x, r.y + r.h, r.x + r.w, r.y + r.h], [r.x, r.y, r.x, r.y + r.h]].map(a => a.map(num))) {
-      const key = [x1, y1, x2, y2].join();
-      if (seen.has(key)) continue; seen.add(key);
-      const L = Math.hypot(x2 - x1, y2 - y1); if (!L) continue;
-      const at = t => [x1 + (x2 - x1) * t / L, y1 + (y2 - y1) * t / L];
-      const holes = data.openings.map(o => {
-        const t = ((o.x - x1) * (x2 - x1) + (o.y - y1) * (y2 - y1)) / L, off = Math.abs((o.x - x1) * (y2 - y1) - (o.y - y1) * (x2 - x1)) / L;
-        return off < .1 && t > 0 && t < L ? { a: Math.max(0, t - o.w / 2), b: Math.min(L, t + o.w / 2), kind: o.kind } : null;
-      }).filter(Boolean).sort((a, b) => a.a - b.a);
-      const panel = (a, b, z1, z2, fill) => { if (b - a > .01) face([[...at(a), z1], [...at(b), z1], [...at(b), z2], [...at(a), z2]], fill); };
-      const solid = (a, b, z1, z2) => { for (let t = a; t < b - .01; t += 1) panel(t, Math.min(t + 1, b), z1, z2, '#c9d3d666'); };
-      let cur = 0;
-      for (const h of holes) {
-        solid(cur, h.a, 0, 2.8);
-        if (h.kind === 'jendela') { panel(h.a, h.b, 0, .9, '#c9d3d666'); panel(h.a, h.b, .9, 2.1, '#60a5fa55'); }
-        panel(h.a, h.b, 2.1, 2.8, '#c9d3d666');
-        cur = h.b;
-      }
-      solid(cur, L, 0, 2.8);
+    view3 ??= createView(cam, k => zoomBy(k), grab3d);
+    q('.canvas').replaceChildren(view3.el);
+    render3d(); props();
+  }
+  const render3d = () => view3.show(scene(all ? floors().map(f => ({ ...shown(f), title: 'Lantai ' + f })) : [shown()], { symbols: SYMBOLS, sizes: FURNITURE, wireStyle: WIRES, step: data.unit === 'ft' ? .3048 * 3 : 1 }));
+  // di 3D: kalau yang dipegang benda, geser bendanya; kalau bukan, putar kamera
+  function grab3d(ev) {
+    if (all) return null;
+    let best;
+    for (const o of [...shown().items, ...shown().furniture]) {
+      const z = o.symbol ? (SYMBOLS[o.symbol] || SYMBOLS.downlight).z : (FURNITURE[o.type] || FURNITURE.meja)[3] / 2;
+      const at = view3.screenPos([num(o.x), z, num(o.y)], ev), reach = o.symbol ? 14 : 24;
+      if (at !== null && at < reach && (!best || at < best.at)) best = { o, z, at };
     }
-    for (const f of data.furniture) {
-      const [, w, h, z] = FURNITURE[f.type] || FURNITURE.meja, a = num(f.rot) * Math.PI / 180;
-      const corner = (dx, dy, zz) => [num(f.x) + dx * Math.cos(a) - dy * Math.sin(a), num(f.y) + dx * Math.sin(a) + dy * Math.cos(a), zz];
-      const c4 = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
-      c4.forEach(([x, y], i) => { const [x2, y2] = c4[(i + 1) % 4]; face([corner(x, y, 0), corner(x2, y2, 0), corner(x2, y2, z), corner(x, y, z)], '#d9c9a8'); });
-      face(c4.map(([x, y]) => corner(x, y, z)), '#efe2c4', undefined, .05);
-    }
-    faces.sort((a, b) => a.d - b.d);
-    for (const f of faces) {
-      g.beginPath(); f.pts.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...P(...p))); g.closePath();
-      g.fillStyle = f.fill; g.fill(); g.strokeStyle = f.stroke; g.stroke();
-    }
-    for (const w of data.wires) {
-      g.beginPath(); w.points.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...P(num(p[0]), num(p[1]), WIRES[w.type]?.[2] ?? 1)));
-      g.strokeStyle = WIRES[w.type]?.[1] || '#555'; g.lineWidth = 1.5; g.stroke(); g.lineWidth = 1;
-    }
-    for (const i of data.items) {
-      const def = SYMBOLS[i.symbol] || SYMBOLS.downlight, [x, y] = P(num(i.x), num(i.y), def.z), [fx, fy] = P(num(i.x), num(i.y), 0);
-      g.beginPath(); g.moveTo(fx, fy); g.lineTo(x, y); g.strokeStyle = '#0002'; g.stroke();
-      g.beginPath(); g.arc(x, y, 5, 0, 7); g.fillStyle = def.color; g.fill(); g.strokeStyle = '#fff'; g.stroke();
-    }
-    g.fillStyle = '#111'; g.font = '600 12px system-ui'; g.textAlign = 'center';
-    for (const r of data.rooms) g.fillText(r.name, ...P(num(r.x) + r.w / 2, num(r.y) + r.h / 2, 0));
-    cv.onpointerdown = ev => {
-      let last = ev.clientX;
-      const move = mv => { angle += (mv.clientX - last) / 150; last = mv.clientX; draw3d(); };
-      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
-      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    if (!best) return null;
+    const { o, z } = best, start = view3.floorPos(ev, z), orig = { x: num(o.x), y: num(o.y) };
+    if (!start) return null;
+    sel = o; props();
+    let moved = false;
+    return {
+      move(mv) {
+        const p = view3.floorPos(mv, z); if (!p) return;
+        if (!moved) { push(); moved = true; }
+        o.x = r2(orig.x + p.x - start.x); o.y = r2(orig.y + p.y - start.y);
+        if (!mv.altKey) Object.assign(o, snap(o, o.x, o.y));
+        guides = null;
+        if (o.symbol) o.room = roomAt(o.x, o.y)?.name || '';
+        render3d();
+      },
+      up: () => draw(),
     };
   }
+  const floorPos = ev => { const p = view3?.floorPos(ev); return p && { x: r2(p.x), y: r2(p.y) }; };
 
   // ---- panel kanan ----
   function props() {
     const p = q('.props');
-    if (!sel) return void (p.innerHTML = '<b>Properti</b><p class="hint">Klik benda di gambar untuk mengubahnya.</p>');
+    if (!sel) return void (p.innerHTML = '');
     const field = (label, k, value, type = 'text') => `<label>${label}<input data-k="${k}" type="${type}" step="any" value="${esc(value)}"></label>`;
     let html = '';
     if (data.rooms.includes(sel)) html = field('Nama ruang', 'name', sel.name) + field(`Lebar (${data.unit})`, 'w', +(data.unit === 'ft' ? sel.w / .3048 : +sel.w).toFixed(2), 'number') + field(`Panjang (${data.unit})`, 'h', +(data.unit === 'ft' ? sel.h / .3048 : +sel.h).toFixed(2), 'number') + field('Posisi x (m)', 'x', sel.x, 'number') + field('Posisi y (m)', 'y', sel.y, 'number');
@@ -322,12 +445,12 @@ export async function editor({ el, design, items: products, save, quote, check, 
       <button data-p="all">Pakai barang ini untuk semua ${esc(SYMBOLS[sel.symbol]?.name)}</button>`;
     p.innerHTML = `<b>Properti</b>${html}<div class="bar">${!sel.points && !data.rooms.includes(sel) ? '<button data-p="rot">Putar 90°</button>' : ''}${!sel.points ? '<button data-p="copy">Duplikat</button>' : ''}<button data-p="del">Hapus</button></div>`;
   }
-  const listOf = o => ['rooms', 'items', 'furniture', 'openings', 'wires'].map(k => data[k]).find(a => a.includes(o));
+  const listOf = o => LISTS.map(k => data[k]).find(a => a.includes(o));
   q('.props').onchange = ev => {
     const k = ev.target.dataset.k, v = ev.target.value; if (!k || !sel) return;
     push();
     if (k === 'sku') { if (v) sel.sku = v; else delete sel.sku; }
-    else if (k === 'name') { for (const i of data.items) if (roomAt(i.x, i.y) === sel) i.room = v; sel.name = v; }
+    else if (k === 'name') { for (const i of data.items) if (roomAt(i.x, i.y, floorOf(i)) === sel) i.room = v; sel.name = v; }
     else if (k === 'w' || k === 'h') sel[k] = Math.max(.3, toM(v));
     else sel[k] = num(v);
     draw();
@@ -349,51 +472,96 @@ export async function editor({ el, design, items: products, save, quote, check, 
     const r = lines.length ? await check(lines) : null;
     if (mine !== seq) return;
     const bySum = Object.values((r?.lines || []).reduce((m, x) => { (m[x.sku] ??= { ...x, qty: 0, total: 0 }); m[x.sku].qty += Number(x.qty); m[x.sku].total += Number(x.total); return m; }, {}));
-    q('.need').innerHTML = `<hr><b>Kebutuhan</b> ${dirty ? '<small class="menipis">belum disimpan</small>' : ''}
+    q('.need').innerHTML = `${dirty ? '<small class="menipis">belum disimpan</small>' : ''}
       ${(r?.warnings || []).map(w => `<div class="warn">${esc(w)}</div>`).join('')}
       ${Object.keys(noSku).length ? `<div class="warn">Belum dipilih barangnya: ${Object.entries(noSku).map(([k, n]) => `${n} ${esc(SYMBOLS[k]?.name || k)}`).join(', ')}</div>` : ''}
       <table class="mini">${bySum.map(x => `<tr><td>${fmt(x.qty)}×</td><td>${esc(x.name)}</td><td class="num">${rp(x.total)}</td></tr>`).join('')}</table>
       <p><b>Total barang ${rp(r?.total || 0)}</b></p>
-      ${Object.entries(WIRES).map(([t, [name]]) => data.wires.some(w => w.type === t) ? `<p>${name}: ${len(wireLength(t))}<br><small>jalur datar saja, belum turun dinding dan cadangan</small></p>` : '').join('')}`;
+      ${Object.entries(WIRES).map(([t, [name]]) => data.wires.some(w => w.type === t) ? `<p>${name}: ${len(wireLength(t))}</p>` : '').join('')}`;
   }
 
-  const HINTS = { pilih: 'Seret benda untuk memindahkan, seret area kosong untuk menggeser, roda mouse untuk zoom.', ruang: 'Tekan dan seret untuk menggambar ruang.', pintu: 'Klik dekat dinding.', jendela: 'Klik dekat dinding.', lampu: 'Klik titik demi titik (menempel ke simbol). Klik ganda atau Enter untuk selesai.', daya: 'Klik titik demi titik. Klik ganda atau Enter untuk selesai.' };
+  function setFloor(f) {
+    finishing(); if (all) cam.pitch = .9; floor = f; all = false; sel = null; box = null; draw();
+  }
+  const finishing = () => { if (wire?.points.length > 1) { push(); data.wires.push(wire); } wire = null; };
   function draw() {
-    for (const b of el.querySelectorAll('[data-tool]')) b.classList.toggle('on', b.dataset.tool === tool && !place);
-    q('.hint').textContent = place ? 'Klik di gambar untuk menaruh. Esc untuk berhenti.' : HINTS[tool];
+    floor = Math.min(floor, floorCount());
+    q('.floors').innerHTML = floors().map(f => `<button data-floor="${f}" class="${!all && f === floor ? 'on' : ''}">Lantai ${f}</button>`).join('')
+      + (floorCount() > 1 ? `<button data-floor="all" class="${all ? 'on' : ''}">Semua lantai</button>` : '')
+      + '<button data-act="addfloor" title="Tambah lantai" aria-label="Tambah lantai">+</button>'
+      + (floorCount() > 1 && !LISTS.some(k => onFloor(k, floorCount()).length) ? '<button data-act="delfloor" title="Hapus lantai kosong teratas" aria-label="Hapus lantai kosong teratas">−</button>' : '');
+    const press = (b, on) => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); };
+    for (const b of el.querySelectorAll('[data-cat]')) press(b, b.dataset.cat === cat);
+    for (const b of el.querySelectorAll('[data-view]')) press(b, b.dataset.view === view);
+    for (const b of el.querySelectorAll('[data-unit]')) press(b, b.dataset.unit === data.unit);
+    const open = !q('.fp').classList.contains('closed'), fold = q('.fp-fold'), label = open ? 'Sembunyikan panel' : 'Tampilkan panel';
+    fold.textContent = open ? '›' : '‹'; fold.title = label; fold.setAttribute('aria-label', label); fold.setAttribute('aria-expanded', open);
     if (view === '2d') { q('.canvas').innerHTML = svg2d(); bind2d(); } else draw3d();
     props(); need().catch(err => (q('.need').textContent = err.message));
   }
 
   const file = (name, blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href); };
-  const fullSheet = () => { const keep = [box, sel, view]; box = null; sel = null; const out = svg2d(); [box, sel, view] = keep; return out; };
+  const fullSheet = () => { const keep = [box, sel, view]; box = null; sel = null; const out = svg2d(true); [box, sel, view] = keep; return out; };
   async function persist() { await save(); dirty = false; draw(); }
 
-  el.querySelector('.toolbar').onclick = async ev => {
-    const { tool: t, act } = ev.target.dataset;
+  q('.fp').onclick = async ev => {
+    const b = ev.target.closest('button[data-cat], button[data-act], button[data-view], button[data-unit], button[data-floor]');
+    if (!b) return;
+    const { cat: c, act, view: v, unit, floor: lv } = b.dataset;
     try {
-      if (t) { if (wire) finishWire(); tool = t; place = null; view = '2d'; palette(); draw(); }
-      else if (act === 'undo') { if (wire) wire = null; else { const last = history.pop(); if (last) Object.assign(data, JSON.parse(last)); } sel = null; draw(); }
-      else if (act === 'view') { view = view === '2d' ? '3d' : '2d'; draw(); }
-      else if (act === 'unit') { data.unit = data.unit === 'm' ? 'ft' : 'm'; dirty = true; draw(); }
-      else if (act === 'fit') { box = null; draw(); }
+      if (lv === 'all') { finishing(); all = true; cam.pitch = .55; sel = null; place = null; tool = 'pilih'; box = null; palette(); draw(); }
+      else if (lv) setFloor(+lv);
+      else if (act === 'addfloor') { finishing(); push(); data.floors = floorCount() + 1; setFloor(data.floors); }
+      else if (act === 'delfloor') { push(); data.floors = floorCount() - 1; setFloor(Math.min(floor, data.floors)); }
+      else if (c) openCat(cat === c ? null : c);
+      else if (v) { if (wire) finishWire(); view = v; draw(); }
+      else if (unit) { if (unit !== data.unit) { data.unit = unit; dirty = true; } draw(); }
+      else if (act === 'undo') { if (wire) wire = null; else travel(history, future); sel = null; draw(); }
+      else if (act === 'redo') { travel(future, history); draw(); }
+      else if (act === 'in' || act === 'out') zoomBy(act === 'in' ? .8 : 1.25);
+      else if (act === 'fit') { box = null; Object.assign(cam, { yaw: .45, pitch: .9, zoom: 1 }); draw(); }
+      else if (act === 'lib') openCat(null);
+      else if (act === 'side') {
+        const open = !q('.fp').classList.toggle('closed');
+        try { localStorage.setItem('vc_fp_side', open ? 'buka' : 'tutup'); } catch { /* penyimpanan diblokir */ }
+        draw();
+      }
       else if (act === 'svg') file(`${design.name}.svg`, new Blob([fullSheet()], { type: 'image/svg+xml' }));
       else if (act === 'print') { const d = document.createElement('div'); d.id = 'printsheet'; d.innerHTML = fullSheet(); document.body.append(d); document.body.classList.add('printing'); print(); d.remove(); document.body.classList.remove('printing'); }
       else if (act === 'save') await persist();
       else if (act === 'quote') {
-        if (!skuLines().length) return alert('Belum ada simbol yang dipasangkan ke barang stok. Klik simbol, pilih barangnya.');
+        if (!skuLines().length) return popup('Belum ada simbol yang dipasangkan ke barang stok. Klik simbol, pilih barangnya.');
         if (dirty) await persist();
         quote(skuLines());
       }
-    } catch (err) { alert(err.message); }
+    } catch (err) { popup(err.message, { title: 'Gagal' }); }
   };
   q('.q').oninput = palette;
-  q('.cat').ondragstart = ev => ev.dataTransfer.setData('text/plain', ev.target.closest('[data-key]').dataset.key);
-  q('.cat').onclick = ev => { const k = ev.target.closest('[data-key]')?.dataset.key; if (!k) return; place = place === k ? null : k; tool = 'pilih'; view = '2d'; palette(); draw(); };
+  q('.lib').ondragstart = ev => { ev.dataTransfer.setData('text/plain', ev.target.closest('[data-key]').dataset.key); ev.dataTransfer.effectAllowed = 'copy'; };
+  const stage = q('.fp-stage');
+  stage.ondragover = ev => { ev.preventDefault(); stage.classList.add('drop'); };
+  stage.ondragleave = ev => { if (!stage.contains(ev.relatedTarget)) stage.classList.remove('drop'); };
+  stage.ondrop = ev => {
+    ev.preventDefault(); stage.classList.remove('drop');
+    const key = ev.dataTransfer.getData('text/plain');
+    if (all) return popup('Pilih satu lantai dulu.');
+    const p = view === '2d' ? pos(ev) : floorPos(ev);
+    if (p && /^[spfro]:/.test(key)) add(key, p);
+  };
+  const resize = () => { if (!el.isConnected) return removeEventListener('resize', resize); if (view === '3d') view3?.render(); };
+  addEventListener('resize', resize);
+  q('.lib').onclick = ev => { const k = ev.target.closest('[data-key]')?.dataset.key; if (!k) return;
+    finishing();
+    if (k[0] === 't') { tool = tool === k.slice(2) ? 'pilih' : k.slice(2); place = null; if (tool === 'lampu' || tool === 'daya') { preset = 'lengkap'; q('.preset').value = preset; } }
+    else { place = place === k ? null : k; tool = 'pilih'; }
+    view = '2d'; if (all) { all = false; box = null; } palette(); draw(); };
+  q('.preset').onchange = ev => { finishing(); preset = ev.target.value; sel = null; draw(); };
   const keys = ev => {
     if (!el.isConnected) return removeEventListener('keydown', keys);
     if (/INPUT|SELECT|TEXTAREA/.test(ev.target.tagName)) return;
-    if (ev.key === 'Escape') { place = null; wire = null; sel = null; tool = 'pilih'; palette(); draw(); }
+    const z = (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase();
+    if (z === 'z' || z === 'y') { ev.preventDefault(); wire = null; if (z === 'y' || ev.shiftKey) travel(future, history); else travel(history, future); draw(); }
+    else if (ev.key === 'Escape') { place = null; wire = null; sel = null; tool = 'pilih'; palette(); draw(); }
     else if (ev.key === 'Enter' && wire) finishWire();
     else if ((ev.key === 'Delete' || ev.key === 'Backspace') && sel) { ev.preventDefault(); push(); const list = listOf(sel); list.splice(list.indexOf(sel), 1); sel = null; draw(); }
   };
