@@ -1,6 +1,8 @@
 // Editor denah listrik: lembar gambar 2D (dinding, pintu, jendela, simbol, kabel, ukuran,
 // legenda, kotak judul) dan tampilan 3D dari data yang sama. Satuan data: meter.
 
+import { popup } from './popup.js';
+
 // Simbol digambar dalam kotak -1..1. z = tinggi pasang (m).
 const c = (r = .8) => `<circle r="${r}"/>`;
 const l = (d) => `<path d="${d}"/>`;
@@ -381,11 +383,11 @@ export async function editor({ el, design, items: products, save, quote, check, 
       else if (act === 'print') { const d = document.createElement('div'); d.id = 'printsheet'; d.innerHTML = fullSheet(); document.body.append(d); document.body.classList.add('printing'); print(); d.remove(); document.body.classList.remove('printing'); }
       else if (act === 'save') await persist();
       else if (act === 'quote') {
-        if (!skuLines().length) return alert('Belum ada simbol yang dipasangkan ke barang stok. Klik simbol, pilih barangnya.');
+        if (!skuLines().length) return popup('Belum ada simbol yang dipasangkan ke barang stok. Klik simbol, pilih barangnya.');
         if (dirty) await persist();
         quote(skuLines());
       }
-    } catch (err) { alert(err.message); }
+    } catch (err) { popup(err.message, { title: 'Gagal' }); }
   };
   q('.q').oninput = palette;
   q('.cat').ondragstart = ev => ev.dataTransfer.setData('text/plain', ev.target.closest('[data-key]').dataset.key);

@@ -173,3 +173,63 @@ test('data contoh bisa dimuat utuh', async () => {
   for (const task of x.tasks) await rpc('task.save', task);
   await db.close();
 });
+
+test('inventory: purchase order dan stok opname', async () => {
+  const { rpc } = await localDb();
+  const onHand = async () => (await rpc('items.list', { q: 'KBL' }))[0].on_hand;
+  await rpc('master.save', { entity: 'items', data: { sku: 'KBL', name: 'Kabel', cost: 1000 } });
+
+  const po = await rpc('po.save', { vendor: 'PT Uji', warehouse: 'UTAMA' });
+  await assert.rejects(rpc('po.status', { id: po.id, status: 'dipesan' }), /kosong/);
+  await assert.rejects(rpc('po.save', { id: po.id, lines: [{ sku: 'KBL', qty: 1 }, { sku: 'kbl', qty: 2 }] }), /dua kali/);
+  await rpc('po.save', { id: po.id, lines: [{ sku: 'KBL', qty: 10, cost: 900 }] });
+  assert.equal((await rpc('po.list'))[0].total, 9000);
+  await assert.rejects(rpc('po.status', { id: po.id, status: 'diterima' }), /tidak bisa/);
+  await rpc('po.status', { id: po.id, status: 'dipesan' });
+  assert.equal(await onHand(), 0, 'belum diterima, stok belum berubah');
+  await rpc('po.status', { id: po.id, status: 'diterima' });
+  assert.equal(await onHand(), 10);
+  await assert.rejects(rpc('po.status', { id: po.id, status: 'diterima' }), /tidak bisa/);
+
+  const so = await rpc('opname.save', { warehouse: 'UTAMA' });
+  await assert.rejects(rpc('opname.status', { id: so.id, status: 'selesai' }), /Belum ada/);
+  await rpc('opname.save', { id: so.id, lines: [{ sku: 'KBL', counted: 7 }] });
+  await rpc('opname.status', { id: so.id, status: 'selesai' });
+  assert.equal(await onHand(), 7);
+  assert.equal((await rpc('opname.list'))[0].lines[0].system, 10);
+  await assert.rejects(rpc('opname.save', { id: so.id, lines: [] }), /tidak bisa/);
+});
+
+test('log bisa diminta per rentang tanggal', async () => {
+  const { rpc } = await localDb();
+  await rpc('master.save', { entity: 'items', data: { sku: 'LOG', name: 'Uji log' } });
+  await rpc('stock.post', { type: 'masuk', sku: 'LOG', qty: 1, to: 'UTAMA' });
+  for (const action of ['log.movements', 'log.audit']) {
+    assert.ok((await rpc(action, { since: '2000-01-01' })).length > 0, action);
+    assert.equal((await rpc(action, { until: '2000-01-01' })).length, 0, action + ' di luar rentang');
+  }
+});
+
+test('versi di web sama dengan package.json', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url)));
+  assert.equal((await import('../web/version.js')).VERSION, version);
+});
+
+test('migration.sql memindahkan data asli tanpa menggandakan', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { db, rpc } = await localDb();
+  const sql = await readFile(new URL('../supabase/migration.sql', import.meta.url), 'utf8');
+  await db.exec(sql);
+  await db.exec(sql);
+  await db.exec(`insert into impor.barang (sku, name, vendor, sell_price, cost) values ('REAL-1', 'Barang asli', 'PT Asli', 'Rp 150.000', '2,5');
+    insert into impor.stok_awal values ('real-1', '', '12'), ('REAL-1', 'bali', '3');`);
+  const run = async () => (await db.query('select impor.jalankan() r')).rows[0].r;
+  assert.equal((await run()).stok_awal, 2);
+  assert.equal((await run()).stok_awal, 0, 'jalan ulang tidak menambah stok');
+  const [it] = await rpc('items.list', { q: 'REAL-1' });
+  assert.deepEqual([it.on_hand, Number(it.sell_price), Number(it.cost), it.vendor], [15, 150000, 2.5, 'PT Asli']);
+  await db.exec("insert into impor.barang (sku, name, sell_price) values ('REAL-2', 'Salah', 'seratus')");
+  await assert.rejects(run(), /bukan angka/);
+  assert.equal((await rpc('items.list', { q: 'REAL-2' })).length, 0);
+});
