@@ -434,7 +434,8 @@ async function quotation(number) {
 function gudangSvg(whs, items) {
   const data = whs.slice(0, 5).map(w => ({ ...w,
     unit: items.reduce((t, r) => t + Number(r.per_gudang?.[w.code] || 0), 0),
-    sku: items.filter(r => Number(r.per_gudang?.[w.code]) > 0).length }));
+    sku: items.filter(r => Number(r.per_gudang?.[w.code]) > 0).length,
+    nilai: items.reduce((t, r) => t + Number(r.per_gudang?.[w.code] || 0) * Number(r.sell_price || 0), 0) }));
   const max = Math.max(1, ...data.map(d => d.unit)), W = Math.max(3, data.length) * 250 + 40;
   const left = (W - data.length * 250) / 2;
   const at = i => [left + 125 + i * 250, 228 + (i % 2) * 26];
@@ -449,13 +450,14 @@ function gudangSvg(whs, items) {
     const roof = [-40, -15, 10, 35].map(x => `<path d="M${p(x, -40, h)}L${p(x, 40, h)}" stroke="#45557a" fill="none"/>`).join('');
     const doors = [-48, -16, 16].map(x => face([[x, 40, 0], [x + 20, 40, 0], [x + 20, 40, 17], [x, 40, 17]], '#3b76e8')).join('');
     const strip = face([[65, -30, h - 16], [65, 30, h - 16], [65, 30, h - 8], [65, -30, h - 8]], '#8fb0f2');
-    const ty = cy - 52 - h - 40;
-    return `<g><title>${esc(d.name)}: ${fmt(d.unit)} unit, ${d.sku} SKU</title><ellipse cx="${cx}" cy="${cy + 14}" rx="112" ry="40" fill="#2563eb" opacity=".07"/>
+    const ty = cy - 52 - h - 56;
+    return `<g><title>${esc(d.name)}: ${fmt(d.unit)} unit, ${d.sku} SKU, ${rp(d.nilai)}</title><ellipse cx="${cx}" cy="${cy + 14}" rx="112" ry="40" fill="#2563eb" opacity=".07"/>
       ${face([[-65, 40, 0], [65, 40, 0], [65, 40, h], [-65, 40, h]], '#27324a')}${face([[65, -40, 0], [65, 40, 0], [65, 40, h], [65, -40, h]], '#202a40')}
       ${face([[-65, -40, h], [65, -40, h], [65, 40, h], [-65, 40, h]], '#333f5c')}${roof}${doors}${strip}
-      <rect x="${cx - 78}" y="${ty}" width="156" height="40" rx="10" fill="var(--muted-bg)" stroke="var(--line)"/>
+      <rect x="${cx - 82}" y="${ty}" width="164" height="56" rx="10" fill="var(--muted-bg)" stroke="var(--line)"/>
       <text x="${cx}" y="${ty + 17}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">${esc(String(d.name || d.code).slice(0, 20))}</text>
-      <text x="${cx}" y="${ty + 32}" text-anchor="middle" font-size="11" fill="var(--mut)">${fmt(d.unit)} unit, ${d.sku} SKU</text></g>`;
+      <text x="${cx}" y="${ty + 32}" text-anchor="middle" font-size="11" fill="var(--mut)">${fmt(d.unit)} unit, ${d.sku} SKU</text>
+      <text x="${cx}" y="${ty + 48}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ok)">${rp(d.nilai)}</text></g>`;
   }).join('');
   const grid = Array.from({ length: 14 }, (_, i) => `<path d="M${i * 130 - 600} 0l600 346M${i * 130} 0l-600 346"/>`).join('');
   return `<svg viewBox="0 0 ${W} 330" role="img" aria-label="Isi tiap gudang"><g stroke="#2563eb" stroke-opacity=".07">${grid}</g>${roads}${blocks}</svg>`;
@@ -463,6 +465,7 @@ function gudangSvg(whs, items) {
 
 const STATUS = [['draft', '#8a94a8'], ['disetujui', 'var(--c3)'], ['terkirim', 'var(--c1)'], ['deal', 'var(--c5)'], ['selesai', 'var(--c4)']];
 
+let dashYear = new Date().getFullYear(); // tahun yang sedang dilihat di dashboard
 async function dashboard() {
   const [d, items, whs, quotes] = await Promise.all([rpc('dashboard'), rpc('items.list'), rpc('master.list', { entity: 'warehouses' }), rpc('quote.list')]);
   const tasks = await rpc('task.list').catch(() => []); // database lama tanpa migrasi 0002
@@ -470,9 +473,21 @@ async function dashboard() {
   const box = (title, html) => `<section class="card"><h2>${title}</h2>${html}</section>`;
   const body = page('Dashboard', d.sku ? [] : [['Muat data contoh (bisa dicoba)', muatContoh, true]]);
 
-  const top = Math.max(1, ...d.per_status.map(r => Number(r.nilai)));
+  // penjualan dan piutang disaring per tahun (tanggal quotation); stok selalu kondisi saat ini
+  const dates = quotes.map(q => Number(String(q.date).slice(0, 4))), now = new Date().getFullYear();
+  const first = Math.min(2026, now, ...dates), last = Math.max(now + 2, ...dates);
+  const select = document.createElement('label');
+  select.className = 'yearpick';
+  select.innerHTML = `Tahun <select>${Array.from({ length: last - first + 1 }, (_, i) => first + i).map(y => `<option ${y === dashYear ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
+  select.querySelector('select').onchange = e => { dashYear = Number(e.target.value); dashboard().catch(err => popup(err.message, { title: 'Gagal' })); };
+  $('#act').prepend(select);
+  const yearly = quotes.filter(q => String(q.date).startsWith(`${dashYear}-`));
+  const perStatus = STATUS.map(([status]) => { const list = yearly.filter(q => q.status === status); return { status, jumlah: list.length, nilai: list.reduce((t, q) => t + Number(q.total), 0) }; });
+  const piutang = yearly.filter(q => ['deal', 'selesai'].includes(q.status)).reduce((t, q) => t + Number(q.total) - Number(q.paid), 0);
+
+  const top = Math.max(1, ...perStatus.map(r => r.nilai));
   const pipe = STATUS.map(([st, color]) => {
-    const r = d.per_status.find(x => x.status === st) || { jumlah: 0, nilai: 0 };
+    const r = perStatus.find(x => x.status === st);
     return `<div class="pipe"><span>${st}</span><div class="track"><i style="width:${100 * r.nilai / top}%;background:${color}"></i></div><span>${r.jumlah} quo<br>${rp(r.nilai)}</span></div>`;
   }).join('');
 
@@ -482,16 +497,16 @@ async function dashboard() {
     return `<div class="ring"><i style="background:conic-gradient(var(--c${i + 1}) ${pct}%, var(--muted-bg) 0)">${pct}%</i><small>${esc(g)}<br>${ok} dari ${rows.length} aman</small></div>`;
   }).join('');
 
-  body.innerHTML = `<div class="card hero"><h2>Isi gudang</h2>${gudangSvg(whs, items)}</div>
+  body.innerHTML = `<div class="card hero"><div class="hero-head"><h2>Isi gudang</h2><p>Total nilai barang (harga jual) <b>${rp(items.reduce((t, r) => t + Number(r.on_hand || 0) * Number(r.sell_price || 0), 0))}</b>${d.sku_tanpa_harga ? ` <small>${d.sku_tanpa_harga} SKU tanpa harga belum terhitung</small>` : ''}</p></div>${gudangSvg(whs, items)}</div>
     ${tasks.length ? `<div class="projects">${projectBars(tasks)}</div>` : ''}
-    <div class="kpis">${card('Jumlah SKU', fmt(d.sku))}${card('Habis', d.habis, d.habis ? 'alert' : '')}${card('Menipis', d.menipis, d.menipis ? 'caution' : '')}${card('SKU tanpa harga', d.sku_tanpa_harga)}${card('Nilai stok (harga jual)', rp(d.nilai_stok_jual), 'money')}${d.nilai_stok_modal != null ? card('Nilai stok (modal)', rp(d.nilai_stok_modal), 'money') : ''}${card('Piutang', rp(d.piutang), 'money')}</div>
-    <div class="split">${box('Quotation per status', pipe)}${box('Kesehatan stok per grup', rings ? `<div class="rings">${rings}</div>` : '<p class="empty">Belum ada barang.</p>')}</div>
-    ${box('Omset vs profit, 12 bulan terakhir', '<div id="o"></div>')}`;
+    <div class="kpis">${card('Jumlah SKU', fmt(d.sku))}${card('Habis', d.habis, d.habis ? 'alert' : '')}${card('Menipis', d.menipis, d.menipis ? 'caution' : '')}${card('SKU tanpa harga', d.sku_tanpa_harga)}${card('Nilai stok (harga jual)', rp(d.nilai_stok_jual), 'money')}${d.nilai_stok_modal != null ? card('Nilai stok (modal)', rp(d.nilai_stok_modal), 'money') : ''}${card(`Piutang ${dashYear}`, rp(piutang), 'money')}</div>
+    <div class="split">${box(`Quotation per status ${dashYear}`, pipe)}${box('Kesehatan stok per grup', rings ? `<div class="rings">${rings}</div>` : '<p class="empty">Belum ada barang.</p>')}</div>
+    ${box(`Omset vs profit ${dashYear}`, '<div id="o"></div>')}`;
   main.onclick = e => {
     const project = e.target.closest('.proj')?.dataset.project;
     if (project) { projectFilter = project; location.hash = '#/proyek'; }
   };
-  omsetChart($('#o'), monthly(quotes));
+  omsetChart($('#o'), monthly(quotes, new Date(dashYear, 11, 1))); // Januari sampai Desember
 }
 
 // ---- papan tugas proyek ----

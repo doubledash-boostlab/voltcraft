@@ -1,4 +1,4 @@
-// Omset vs profit kotor per bulan, 12 bulan terakhir. Dihitung dari daftar quotation yang deal atau selesai.
+// Omset vs profit kotor per bulan, 12 bulan sampai bulan `now` (dashboard: satu tahun kalender). Dihitung dari daftar quotation yang deal atau selesai.
 // Omset = subtotal setelah diskon (tanpa pajak). Profit = omset - HPP, hanya untuk quotation yang harga modalnya lengkap.
 const COLOR = { omset: '#3987e5', profit: '#199e70' };
 
@@ -36,8 +36,8 @@ export function omsetChart(el, { months, noCost, seeProfit }) {
   const empty = !months.some(m => m.omset || m.profit);
   el.innerHTML = `<div class="chart">
     <div class="legend">${series.map(([k, t]) => `<span><i style="background:${COLOR[k]}"></i>${t} <b>${rupiah(total(k))}</b></span>`).join('')}</div>
-    <div class="plot" tabindex="0" role="img" aria-label="Grafik ${series.map(s => s[1].toLowerCase()).join(' dan ')} per bulan, 12 bulan terakhir. Panah kiri dan kanan untuk membaca tiap bulan."></div>
-    ${empty ? '<p class="empty">Belum ada quotation deal atau selesai dalam 12 bulan terakhir.</p>' : ''}
+    <div class="plot" tabindex="0" role="img" aria-label="Grafik ${series.map(s => s[1].toLowerCase()).join(' dan ')} per bulan, ${full(months[0])} sampai ${full(months[11])}. Panah kiri dan kanan untuk membaca tiap bulan."></div>
+    ${empty ? '<p class="empty">Belum ada quotation deal atau selesai di tahun ${months[11].date.getFullYear()}.</p>' : ''}
     ${noCost && seeProfit ? `<p class="note">${noCost} quotation tanpa harga modal lengkap tidak ikut dihitung di profit.</p>` : ''}
     <details><summary>Lihat angka</summary><table class="lines"><thead><tr><th>Bulan</th>${series.map(s => `<th class="num">${s[1]}</th>`).join('')}</tr></thead>
       <tbody>${months.map(m => `<tr><td>${full(m)}</td>${series.map(([k]) => `<td class="num">${rupiah(m[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></details></div>`;
