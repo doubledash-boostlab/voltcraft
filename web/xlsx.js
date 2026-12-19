@@ -22,7 +22,7 @@ function zip(files) {
 
 export function xlsx(rows) {
   // urutan kolom yang enak dibaca; database tidak menjaga urutan kunci
-  const order = 'id,ts,date,number,type,sku,name,brand,grp,sub_grp,vendor,room,uom,from,to,qty,on_hand,reserved,available,min_stock,per_gudang,status,cost,sell_price,price,total'.split(',');
+  const order = 'id,ts,date,number,type,sku,name,brand,grp,sub_grp,vendor,room,uom,from,to,qty,on_hand,reserved,available,min_stock,gudang,per_gudang,status,cost,sell_price,price,total'.split(',');
   const rank = k => (order.indexOf(k) + 1) || order.length + 1;
   const cols = [...new Set(rows.flatMap(r => Object.keys(r)))].sort((a, b) => rank(a) - rank(b));
   // inlineStr: teks tidak pernah dibaca sebagai formula

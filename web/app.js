@@ -309,11 +309,21 @@ function browse(el, rows, cols, opts, view) {
 async function stok() {
   const rows = await rpc('items.list');
   const whs = (await rpc('master.list', { entity: 'warehouses' })).map(w => w.code);
+  // satu lembar per gudang: barang yang tersimpan di situ, plus barang yang belum ada di gudang mana pun; status tetap status barang (total semua gudang)
+  const perWh = await Promise.all(whs.map(wh => rpc('items.list', { wh })));
+  const split = rows.flatMap(({ per_gudang, ...total }) => {
+    const here = whs.flatMap((wh, i) => {
+      const r = perWh[i].find(x => x.sku === total.sku);
+      return r && (Number(r.on_hand) || Number(r.reserved)) ? [{ ...total, gudang: wh, on_hand: r.on_hand, reserved: r.reserved, available: r.available }] : [];
+    });
+    return here.length ? here : [{ ...total, gudang: '' }];
+  });
   const item = (r = {}) => ask(r.sku ? 'Ubah barang' : 'Barang baru',
     [{ k: 'sku', section: 'Identitas', req: true, readonly: !!r.sku }, { k: 'uom' }, { k: 'name', req: true }, { k: 'brand' }, { k: 'vendor', rule: 'keep' }, { k: 'grp' }, { k: 'sub_grp' },
       { k: 'sell_price', section: 'Harga dan stok', rule: 'keep money' }, { k: 'cost', rule: 'keep money' }, { k: 'min_stock', rule: 'keep money' }].map(f => ({ ...f, value: r[f.k] })),
     async data => { await rpc('master.save', { entity: 'items', data }); stok(); });
-  const gudang = whs.includes('UTAMA') ? 'UTAMA' : whs[0];
+  const sheets = [...whs].sort((a, b) => ['CABANG', 'UTAMA'].indexOf(b) - ['CABANG', 'UTAMA'].indexOf(a));
+  let gudang = sheets.find(w => w === localStorage.getItem('vc_gudang')) || sheets[0]; // lembar yang sedang dibuka
   // barang baru hanya lewat baris bawah tabel; stok masuk lewat purchase order; log hanya untuk dibaca
   // keluar dan mutasi lewat form; masing-masing hanya meminta gudang yang relevan
   const move = type => {
@@ -332,9 +342,21 @@ async function stok() {
     }, { submit: out ? 'Catat keluar' : 'Pindahkan' });
   };
   const body = page('Stok', [['Stok keluar', () => move('keluar')], ['Mutasi', () => move('mutasi')], ['+ Gudang', () => ask('Gudang baru', [{ k: 'code', req: true }, { k: 'name', label: 'Nama gudang', req: true }], async data => { await rpc('master.save', { entity: 'warehouses', data }); stok(); })]]);
-  grid(body, rows, col('sku:SKU,name:Nama,grp:Grup,brand:Brand,vendor:Vendor,on_hand:Sisa,reserved:Dipesan,available:Tersedia,per_gudang:Per gudang,status:Status,sell_price:Harga jual:rp,butuh:Butuh aksesoris'), { name: 'stok', onRow: item,
+  const cols = col('sku:SKU,name:Nama,grp:Grup,brand:Brand,vendor:Vendor,on_hand:Sisa,reserved:Dipesan,available:Tersedia,status:Status,sell_price:Harga jual:rp,butuh:Butuh aksesoris');
+  body.innerHTML = '<div></div><div class="viewswitch" role="group" aria-label="Gudang" style="justify-content:flex-start"></div>';
+  const [table, tabs] = body.children;
+  const show = wh => {
+    gudang = wh;
+    localStorage.setItem('vc_gudang', wh);
+    tabs.innerHTML = sheets.map(w => `<button data-wh="${esc(w)}" aria-pressed="${w === wh}">${esc(w)}</button>`).join('');
+    for (const b of tabs.children) b.onclick = () => show(b.dataset.wh);
+    grid(table, split.filter(r => r.gudang === wh || !r.gudang), cols, { name: 'stok-' + wh, onRow: item,
     edit: { fields: ['name', 'grp', 'brand', 'vendor', 'sell_price'], rules: { name: 'req', vendor: 'keep', sell_price: 'keep money' },
-      save: (r, k, v) => rpc('master.save', { entity: 'items', data: { sku: r.sku, [k]: v } }) },
+      save: async (r, k, v) => {
+        await rpc('master.save', { entity: 'items', data: { sku: r.sku, [k]: v } });
+        // lembar gudang lain ikut berubah
+        for (const o of split) if (o.sku === r.sku) o[k] = k === 'sell_price' && v !== '' ? Number(v) : v;
+      } },
     add: { rules: { on_hand: 'pos', sell_price: 'money' }, fields: ['sku', 'name', 'grp', 'brand', 'vendor', 'on_hand', 'sell_price'], required: ['sku', 'name'],
     save: async ({ on_hand, ...data }) => {
       // Sisa di baris baru = stok awal (sudah divalidasi oleh aturan 'pos')
@@ -342,6 +364,8 @@ async function stok() {
       if (on_hand) await rpc('stock.post', { type: 'masuk', sku: data.sku, qty: Number(on_hand), to: gudang, note: `stok awal (${gudang})` }).catch(e => popup('Barang tersimpan, tapi stok awal gagal: ' + e.message, { title: 'Gagal' }));
       await stok();
     } } });
+  };
+  show(gudang);
 }
 
 // tanggal lokal YYYY-MM-DD untuk filter rentang; kunci Symbol supaya tidak ikut ter-export
