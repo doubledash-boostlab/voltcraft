@@ -12,6 +12,6 @@ Format lengkap ada di keterangan tool `simpan_denah`. Satuan meter; x ke kanan, 
 4. Kabel: `lampu` dari saklar ke lampu, `daya` dari DB ke stop kontak; titik kabel menempel pada posisi simbol.
 5. `simpan_denah` dengan SELURUH isi (lama + perubahan) plus `id` dan `rev`.
 6. `cek_kebutuhan` dari jumlah per SKU; sebutkan titik yang belum ber-SKU.
-7. `buka_web`, beri link `<url>/#/denah/<id>`: drag and drop, 2D/3D, unduh/cetak gambar, "Buat quotation".
+7. `buka_web`, beri link `<url>#/denah/<id>`: drag and drop, 2D/3D, unduh/cetak gambar, "Buat quotation".
 
 Jalur kabel dan jumlah titik adalah usulan, bukan gambar kerja tersertifikasi. Katakan bahwa instalatur harus memeriksa.

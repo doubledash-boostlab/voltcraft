@@ -5,7 +5,7 @@ description: Pasang, cek, atau sambungkan VoltCraft (mode lokal atau Supabase). 
 # Setup VoltCraft
 
 ## Cek
-1. Panggil `buka_web`. Jawabannya berisi alamat web dan mode (`lokal` atau `supabase`).
+1. Panggil `buka_web`. Jawabannya berisi alamat web dan mode (`lokal` atau `supabase`). Berikan alamat itu utuh (termasuk `?k=...`), karena tanpa itu web menolak.
 2. Panggil `dashboard` untuk memastikan database menjawab.
 3. Laporkan mode, alamat web, jumlah SKU. Kalau gagal, tampilkan pesan error apa adanya.
 

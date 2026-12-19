@@ -30,7 +30,7 @@ Mulai sesi baru, ketik: `buka web voltcraft`.
 2. Menu **Denah 2D/3D** → buka contoh → **Buat quotation**.
 3. Di chat: `cek stok downlight`, `masuk 10 pcs DEMO-DL9 dari Vendor Contoh`, `buatkan quo 5 downlight untuk Pak Budi`.
 
-Stok asli: minta di chat `import data-saya/stok-awal.json` (atau file Excel). Periksa dulu hasil pratinjaunya; harga masih kosong. Data contoh dan data asli sebaiknya tidak dicampur: hapus folder `~/.voltcraft/db` untuk mulai dari kosong (semua data lokal hilang).
+Stok milikmu sendiri: minta di chat `import <lokasi file Excel/CSV>`. Simpan file itu di folder `data-saya/` supaya tidak ikut ke GitHub. Periksa dulu hasil pratinjaunya; harga masih kosong. Data contoh dan data asli sebaiknya tidak dicampur: hapus folder `~/.voltcraft/db` untuk mulai dari kosong (semua data lokal hilang).
 
 ## 4. Supabase (dipakai tim)
 
@@ -40,7 +40,8 @@ Stok asli: minta di chat `import data-saya/stok-awal.json` (atau file Excel). Pe
    ```sql
    insert into members(email, name, role) values ('email@kamu.com', 'Nama Kamu', 'owner');
    ```
-4. Authentication → Add user: email yang sama, buat password. Matikan pendaftaran umum (Sign ups).
+4. Authentication → Add user: email yang sama, buat password. 
+   **Wajib:** matikan pendaftaran umum (Authentication → Sign In / Providers → *Allow new users to sign up*). Hak akses dicocokkan lewat email, jadi kalau pendaftaran terbuka, orang lain bisa mendaftar memakai email anggota yang belum punya akun.
 5. Buat sendiri file `~/.voltcraft/config.json`. Jangan kirim password lewat chat.
    ```json
    { "url": "https://xxxx.supabase.co", "anon_key": "...", "email": "email@kamu.com", "password": "..." }

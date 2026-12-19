@@ -124,9 +124,16 @@ test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
     assert.equal((await tool('export_excel', { report: 'stok', out })).baris, 1);
     await assert.rejects(tool('export_excel', { report: 'stok', out }), /EEXIST/);
     const web = await tool('buka_web');
-    assert.equal((await fetch(web.url)).status, 200);
-    assert.equal((await fetch(web.url + '/rpc', { method: 'POST', body: '{}' })).status, 403);
-    assert.equal((await fetch(web.url + '/../server/mcp.mjs')).status, 404);
+    const { origin } = new URL(web.url);
+    const login = await fetch(web.url, { redirect: 'manual' });
+    const cookie = login.headers.get('set-cookie').split(';')[0];
+    const rpc = headers => fetch(origin + '/rpc', { method: 'POST', headers: { 'x-voltcraft': '1', ...headers }, body: '{"action":"me","p":{}}' });
+    assert.equal((await rpc({ cookie })).status, 200);
+    assert.equal((await rpc({})).status, 403, 'tanpa token ditolak');
+    assert.equal((await rpc({ 'x-voltcraft-token': 'salah' })).status, 403);
+    assert.equal((await fetch(origin + '/../server/mcp.mjs')).status, 404);
+    await assert.rejects(tool('import_barang', { file: path.join(home, 'web-token'), commit: false }), /harus .json/);
+    await assert.rejects(tool('import_barang', { file: '/etc/hosts.json', commit: false }), /tidak diizinkan/);
   } finally {
     proc.kill();
     await rm(home, { recursive: true, force: true });

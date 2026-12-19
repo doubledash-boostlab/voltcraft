@@ -8,4 +8,4 @@ description: Ringkasan bisnis dari dashboard - stok, penjualan per status dan bu
 2. Urutan jawaban: yang perlu tindakan dulu (habis, perlu dipesan, piutang), lalu angka penjualan.
 3. Quotation belum DEAL bukan pendapatan. DEAL bukan uang diterima; yang diterima adalah `paid`.
 4. Bila `sku_tanpa_harga` > 0, katakan nilai stok belum lengkap.
-5. Excel: `export_excel`. Grafik/tabel: `buka_web` → `<url>/#/dashboard`.
+5. Excel: `export_excel`. Grafik/tabel: `buka_web` → `<url>#/dashboard`.

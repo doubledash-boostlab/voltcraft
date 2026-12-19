@@ -7,3 +7,8 @@ config.json
 .code-review-graph/
 # catatan internal, jangan diunggah
 docs/KONSEP-VOLTCRAFT.md
+# data perusahaan: jangan pernah diunggah
+*.csv
+*.xls
+*.pdf
+web-token

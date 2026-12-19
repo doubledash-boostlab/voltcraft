@@ -9,7 +9,7 @@ description: Cek barang untuk penjualan lalu buat, revisi, dan ubah status quota
 2. Cocokkan nama barang ke SKU dengan `cek_stok`. Kalau lebih dari satu cocok, tanya.
 3. `cek_kebutuhan`. Tampilkan baris, total, dan SEMUA peringatan (stok kurang, aksesoris kurang, tanpa harga). Tawarkan menambah aksesoris; jangan menambah diam-diam.
 4. Setelah disetujui: `simpan_quotation`. Sebutkan nomornya.
-5. `buka_web`, beri link `<url>/#/quotation/<nomor>` untuk dilihat dan dicetak jadi PDF.
+5. `buka_web`, beri link `<url>#/quotation/<nomor>` untuk dilihat dan dicetak jadi PDF.
 
 ## Revisi
 `simpan_quotation` dengan `number` dan seluruh baris (bukan hanya yang berubah). Ambil baris lama dengan `lihat_quotation`. Revisi mengembalikan status ke draft.

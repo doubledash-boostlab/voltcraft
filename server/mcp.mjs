@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Server MCP (stdio) tanpa dependency. Claude Code dan Codex memakai file yang sama.
-import { readFile, writeFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import { readFile, writeFile, realpath } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { backend } from './backend.mjs';
@@ -35,6 +35,19 @@ const TOOLS = [
   ['buka_web', 'Alamat web VoltCraft (tabel, dashboard, quotation, denah 2D/3D).', obj(), null],
 ];
 
+// Tool chat bisa dipengaruhi isi dokumen/email, jadi akses file dibatasi:
+// hanya di folder pengguna, folder kerja, atau tmp, dan bukan folder/file tersembunyi.
+async function safePath(target) {
+  const abs = path.resolve(target);
+  const real = path.join(await realpath(path.dirname(abs)), path.basename(abs));
+  const file = await realpath(real).catch(e => { if (e.code === 'ENOENT') return real; throw e; });
+  for (const root of [homedir(), process.cwd(), tmpdir()]) {
+    const rel = path.relative(await realpath(root), file);
+    if (rel && !path.isAbsolute(rel) && !rel.split(path.sep).some(s => s.startsWith('.'))) return file;
+  }
+  throw new Error('Lokasi file tidak diizinkan: ' + abs);
+}
+
 async function run(name, args) {
   const tool = TOOLS.find(t => t[0] === name);
   if (!tool) throw new Error('Tool tidak dikenal: ' + name);
@@ -47,13 +60,17 @@ async function run(name, args) {
     const rows = args.report === 'stok' ? await call('items.list', {})
       : args.report === 'log' ? await call('log.movements', { limit: 5000 })
       : (await call('quote.get', args)).lines;
-    const out = path.resolve(args.out || path.join(homedir(), 'Downloads', `voltcraft-${args.report}-${Date.now()}.xlsx`));
+    const out = await safePath(args.out || path.join(homedir(), 'Downloads', `voltcraft-${args.report}-${Date.now()}.xlsx`));
     if (!out.endsWith('.xlsx')) throw new Error('Nama file harus berakhiran .xlsx');
     await writeFile(out, xlsx(rows), { flag: 'wx' });
     return { file: out, baris: rows.length };
   }
   if (name === 'import_barang' && args.file) {
-    const data = JSON.parse(await readFile(path.resolve(args.file), 'utf8'));
+    const file = await safePath(args.file);
+    if (!file.endsWith('.json')) throw new Error('File import harus .json');
+    let data;
+    try { data = JSON.parse(await readFile(file, 'utf8')); }
+    catch (e) { throw new Error(e.code === 'ENOENT' ? 'File tidak ada.' : 'File bukan JSON yang benar.'); }
     args = { ...data, commit: args.commit };
   }
   return call(tool[3], args);

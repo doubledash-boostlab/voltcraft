@@ -1,13 +1,14 @@
 // Dua mode, satu antarmuka: rpc(action, params).
 // - Supabase: ~/.voltcraft/config.json berisi {url, anon_key, email, password}
 // - Lokal (tanpa config): database Postgres di komputer (PGlite), untuk coba-coba.
-import { readFile, readdir, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { startWeb } from './web.mjs';
+import { startWeb, proof } from './web.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const HOME = process.env.VOLTCRAFT_HOME || path.join(homedir(), '.voltcraft');
@@ -67,10 +68,22 @@ export async function localDb(dir) {
   return { db, rpc };
 }
 
+async function webToken() {
+  await mkdir(HOME, { recursive: true, mode: 0o700 });
+  const file = path.join(HOME, 'web-token');
+  await writeFile(file, randomBytes(24).toString('hex'), { flag: 'wx', mode: 0o600 }).catch(e => { if (e.code !== 'EEXIST') throw e; });
+  return (await readFile(file, 'utf8')).trim();
+}
+
 async function forward(action, p) {
+  const token = await webToken();
+  // pastikan pemegang port benar milik kita sebelum mengirim data atau token
+  const nonce = randomBytes(16).toString('hex');
+  const who = await (await fetch(`http://127.0.0.1:${PORT}/who?n=${nonce}`)).json().catch(() => ({}));
+  if (who.proof !== proof(token, nonce)) throw new Error(`Port ${PORT} dipakai program lain. Set VOLTCRAFT_PORT.`);
   const res = await fetch(`http://127.0.0.1:${PORT}/rpc`, {
     method: 'POST', body: JSON.stringify({ action, p }),
-    headers: { 'content-type': 'application/json', 'x-voltcraft': '1' },
+    headers: { 'content-type': 'application/json', 'x-voltcraft': '1', 'x-voltcraft-token': token },
   });
   const json = await res.json();
   if (!res.ok) throw new Error(json.error);
@@ -86,11 +99,12 @@ export function backend() {
     let rpc;
     let resolveRpc;
     const owned = new Promise(r => (resolveRpc = r));
-    const server = await startWeb(PORT, async (a, p) => (await owned)(a, p));
+    const token = await webToken();
+    const server = await startWeb(PORT, async (a, p) => (await owned)(a, p), token);
     if (cfg) rpc = supabase(cfg);
     else if (server) rpc = (await localDb(path.join(HOME, 'db'))).rpc;
     if (rpc) resolveRpc(rpc);
     else { ready = undefined; rpc = forward; } // coba lagi nanti, pemilik bisa saja sudah tutup
-    return { rpc, mode: cfg ? 'supabase' : 'lokal', url: `http://127.0.0.1:${PORT}` };
+    return { rpc, mode: cfg ? 'supabase' : 'lokal', url: `http://127.0.0.1:${PORT}/?k=${token}` };
   })().catch(e => { ready = undefined; throw e; });
 }
