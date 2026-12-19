@@ -3,7 +3,7 @@
 dialog.popup p { white-space:pre-line; overflow-wrap:anywhere; margin:0 0 18px }
 dialog.popup .bar { justify-content:flex-end; margin:0 }
 dialog h1 { font-size:18px }
-dialog label { display:block; margin-bottom:10px; color:var(--mut); font-weight:500 }
+dialog label { display:block; margin-bottom:10px; color:var(--mut); font-weight:500; white-space:pre-line }
 dialog label > * { display:block; width:100%; margin-top:4px; color:var(--ink); font-weight:400 }
 dialog header { display:flex; align-items:center; gap:12px; margin-bottom:6px }
 dialog header h1 { margin:0; flex:1 }
@@ -30,4 +30,18 @@ dialog.side .fields { padding:8px 22px 16px; flex:1 }
 dialog.side footer { position:sticky; bottom:0; background:var(--card); padding:12px 22px; border-top:1px solid var(--line) }
 dialog.side footer .err:empty { display:none }
 
-#dlg .preview { grid-column:1 / -1; margin:0; padding:10px 12px; background:var(--muted-bg); border-left:3px solid var(--acc); font-weight:500 }
+#dlg .preview { grid-column:1 / -1; margin:0; padding:10px 12px; background:var(--muted-bg); border-left:3px solid var(--acc); font-weight:500; white-space:pre-line }
+
+/* daftar barang quotation */
+#dlg.side.broad { width:min(940px, 100vw) }
+.linescroll { max-height:320px; overflow:auto; border:1px solid var(--line) }
+.linescroll table { width:100%; min-width:820px; table-layout:fixed; border-collapse:collapse }
+.linescroll th { position:sticky; top:0; background:var(--muted-bg); text-align:left; font-weight:600; padding:7px 8px; z-index:1 }
+.linescroll td { border-top:1px solid var(--line); padding:3px 4px; vertical-align:middle; white-space:normal; overflow-wrap:anywhere }
+.linescroll input { width:100%; padding:5px 8px }
+.linescroll th:nth-child(1) { width:170px } .linescroll th:nth-child(3) { width:62px } .linescroll th:nth-child(4) { width:116px } .linescroll th:nth-child(5) { width:96px }
+.linescroll th:nth-child(6) { width:108px } .linescroll th:nth-child(7) { width:76px } .linescroll th:nth-child(8) { width:40px }
+.linescroll .tot, .linescroll .stk { text-align:right } .linescroll .bad { color:var(--bad); font-weight:600 } .linescroll button { padding:3px 9px }
+.linefoot { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-top:8px; font-weight:600 }
+
+.stockstate { margin:0 0 6px; font-weight:600 } .stockstate.aman { color:var(--ok) } .stockstate.bad { color:var(--bad) } .linescroll th:nth-child(7) { width:132px }

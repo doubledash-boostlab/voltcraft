@@ -20,20 +20,22 @@ const FIELDS = {
 
 const control = (f, id) => {
   const attrs = `id="${id}" name="${f.k}" aria-describedby="${id}-msg"${f.req ? ' aria-required="true"' : ''}${f.readonly ? ' readonly' : ''}`;
+  // mount: tampilan sendiri (mis. tabel) yang mengisi textarea tersembunyi
+  if (f.mount) return `<div class="mount"></div><textarea ${attrs} hidden>${esc(f.value)}</textarea>`;
   if (f.options) return `<select ${attrs}>${f.options.map(o => `<option ${o === f.value ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
   if (f.area) return `<textarea ${attrs} rows="${f.rows || 3}">${esc(f.value)}</textarea>`;
   return `<input ${attrs} type="${f.type || 'text'}" autocomplete="${f.type === 'password' ? 'current-password' : 'off'}"${f.mode ? ` inputmode="${f.mode}"` : ''} value="${esc(f.value)}">`;
 };
 
 // preview(values): ringkasan yang dihitung ulang selagi mengisi
-export function ask(title, fields, onOk, { side = true, submit = 'Simpan', preview } = {}) {
+export function ask(title, fields, onOk, { side = true, submit = 'Simpan', preview, wide } = {}) {
   const dlg = document.querySelector('#dlg');
   if (dlg.open) dlg.close();
-  dlg.className = side ? 'side' : '';
+  dlg.className = [side && 'side', wide && 'broad'].filter(Boolean).join(' ');
   const list = fields.map(f => {
     const all = { ...FIELDS[f.k], ...f };
     const rules = [all.req ? 'req' : '', all.rule || ''].join(' ').trim();
-    return { ...all, label: all.label || all.k, rules, req: rules.split(' ').includes('req'), wide: all.wide || all.area };
+    return { ...all, label: all.label || all.k, rules, req: rules.split(' ').includes('req'), wide: all.wide || all.area || !!all.mount };
   });
   dlg.innerHTML = `<form novalidate aria-labelledby="dlg-title">
     <header><h1 id="dlg-title">${esc(title)}</h1><button type="button" class="x" aria-label="Tutup">×</button></header>
@@ -55,6 +57,7 @@ export function ask(title, fields, onOk, { side = true, submit = 'Simpan', previ
     if (f.readonly || (raw === String(f.value ?? '') && !(f.req && !raw.trim()))) return { value: raw.trim(), error: '' };
     return validate(f.rules, raw, f.value);
   };
+  list.forEach((f, i) => { if (f.mount) f.mount(input(i).previousElementSibling, input(i), k => input(list.findIndex(x => x.k === k))); });
   const touched = new Set();
   list.forEach((f, i) => {
     show(i, '');

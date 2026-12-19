@@ -12,3 +12,16 @@ export function missingAccessories(lines, items) {
   for (const l of lines) if (need[l.sku]) need[l.sku] -= l.qty;
   return Object.entries(need).filter(([, qty]) => qty > 0).map(([sku, qty]) => ({ sku, qty, room: 'Aksesoris' }));
 }
+
+// Nama, harga, total, dan stok tiap baris. Stok dibandingkan dengan jumlah barang itu di semua baris.
+export function lineInfo(lines, items) {
+  const by = new Map(items.map(i => [String(i.sku).toLowerCase(), i]));
+  const want = {};
+  for (const l of lines) want[String(l.sku).toLowerCase()] = (want[String(l.sku).toLowerCase()] || 0) + (Number(l.qty) || 0);
+  return lines.map(l => {
+    const key = String(l.sku).toLowerCase(), it = by.get(key), price = l.price ?? it?.sell_price;
+    if (!it) return { ...l, name: l.sku && items.length ? 'SKU tidak ada' : '', total: null, stock: '', short: !!(l.sku && items.length) };
+    const have = Number(it.available), short = want[key] > have;
+    return { ...l, name: it.name, sell_price: it.sell_price, total: price == null ? null : (Number(l.qty) || 0) * Number(price), short, stock: short ? `kurang ${want[key] - have} (ada ${have})` : `aman (ada ${have})` };
+  });
+}

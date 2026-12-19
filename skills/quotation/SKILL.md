@@ -16,7 +16,8 @@ description: Cek barang untuk penjualan lalu buat, revisi, dan ubah status quota
 Harga: baris tanpa `price` memakai harga lama quotation itu; barang baru memakai harga jual. Isi `price` hanya bila pengguna mengubah harga. Untuk memperbarui ke harga terbaru, ambil dari `cek_stok` dan isi `price`. Saat `cek_kebutuhan`, sertakan `price` lama supaya totalnya sama dengan yang akan disimpan.
 
 ## Status
-draft → disetujui (owner/admin) → terkirim → deal (stok dipesan) → selesai (stok keluar). `batal` kapan saja sebelum selesai. Konfirmasi sebelum `status_quotation`. Bila deal tetapi `stok_kurang` terisi, sampaikan dan usulkan pesan ke vendor.
+draft → disetujui (owner/admin) → terkirim → deal (stok dipesan) → selesai (stok keluar).
+`hold` menunda (pesanan stok dilepas), `lanjut` mengembalikan. Sebelum `selesai` jalankan `cek_kebutuhan`; `wh` = gudang pengeluaran. Stok kurang ditolak: mutasi atau order dulu. `batal` kapan saja sebelum selesai. Konfirmasi sebelum `status_quotation`. Bila deal tetapi `stok_kurang` terisi, sampaikan dan usulkan pesan ke vendor.
 
 ## Pembayaran
 `catat_pembayaran` hanya untuk uang yang benar-benar sudah diterima.

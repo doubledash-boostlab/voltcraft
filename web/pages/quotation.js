@@ -2,6 +2,8 @@ import { rpc } from '../core/api.js';
 import { esc, fmt, rp } from '../domain/format.js';
 import { parseLines, formatLines } from '../domain/quotation.js';
 import { columns } from '../domain/table.js';
+import { lineTable } from '../components/line-table.js';
+import { releaseForm, stockPanel } from './quote-stock.js';
 import { validate } from '../domain/validate.js';
 import { ask } from '../components/form.js';
 import { page } from '../components/page.js';
@@ -10,48 +12,62 @@ import { popup } from '../components/popup.js';
 import { download } from '../components/download.js';
 import { FILE_ICONS } from '../components/explorer.js';
 
+// nama anggota Team; undefined kalau tidak bisa dibaca (isian tetap bisa diketik)
+const teamNames = () => rpc('master.list', { entity: 'members' }).then(l => l.filter(m => m.active !== false).map(m => m.name || m.email), () => undefined);
+
 export async function quoteForm(q = {}, lines = [], done = r => (location.hash = '#/quotation/' + r.number)) {
   // fee dan profit bersih hanya untuk owner/admin, dan tidak ikut tercetak
   const inside = ['owner', 'admin'].includes((await rpc('me')).role);
+  // PIC dipilih dari Team; nama lama di luar daftar tetap ada. Daftar tidak terbaca: bisa diketik.
+  const team = await teamNames();
+  const pic = (k, label, extra = {}) => ({ k, label, value: q[k] || '', ...(team && { options: [...new Set(['', ...team, q[k] || ''])] }), ...extra });
+  const whs = (await rpc('master.list', { entity: 'warehouses' })).map(w => w.code);
+  const stockOf = wh => rpc('items.list', wh ? { wh } : {});
   const summary = async v => {
     const list = parseLines(v.lines || '').filter(l => l.sku && l.qty > 0);
     if (!list.length) return 'Isi daftar barang untuk melihat hitungan.';
-    const c = await rpc('quote.check', { lines: list, discount_pct: Number(v.discount_pct || 0) });
+    const c = await rpc('quote.check', { lines: list, wh: v.wh, discount_pct: Number(v.discount_pct || 0) });
+    const notes = c.warnings.map(w => '\n⚠ ' + w).join('');
     const sales = c.total - c.tax;
-    if (c.hpp == null) return `Penjualan ${rp(sales)} · Profit bersih belum bisa dihitung: harga modal barang belum lengkap.`;
+    if (!inside) return `Penjualan ${rp(sales)}${notes}`;
+    if (c.hpp == null) return `Penjualan ${rp(sales)} · Profit bersih belum bisa dihitung: harga modal barang belum lengkap.${notes}`;
     const num = k => Number(validate('money', v[k] || '').value) || 0;
-    return `Penjualan ${rp(sales)} · HPP ${rp(c.hpp)} · Fee ${rp(num('fee_design') + num('fee_testcom'))} · Profit bersih ${rp(c.gross_profit - num('fee_design') - num('fee_testcom'))}`;
+    return `Penjualan ${rp(sales)} · HPP ${rp(c.hpp)} · Fee ${rp(num('fee_design') + num('fee_testcom'))} · Profit bersih ${rp(c.gross_profit - num('fee_design') - num('fee_testcom'))}${notes}`;
   };
   ask(q.number ? 'Revisi ' + q.number : 'Quotation baru', [
-    { k: 'customer', label: 'Customer', value: q.customer, req: true, readonly: !!q.number, wide: true }, { k: 'project', label: 'Proyek', value: q.project }, { k: 'designer', label: 'Designer', value: q.designer },
+    { k: 'customer', label: 'Customer', value: q.customer, req: true, readonly: !!q.number, wide: true }, { k: 'project', label: 'Proyek', value: q.project }, ...(inside ? [] : [pic('designer', 'Designer')]),
     { k: 'discount_pct', label: 'Diskon (%)', rule: 'money pct', mode: 'decimal', value: q.discount_pct ?? 0 },
-    { k: 'lines', label: 'Daftar barang', req: true, area: true, rows: 8, hint: 'Satu per baris: SKU, jumlah, ruang, harga. Harga kosong = harga lama atau harga jual.', value: formatLines(lines) },
-    ...(inside ? [{ k: 'fee_design', label: 'Fee desain (Rp)', section: 'Internal, tidak dicetak ke customer', rule: 'money', mode: 'decimal', value: q.fee_design || '' },
-      { k: 'fee_testcom', label: 'Fee testcom (Rp)', rule: 'money', mode: 'decimal', value: q.fee_testcom || '' }, { k: 'testcom_by', label: 'PIC testcom', value: q.testcom_by || '' }] : [])],
+    { k: 'wh', label: 'Ambil barang dari gudang', options: whs, value: q.warehouse || (whs.includes('UTAMA') ? 'UTAMA' : whs[0]) },
+    { k: 'lines', label: 'Daftar barang', req: true, mount: lineTable(stockOf, 'wh'), value: formatLines(lines) },
+    ...(inside ? [pic('designer', 'PIC desain (Designer)', { section: 'Tim dan fee (fee tidak dicetak ke customer)' }), { k: 'fee_design', label: 'Fee desain (Rp)', rule: 'money', mode: 'decimal', value: q.fee_design || '' },
+      pic('testcom_by', 'PIC testcom'), { k: 'fee_testcom', label: 'Fee testcom (Rp)', rule: 'money', mode: 'decimal', value: q.fee_testcom || '' }] : [])],
     async v => done(await rpc('quote.save', { ...v, number: q.number, design_id: q.design_id, discount_pct: Number(v.discount_pct || 0), lines: parseLines(v.lines || '') })),
-    inside ? { preview: summary } : {});
+    { preview: summary, wide: true });
 }
 
 export async function quotation(number) {
   if (!number) {
-    const rows = await rpc('quote.list');
+    const [rows, team] = await Promise.all([rpc('quote.list'), teamNames()]);
     return browse(page('Quotation', [['+ Quotation', () => quoteForm(), true]]), rows,
       columns('number:Nomor,rev:Rev,date:Tanggal,customer:Customer,project:Proyek,designer:Designer,status:Status,total:Total:rp,paid:Dibayar:rp,net_profit:Profit bersih:rp'),
       { name: 'quotation', date: r => String(r.date).slice(0, 10), onRow: r => (location.hash = '#/quotation/' + r.number),
-        add: { fields: ['customer', 'project', 'designer'], required: ['customer'], unique: false, save: async v => quoteForm(v) } },
+        add: { ...(team && { options: { designer: ['', ...team] } }), fields: ['customer', 'project', 'designer'], required: ['customer'], unique: false, save: async v => quoteForm(v) } },
       { icon: FILE_ICONS.quotation, date: r => String(r.date).slice(0, 10), tile: r => ({ name: r.number, sub: r.customer, tag: r.status, tip: `${r.project || '–'}\n${rp(r.total)}\nRev ${r.rev} · ${r.date}`, open: () => (location.hash = '#/quotation/' + r.number) }) });
   }
-  const q = await rpc('quote.get', { number }), c = q.company;
+  const [q, need] = await Promise.all([rpc('quote.get', { number }), rpc('quote.stock', { number }).catch(() => null)]), c = q.company;
   const next = { draft: 'disetujui', disetujui: 'terkirim', terkirim: 'deal', deal: 'selesai' }[q.status];
   const setStatus = async status => {
-    if (!await popup(`Ubah ${number} menjadi ${status}?`, { ask: true })) return;
+    if (need && ['deal', 'selesai'].includes(status)) return releaseForm(need, status, () => quotation(number));
+    if (!await popup(status === 'hold' ? `Hold ${number}? Pesanan stoknya dilepas dulu.` : status === 'lanjut' ? `Lanjutkan ${number}?` : `Ubah ${number} menjadi ${status}?`, { ask: true })) return;
     const r = await rpc('quote.status', { number, status });
     if (r.stok_kurang.length) await popup('Status deal. Perlu pesan barang:\n' + r.stok_kurang.join('\n'));
     quotation(number);
   };
   const body = page('Quotation ' + number, [
     ['Cetak / PDF', () => print(), true],
-    ...(next ? [['Tandai ' + next, () => setStatus(next)]] : []),
+    ...(next ? [[next === 'selesai' ? 'Keluarkan barang' : 'Tandai ' + next, () => setStatus(next)]] : []),
+    ...(['draft', 'disetujui', 'terkirim', 'deal'].includes(q.status) ? [['Hold', () => setStatus('hold')]] : []),
+    ...(q.status === 'hold' ? [['Lanjutkan', () => setStatus('lanjut'), true]] : []),
     ...(['draft', 'disetujui', 'terkirim'].includes(q.status) ? [['Revisi', () => quoteForm(q, q.lines, () => quotation(number))]] : []),
     ...(['deal', 'selesai'].includes(q.status) ? [['+ Pembayaran', () => ask('Pembayaran', [{ k: 'amount', label: 'Jumlah', req: true, rule: 'pos', mode: 'decimal', hint: 'Rupiah', wide: true }, { k: 'date', label: 'Tanggal', type: 'date' }, { k: 'ref', label: 'Referensi' }], async v => { await rpc('payment.add', { ...v, number, amount: Number(v.amount) }); quotation(number); })]] : []),
     ...(!['selesai', 'batal'].includes(q.status) ? [['Batalkan', () => setStatus('batal')]] : []),
@@ -63,6 +79,7 @@ export async function quotation(number) {
   ${q.fee_design != null ? `<p class="noprint">Fee desain ${rp(q.fee_design)}${q.designer ? ` (${esc(q.designer)})` : ''} · Fee testcom ${rp(q.fee_testcom)}${q.testcom_by ? ` (${esc(q.testcom_by)})` : ''} · <b>Profit bersih ${q.net_profit != null ? rp(q.net_profit) : 'belum bisa dihitung, harga modal belum lengkap'}</b></p>` : ''}
   ${q.payments.length ? `<table class="noprint pays"><tr><th>Tanggal</th><th>Jumlah</th><th>Referensi</th><th>Akun</th><th>Alasan batal</th><th></th></tr>${q.payments.map(x =>
     `<tr><td>${esc(x.date)}</td><td class="num">${rp(x.amount)}</td><td>${esc(x.ref)}</td><td>${esc(x.actor)}</td><td>${esc(x.note)}</td><td>${x.reverses ? 'pembatal' : x.reversed ? 'dibatalkan' : `<button data-pay="${Number(x.id)}">Batalkan</button>`}</td></tr>`).join('')}</table>` : ''}
+  <section class="noprint card need"></section>
   <article class="doc"><div class="head"><div><h1>${esc(c.company)}</h1>${esc(c.address)}<br>${esc(c.phone)}</div>
     <div><h1>QUOTATION</h1>No. ${esc(q.number)} · Rev ${q.rev}<br>Tanggal ${esc(q.date)}<br>Berlaku sampai ${esc(q.valid_until)}</div></div>
     <p><b>Kepada:</b> ${esc(q.customer)}<br>${esc(q.address)}<br>${q.project ? 'Proyek: ' + esc(q.project) : ''} ${q.designer ? ' · Designer: ' + esc(q.designer) : ''}</p>
@@ -73,6 +90,8 @@ export async function quotation(number) {
     <table class="sum"><tr><td>Subtotal</td><td class="num">${rp(q.subtotal)}</td></tr><tr><td>Diskon ${q.discount_pct}%</td><td class="num">${rp(q.discount)}</td></tr>
     <tr><td>Pajak ${q.tax_pct}%</td><td class="num">${rp(q.tax)}</td></tr><tr><th>TOTAL</th><th class="num">${rp(q.total)}</th></tr></table>
     <p>${esc(q.notes)}</p><p><b>Syarat:</b> ${esc(c.terms)}</p><br><br><p>Hormat kami,<br><br><br>(________________)</p></article>`;
+  if (need) stockPanel(body.querySelector('.need'), need, () => quotation(number));
+  else body.querySelector('.need').remove();
   body.onclick = e => {
     const id = Number(e.target.dataset.pay);
     if (id) ask('Batalkan pembayaran', [{ k: 'note', label: 'Alasan', req: true }], async v => { await rpc('payment.reverse', { id, note: v.note }); quotation(number); });

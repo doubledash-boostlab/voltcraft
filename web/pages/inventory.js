@@ -27,7 +27,7 @@ export function inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $
     }, true]]);
     const cost = list.some(x => 'total' in x);
     browse(body, list.map(x => ({ ...x, items: x.lines.length, state: PO_STATUS[x.status] })),
-      col(`number:Nomor,date:Tanggal,vendor:Vendor,warehouse:Gudang,items:Barang,${cost ? 'total:Total:rp,' : ''}state:Status,note:Catatan`),
+      col(`number:Nomor,date:Tanggal,vendor:Vendor,quotation:Quotation,project:Proyek,warehouse:Gudang,items:Barang,${cost ? 'total:Total:rp,' : ''}state:Status,note:Catatan`),
       { name: 'po', date: r => r.date, onRow: r => (location.hash = '#/po/' + r.id),
         edit: { fields: ['vendor', 'warehouse', 'note'], when: r => r.status === 'draft', rules: { vendor: 'req' }, options: { vendor: names, warehouse: whList },
           save: (r, k, v) => rpc('po.save', { id: r.id, [k]: v }) },
@@ -56,7 +56,7 @@ export function inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $
       ...(o.status === 'dipesan' ? [['Terima barang', () => status('diterima', `Terima semua barang ${o.number}? Stok gudang ${o.warehouse} bertambah.`), true]] : []),
       ...(['draft', 'dipesan'].includes(o.status) ? [['Batalkan PO', () => status('batal', `Batalkan ${o.number}?`)]] : []),
     ]);
-    const info = `<p class="docinfo">Status <b class="chip-status ${esc(o.status)}">${PO_STATUS[o.status]}</b> · Gudang ${esc(o.warehouse)} · Tanggal ${esc(o.date)}${o.note ? ' · ' + esc(o.note) : ''}</p>`;
+    const info = `<p class="docinfo">Status <b class="chip-status ${esc(o.status)}">${PO_STATUS[o.status]}</b> · Gudang ${esc(o.warehouse)} · Tanggal ${esc(o.date)}${o.note ? ' · ' + esc(o.note) : ''}${o.quotation ? ` · Untuk <a href="#/quotation/${esc(o.quotation)}">${esc(o.quotation)}</a> (${esc(o.project || o.customer)}, ${esc(o.quotation_status)})` : ''}</p>`;
     const total = () => lines.reduce((t, l) => t + Number(l.qty || 0) * Number(l.cost || 0), 0);
     const draw = () => {
       body.innerHTML = `${info}<div class="card"><table class="lines"><thead><tr><th>Barang</th><th class="num">Jumlah</th>${cost ? '<th class="num">Harga beli</th><th class="num">Subtotal</th>' : ''}${draft ? '<th></th>' : ''}</tr></thead>

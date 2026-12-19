@@ -10,7 +10,7 @@ import { projectBars } from '../components/project-bars.js';
 import { setProjectFilter } from './proyek.js';
 import { muatContoh } from './sample.js';
 
-const COLORS = { draft: '#8a94a8', disetujui: 'var(--c3)', terkirim: 'var(--c1)', deal: 'var(--c5)', selesai: 'var(--c4)' };
+const COLORS = { draft: '#8a94a8', disetujui: 'var(--c3)', terkirim: 'var(--c1)', deal: 'var(--c5)', selesai: 'var(--c4)', hold: 'var(--c2)' };
 
 let dashYear = new Date().getFullYear(); // tahun yang sedang dilihat di dashboard
 export async function dashboard() {

@@ -121,7 +121,7 @@ test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
   };
   try {
     await send('initialize', { protocolVersion: '2025-06-18' });
-    assert.equal((await send('tools/list')).tools.length, 29);
+    assert.equal((await send('tools/list')).tools.length, 30);
     await tool('simpan_master', { entity: 'items', data: { sku: 'A1', name: '=HYPERLINK("x")' } });
     await tool('catat_stok', { type: 'masuk', sku: 'A1', qty: 3, to: 'UTAMA' });
     assert.equal((await tool('cek_stok', { q: 'A1' }))[0].on_hand, 3);
@@ -300,7 +300,7 @@ test('pasang otomatis: tabel dibuat sekali, owner pertama terdaftar, proyek sala
   const cfg = { url: 'https://abc.supabase.co', email: 'a@b.co', db_url: 'postgresql://postgres.abc:x@pool:5432/postgres' };
   await migrate(cfg, async () => client);
   await migrate(cfg, async () => client);
-  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 7);
+  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 8);
   assert.deepEqual((await db.query('select email, role from members')).rows, [{ email: 'a@b.co', role: 'owner' }]);
   await assert.rejects(migrate({ ...cfg, db_url: 'postgresql://postgres.lain:x@pool:5432/postgres' }, async () => client), /bukan proyek/);
 });
@@ -367,4 +367,35 @@ test('quotation: fee desain, fee testcom, dan profit bersih hanya untuk owner/ad
   assert.ok(!('fee_design' in seen) && !('net_profit' in seen), 'sales tidak melihat fee');
   await db.query("update members set role = 'owner'");
   assert.equal((await rpc('quote.get', { number: q.number })).fee_design, 1500, 'sales tidak bisa mengubah fee');
+});
+
+test('quotation: hold, potong stok dari gudang pilihan, order terkait proyek', async () => {
+  const { rpc } = await localDb();
+  await rpc('master.save', { entity: 'items', data: { sku: 'H1', name: 'x', sell_price: 100 } });
+  for (const code of ['SBY', 'BALI']) await rpc('master.save', { entity: 'warehouses', data: { code, name: code } });
+  await rpc('stock.post', { type: 'masuk', sku: 'H1', qty: 3, to: 'SBY' });
+  await rpc('stock.post', { type: 'masuk', sku: 'H1', qty: 4, to: 'BALI' });
+  const q = await rpc('quote.save', { customer: 'C', project: 'Rumah A', wh: 'SBY', lines: [{ sku: 'H1', qty: 5 }] });
+  const set = (status, extra) => rpc('quote.status', { number: q.number, status, ...extra });
+  await set('disetujui');
+  assert.equal((await set('hold')).status, 'hold');
+  await assert.rejects(set('terkirim'), /tidak bisa/);
+  assert.equal((await set('lanjut')).status, 'disetujui');
+  await set('terkirim'); await set('deal');
+
+  let need = await rpc('quote.stock', { number: q.number });
+  assert.deepEqual([need.ready, need.lines[0].need, need.lines[0].short, need.lines[0].per_wh.SBY, need.lines[0].per_wh.BALI], [false, 5, 2, 3, 4]);
+  await assert.rejects(set('selesai'), /H1 kurang 2/);
+
+  const po = await rpc('po.save', { vendor: 'V', warehouse: 'SBY', quotation: q.number, lines: [{ sku: 'H1', qty: 2 }] });
+  const [listed] = await rpc('po.list');
+  assert.deepEqual([listed.id, listed.quotation, listed.project, listed.customer, listed.quotation_status], [po.id, q.number, 'Rumah A', 'C', 'deal']);
+  assert.equal((await rpc('quote.stock', { number: q.number })).lines[0].on_order, 2);
+  await assert.rejects(rpc('po.save', { vendor: 'V', warehouse: 'SBY', quotation: 'TIDAKADA', lines: [{ sku: 'H1', qty: 1 }] }), /tidak ada/);
+
+  await rpc('stock.post', { type: 'mutasi', sku: 'H1', qty: 2, from: 'BALI', to: 'SBY' });
+  assert.equal((await rpc('quote.stock', { number: q.number })).ready, true);
+  assert.equal((await set('selesai', { wh: 'SBY' })).status, 'selesai');
+  const stock = Object.fromEntries((await rpc('items.list', { wh: 'SBY' })).map(i => [i.sku, i.on_hand]));
+  assert.equal(stock.H1, 0, 'stok gudang terpotong');
 });

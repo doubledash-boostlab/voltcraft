@@ -30,7 +30,8 @@ const TOOLS = [
   ['cek_kebutuhan', 'Hitung daftar barang: stok cukup atau tidak, aksesoris yang kurang, subtotal, diskon, pajak, total.', obj({ lines, wh: S, discount_pct: N, tax_pct: N }, ['lines']), 'quote.check'],
   ['simpan_quotation', 'Buat quotation draft, atau revisi bila number diisi (semua baris diganti; baris tanpa price memakai harga lama quotation itu). fee_design, fee_testcom (Rupiah) dan testcom_by bersifat INTERNAL (owner/admin), jangan pernah ditulis di teks, PDF, atau email untuk customer.', obj({ number: S, customer: S, project: S, designer: S, wh: S, discount_pct: N, tax_pct: N, notes: S, design_id: N, fee_design: N, fee_testcom: N, testcom_by: S, lines }, ['lines']), 'quote.save', true],
   ['lihat_quotation', 'Satu quotation (number) atau daftar (opsional status).', obj({ number: S, status: S }), null],
-  ['status_quotation', 'Ubah status: draft > disetujui > terkirim > deal (stok dipesan) > selesai (stok keluar), atau batal.', obj({ number: S, status: { enum: ['disetujui', 'terkirim', 'deal', 'selesai', 'batal'] } }, ['number', 'status']), 'quote.status', true],
+  ['status_quotation', 'Ubah status: draft > disetujui > terkirim > deal (stok dipesan) > selesai (stok keluar dari gudang wh; ditolak kalau kurang). hold = ditunda (pesanan stok dilepas), lanjut = kembali ke status sebelum hold, atau batal. Konfirmasi dulu.', obj({ number: S, status: { enum: ['disetujui', 'terkirim', 'deal', 'selesai', 'batal', 'hold', 'lanjut'] }, wh: S }, ['number', 'status']), 'quote.status', true],
+  ['cek_kebutuhan', 'Kesiapan stok satu quotation/proyek: kebutuhan per barang, tersedia tiap gudang, kurang di gudang quotation, sedang di-order, dan daftar PO terkait.', obj({ number: S }, ['number']), 'quote.stock'],
   ['catat_pembayaran', 'Catat pembayaran yang sudah diterima.', obj({ number: S, amount: N, date: S, ref: S }, ['number', 'amount']), 'payment.add', true],
   ['batalkan_pembayaran', 'Batalkan pembayaran yang salah input (membuat baris minus). id dari lihat_quotation → payments. Hanya owner/admin, wajib alasan. Konfirmasi dulu.', obj({ id: N, note: S }, ['id', 'note']), 'payment.reverse', true],
   ['lihat_tugas', 'Papan tugas proyek: status todo/doing/review/done, checklist, penanggung jawab, tenggat.', obj({ project: S }), 'task.list'],
@@ -38,8 +39,8 @@ const TOOLS = [
   ['dashboard', 'Ringkasan stok, penjualan, piutang, barang yang perlu dipesan.', obj(), 'dashboard'],
   ['lihat_denah', 'Daftar denah, atau isi satu denah bila id diisi.', obj({ id: N }), null],
   ['simpan_denah', 'Buat/ubah denah listrik. Satuan meter, x ke kanan, y ke bawah. design={unit:"m"|"ft", rooms:[{name,x,y,w,h}], openings:[{kind:"pintu"|"jendela",x,y,w,rot}] (di garis dinding; rot 0=dinding bawah, 90=kiri, 180=atas, 270=kanan), items:[{symbol,sku?,x,y,room}], wires:[{type:"lampu"|"daya",points:[[x,y],...]}], furniture:[{type,x,y,rot}]}. symbol: lampu, downlight, lampu_dinding, tube, kipas, exhaust, stopkontak6, stopkontak16, saklar, saklar2, saklar3, db, panel, gateway, relay, sensor, cctv, ap, ac. furniture type: sofa, kasur, meja_makan, meja, kursi, lemari, kompor, wastafel, kloset, mesin_cuci, tangga, lift. Untuk ubah sertakan id, rev terbaru, dan SELURUH isi.', obj({ id: N, rev: N, name: S, customer: S, design: obj({ unit: S, rooms: { type: 'array' }, openings: { type: 'array' }, items: { type: 'array' }, wires: { type: 'array' }, furniture: { type: 'array' } }, ['rooms', 'items']) }, ['design']), 'design.save', true],
-  ['lihat_order', 'Daftar purchase order ke vendor (number, vendor, gudang, status, barang). Filter id, vendor, atau status.', obj({ id: N, vendor: S, status: { enum: ['draft', 'dipesan', 'diterima', 'batal'] } }), null],
-  ['simpan_order', 'Buat draft purchase order (vendor, warehouse, lines), atau ubah draft (id; lines mengganti seluruh daftar). Konfirmasi dulu.', obj({ id: N, vendor: S, warehouse: S, note: S, lines: { type: 'array', items: obj({ sku: S, qty: N, cost: N }, ['sku', 'qty']) } }), 'po.save', true],
+  ['lihat_order', 'Daftar purchase order ke vendor (number, vendor, gudang, status, barang, serta quotation, project, customer, quotation_status bila untuk proyek). Filter id, vendor, status, atau quotation.', obj({ id: N, vendor: S, quotation: S, status: { enum: ['draft', 'dipesan', 'diterima', 'batal'] } }), null],
+  ['simpan_order', 'Buat draft purchase order (vendor, warehouse, lines), atau ubah draft (id; lines mengganti seluruh daftar). Isi quotation (nomor) bila order untuk proyek. Konfirmasi dulu.', obj({ id: N, vendor: S, warehouse: S, note: S, quotation: S, lines: { type: 'array', items: obj({ sku: S, qty: N, cost: N }, ['sku', 'qty']) } }), 'po.save', true],
   ['status_order', 'Ubah status purchase order: draft > dipesan > diterima (stok masuk otomatis), atau batal. Konfirmasi dulu.', obj({ id: N, status: { enum: ['dipesan', 'diterima', 'batal'] } }, ['id', 'status']), 'po.status', true],
   ['lihat_opname', 'Daftar stok opname dengan jumlah sistem dan fisik per barang. Filter id atau status.', obj({ id: N, status: { enum: ['draft', 'selesai', 'batal'] } }), null],
   ['simpan_opname', 'Mulai stok opname satu gudang (warehouse), atau isi hasil hitung (id, lines sku + counted). Boleh sebagian; hitungan lain tidak hilang.', obj({ id: N, warehouse: S, note: S, lines: { type: 'array', items: obj({ sku: S, counted: N }, ['sku', 'counted']) } }), 'opname.save', true],
@@ -73,7 +74,7 @@ async function run(name, args) {
     : { catatan: 'Tersambung Supabase.' }) };
   if (name === 'lihat_quotation') return args.number ? call('quote.get', args) : call('quote.list', args);
   if (name === 'lihat_denah') return args.id ? call('design.get', args) : call('design.list', {});
-  const pick = list => list.filter(x => (args.id == null || x.id === args.id) && (!args.status || x.status === args.status) && (!args.vendor || x.vendor === args.vendor));
+  const pick = list => list.filter(x => (args.id == null || x.id === args.id) && (!args.status || x.status === args.status) && (!args.vendor || x.vendor === args.vendor) && (!args.quotation || x.quotation === args.quotation));
   if (name === 'lihat_order') return pick(await call('po.list', {}));
   if (name === 'lihat_opname') return pick(await call('opname.list', {}));
   if (name === 'simpan_opname') {
@@ -125,7 +126,7 @@ createInterface({ input: process.stdin }).on('line', async line => {
   try { msg = JSON.parse(line); } catch { return reply(null, null, { code: -32700, message: 'parse error' }); }
   const { id, method, params = {} } = msg;
   if (id === undefined) return; // notifikasi
-  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.3.3' } });
+  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.3.4' } });
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: TOOLS.map(([name, description, inputSchema, , writes]) => ({ name, description, inputSchema, annotations: { readOnlyHint: !writes && name !== 'export_excel' } })) });
   if (method !== 'tools/call') return reply(id, null, { code: -32601, message: 'method tidak dikenal' });

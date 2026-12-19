@@ -127,3 +127,8 @@ td.num { text-align:right; font-variant-numeric:tabular-nums }
 .timeline .card { background:var(--card); border-left:3px solid var(--tone); padding:8px 12px; display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center }
 .timeline p { margin:0; width:100%; overflow-wrap:anywhere } .timeline small { color:var(--mut) } .timeline button { margin-left:auto; padding:3px 10px }
 @media (max-width:600px) { .timeline li { grid-template-columns:64px 34px minmax(0,1fr); gap:10px } .timeline li::before { left:90px } }
+
+/* baris baru tetap terlihat di bawah; rincian PO dan opname: judul kolom ikut menempel */
+.sheet tfoot td, .sheet tfoot th { position:sticky; bottom:0; background:var(--card); border-top:1px solid var(--line); z-index:2 }
+.sheet tfoot th.rn { z-index:3 }
+table.lines thead th { position:sticky; top:0; background:var(--muted-bg); z-index:1 }

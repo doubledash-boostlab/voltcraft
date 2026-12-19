@@ -10,6 +10,8 @@ import { teamCards } from '../components/team-cards.js';
 
 // urutan pilihan: hak paling kecil dulu
 const ROLE_CHOICES = [...ROLES].reverse();
+const HEADS = { name: 'Nama', country: 'Negara', contact: 'Kontak', email: 'Email', phone: 'Telepon', address: 'Alamat', notes: 'Catatan', role: 'Role' };
+const cols = fields => columns(fields.map(k => `${k}:${HEADS[k] || k}`).join(','));
 
 export const master = (title, entity, fields) => async () => {
   const edit = (r = {}) => ask(`Ubah ${entity === 'members' ? 'anggota' : title.toLowerCase()}`, fields.map(k => {
@@ -25,7 +27,7 @@ export const master = (title, entity, fields) => async () => {
   const add = { rules, fields, required: entity === 'members' ? ['email', 'role'] : ['name'], options: { role: ROLE_CHOICES },
     save: async data => { await rpc('master.save', { entity, data }); await master(title, entity, fields)(); } };
   const rows = await rpc('master.list', { entity }), opts = { name: entity, onRow: edit, add, edit: inline };
-  if (entity !== 'members') return grid(page(title), rows, columns(fields.join(',')), opts);
+  if (entity !== 'members') return grid(page(title), rows, cols(fields), opts);
   const invite = () => ask('Anggota baru', [
     { k: 'email', req: true }, { k: 'name' }, { k: 'role', options: ROLES, value: 'viewer', req: true, hint: 'viewer hanya bisa melihat' },
   ], async data => {
@@ -34,5 +36,5 @@ export const master = (title, entity, fields) => async () => {
     await rpc('master.save', { entity, data });
     await master(title, entity, fields)();
   }, { submit: 'Tambah anggota' });
-  browse(page(title, [['+ Anggota', invite, true]]), rows, columns(fields.join(',')), opts, el => teamCards(el, rows, { onOpen: edit }));
+  browse(page(title, [['+ Anggota', invite, true]]), rows, cols(fields), opts, el => teamCards(el, rows, { onOpen: edit }));
 };

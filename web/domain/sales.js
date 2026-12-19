@@ -1,5 +1,5 @@
 // Penjualan per tahun (tanggal quotation). Stok selalu kondisi saat ini, jadi tidak ikut disaring.
-export const QUOTE_STATUS = ['draft', 'disetujui', 'terkirim', 'deal', 'selesai'];
+export const QUOTE_STATUS = ['draft', 'disetujui', 'terkirim', 'deal', 'selesai', 'hold'];
 
 export function yearlySales(quotes, year) {
   const yearly = quotes.filter(q => String(q.date).startsWith(`${year}-`));

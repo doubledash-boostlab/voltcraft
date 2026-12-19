@@ -148,3 +148,11 @@ test('log jadi kejadian timeline', () => {
   const u = userEvent({ action: 'update', tbl: 'items', row_key: 'A', actor: 'x@y.id', before: { a: 1 }, after: { a: 2 } });
   assert.deepEqual([u.title, u.detail, u.subject], ['Ubah barang · A', 'a: 1 → 2', 'x@y.id']);
 });
+
+test('tabel quotation: nama, total, dan stok per baris', async () => {
+  const { lineInfo } = await import('../web/domain/quotation.js');
+  const items = [{ sku: 'A', name: 'Saklar', sell_price: 100, available: 3 }];
+  const [a, b, c] = lineInfo([{ sku: 'a', qty: 2 }, { sku: 'A', qty: 2, price: 50 }, { sku: 'X', qty: 1 }], items);
+  assert.deepEqual([a.name, a.total, a.stock, a.short, b.total], ['Saklar', 200, 'kurang 1 (ada 3)', true, 100]);
+  assert.equal(c.name, 'SKU tidak ada');
+});

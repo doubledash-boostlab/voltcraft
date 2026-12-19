@@ -216,4 +216,12 @@ export function grid(el, rows, cols, { name = 'data', onRow, add, date, edit, in
     else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && startEdit(sel.r, sel.c, e.key)) e.preventDefault();
   };
   draw();
+  // semua tabel setinggi layar: toolbar, judul kolom, dan halaman diam; baris yang digulir
+  const fit = () => {
+    if (!box.isConnected) return removeEventListener('resize', fit);
+    const r = box.getBoundingClientRect(), below = $('#body', main).getBoundingClientRect().bottom - r.bottom;
+    box.style.height = box.style.maxHeight = Math.max(280, innerHeight - r.top - scrollY - below - 32) + 'px';
+  };
+  addEventListener('resize', fit);
+  requestAnimationFrame(fit);
 }
