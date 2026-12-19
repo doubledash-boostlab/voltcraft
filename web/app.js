@@ -76,7 +76,7 @@ function grid(el, rows, cols, { name = 'data', onRow, add, date, edit, initial, 
     const v = label(r, c).toLowerCase();
     return c.k !== 'ts' && known[c.k].has(f) ? v === f : v.includes(f) || text(r, c).toLowerCase().includes(f);
   };
-  el.innerHTML = `<div class="xsheet"><div class="bar"><button class="xl">Export Excel</button>${date ? `<label>Dari <input type="date" data-d="from"></label><label>Sampai <input type="date" data-d="to"></label><button class="all">Semua tanggal</button>` : ''}<span class="groupby">Kelompokkan: tarik judul kolom ke sini atau <select data-group aria-label="Kelompokkan menurut"><option value="">pilih kolom</option>${cols.map(c => `<option value="${c.k}">${esc(c.t)}</option>`).join('')}</select></span><span class="count"></span></div><div class="scroll sheet" tabindex="0"><table><thead>
+  el.innerHTML = `<div class="xsheet"><div class="bar"><button class="xl">Export Excel</button>${date ? `<label>Dari <input type="date" data-d="from"></label><label>Sampai <input type="date" data-d="to"></label><button class="all">Semua tanggal</button>` : ''}<span class="groupby"><select data-group aria-label="Kelompokkan menurut"><option value="">Kelompokkan</option>${cols.map(c => `<option value="${c.k}">${esc(c.t)}</option>`).join('')}</select></span><span class="count"></span></div><div class="scroll sheet" tabindex="0"><table><thead>
     <tr class="head"><th class="rn">#</th>${cols.map(c => `<th data-k="${c.k}" draggable="true">${esc(c.t)}</th>`).join('')}</tr>
     <tr class="filter"><th class="rn"></th>${cols.map(c => `<th><input data-f="${c.k}" list="f-${name}-${c.k}" placeholder="filter" aria-label="Filter ${esc(c.t)}"><datalist id="f-${name}-${c.k}">${choices[c.k].map(v => `<option value="${esc(v)}">`).join('')}</datalist></th>`).join('')}</tr></thead><tbody></tbody>${add ? `<tfoot><tr class="new"><th class="rn">+</th>${cols.map(c => `<td>${!add.fields.includes(c.k) ? '' : add.options?.[c.k]
       ? `<select data-new="${c.k}" aria-label="${esc(c.t)}">${add.options[c.k].map(o => `<option>${esc(o)}</option>`).join('')}</select>`
@@ -113,9 +113,31 @@ function grid(el, rows, cols, { name = 'data', onRow, add, date, edit, initial, 
   };
   // master-detail: satu baris induk per nilai kolom, klik untuk membuka rinciannya
   const groupValue = r => { const v = group.money ? rp(r[group.k]) : text(r, group); return (group.k === 'ts' ? v.split(',')[0] : v) || '(kosong)'; };
-  const toggle = k => { if (!opened.delete(k)) opened.add(k); draw(); };
+  // buka/tutup kelompok dengan gerakan: tinggi sel tumbuh dari nol, atau menyusut sebelum digambar ulang
+  let moving = false;
+  const FLAT = { height: '0px', paddingTop: 0, paddingBottom: 0, lineHeight: '0px', opacity: 0 };
+  const members = k => {
+    const i = view.findIndex(x => !x.r && x.g === k), rows = [];
+    for (let tr = $('tbody', el).rows[i]?.nextElementSibling; i >= 0 && tr?.classList.contains('detail'); tr = tr.nextElementSibling) rows.push(tr);
+    return { head: $('tbody', el).rows[i], rows };
+  };
+  const slide = (rows, closing) => Promise.all(rows.flatMap((tr, n) => [...tr.cells].map(cell =>
+    cell.animate(closing ? FLAT : [{ ...FLAT, offset: 0 }], { duration: closing ? 180 : 280, delay: closing ? 0 : Math.min(n, 8) * 25, easing: 'cubic-bezier(.22,1,.36,1)', fill: closing ? 'forwards' : 'backwards' }).finished))).catch(() => {});
+  const toggle = async k => {
+    if (moving) return;
+    const still = matchMedia('(prefers-reduced-motion:reduce)').matches, closing = opened.has(k);
+    if (closing) {
+      if (!still) { moving = true; await slide(members(k).rows, true); moving = false; }
+      opened.delete(k);
+    } else opened.add(k);
+    draw();
+    if (still) return;
+    const { head, rows } = members(k);
+    head?.querySelector('.chev')?.animate([{ transform: `rotate(${closing ? 0 : -90}deg)`, offset: 0 }], { duration: 220, easing: 'ease-out' });
+    if (!closing) slide(rows, false);
+  };
   const setGroup = k => { group = cols.find(c => c.k === k) || null; opened.clear(); at = 0; $('[data-group]', el).value = group?.k || ''; draw(); };
-  const open = () => { const x = sel && view[sel.r]; if (!x) return; if (!x.r) { const at = sel; toggle(x.g); select(at.r, at.c); } else if (onRow) onRow(x.r); };
+  const open = () => { const x = sel && view[sel.r]; if (!x) return; if (!x.r) { const at = sel; toggle(x.g).then(() => select(at.r, at.c)); } else if (onRow) onRow(x.r); };
   // edit langsung di sel: Enter/Tab simpan, Esc batal, klik di luar simpan (isian salah dibuang dengan pemberitahuan)
   const startEdit = (i, c, typed) => {
     const x = view[i], column = cols[c], tr = $('tbody', el).rows[i], td = tr?.cells[c + 1];
@@ -189,7 +211,7 @@ function grid(el, rows, cols, { name = 'data', onRow, add, date, edit, initial, 
     $('[data-go="1"]', el).disabled = at === pages - 1;
     for (const th of el.querySelectorAll('th[data-k]')) th.dataset.sort = sort?.k === th.dataset.k ? (dir > 0 ? '▲' : '▼') : '';
     $('tbody', el).innerHTML = view.map(({ r, g, n }) => !r
-      ? `<tr class="group" aria-expanded="${opened.has(g)}"><th class="rn">${opened.has(g) ? '▾' : '▸'}</th><td colspan="${cols.length}"><span>${esc(group.t)}: <b>${esc(g)}</b> <small>${n} baris</small></span></td></tr>`
+      ? `<tr class="group" aria-expanded="${opened.has(g)}"><th class="rn"><i class="chev" aria-hidden="true"></i></th><td colspan="${cols.length}"><span>${esc(group.t)}: <b>${esc(g)}</b> <small>${n} baris</small></span></td></tr>`
       : `<tr${group ? ' class="detail"' : ''}><th class="rn">${n}</th>${cols.map(c =>
       `<td class="${typeof r[c.k] === 'number' ? 'num' : ''} ${c.k === 'status' ? esc(r[c.k]) : ''} ${edit?.fields.includes(c.k) && edit.when?.(r) !== false ? 'edit' : ''}">${esc(label(r, c))}</td>`).join('')}</tr>`).join('');
     sel = null;
@@ -211,7 +233,7 @@ function grid(el, rows, cols, { name = 'data', onRow, add, date, edit, initial, 
     if (e.target.classList.contains('all')) { for (const x of el.querySelectorAll('[data-d]')) x.value = ''; range.from = range.to = ''; at = 0; draw(); refetch(); return; }
     if (e.target.classList.contains('xl')) return download(name, shown);
     const head = e.target.closest('tr.group');
-    if (head) { const i = head.sectionRowIndex; toggle(view[i].g); select(i, 0); box.focus({ preventScroll: true }); return; }
+    if (head) { const i = head.sectionRowIndex; toggle(view[i].g).then(() => { select(i, 0); box.focus({ preventScroll: true }); }); return; }
     const td = e.target.closest('tbody td');
     if (td) { select(td.parentNode.sectionRowIndex, td.cellIndex - 1); box.focus({ preventScroll: true }); }
   };
@@ -594,7 +616,9 @@ async function muatContoh() {
 async function pengaturan() {
   const s = await rpc('settings.get');
   const body = page('Pengaturan', [['Ubah', () => ask('Pengaturan quotation', [{ k: 'company', label: 'Nama perusahaan', value: s.company, req: true, wide: true }, { k: 'address', value: s.address }, { k: 'phone', value: s.phone }, { k: 'tax_pct', label: 'Pajak (%)', rule: 'money pct keep', mode: 'decimal', value: s.tax_pct }, { k: 'terms', label: 'Syarat', area: true, value: s.terms }], async data => { await rpc('settings.save', { data }); pengaturan(); }), true]]);
-  body.innerHTML = `<div class="card">${Object.entries(s).map(([k, v]) => `<p><small>${esc(k)}</small><br>${esc(v) || '–'}</p>`).join('')}</div>`;
+  body.innerHTML = `<div class="card">${Object.entries(s).map(([k, v]) => `<p><small>${esc(k)}</small><br>${esc(v) || '–'}</p>`).join('')}</div>`
+    + `<div class="card lang-card"><p><small>Bahasa / Language</small></p><div class="lang" role="group" aria-label="Bahasa / Language">${[['id', 'Indonesia'], ['en', 'English']].map(([k, name]) => `<button type="button" data-lang="${k}" aria-pressed="${k === lang}">${name}</button>`).join('')}</div></div>`;
+  for (const b of body.querySelectorAll('[data-lang]')) b.onclick = () => b.dataset.lang !== lang && setLang(b.dataset.lang);
 }
 
 // ---- denah ----
@@ -673,8 +697,7 @@ function drawNav(name) {
     if (typeof item === 'string') return link(item);
     const [title, glyph, keys] = item, shown = keys.some(here) || localStorage.getItem('vc_nav_' + glyph) !== 'tutup';
     return `<div class="group"><button type="button" data-group="${glyph}" class="${keys.some(here) ? 'in' : ''}" aria-expanded="${shown}">${icon(glyph)}<span>${title}</span>${icon('chevron')}</button><div class="items" ${shown ? '' : 'hidden'}>${keys.map(link).join('')}</div></div>`;
-  }).join('') + `<div class="lang" role="group" aria-label="Bahasa / Language">${[['id', 'ID', 'Indonesia'], ['en', 'EN', 'English']].map(([k, short, name]) => `<button type="button" data-lang="${k}" aria-pressed="${k === lang}" aria-label="${name}">${short}</button>`).join('')}</div><small class="version">VoltCraft v${VERSION}</small>`;
-  for (const b of $('#nav').querySelectorAll('[data-lang]')) b.onclick = () => b.dataset.lang !== lang && setLang(b.dataset.lang);
+  }).join('') + `<small class="version">VoltCraft v${VERSION}</small>`;
   for (const toggle of $('#nav').querySelectorAll('.group > button')) toggle.onclick = () => {
     const show = toggle.getAttribute('aria-expanded') !== 'true';
     toggle.setAttribute('aria-expanded', show);

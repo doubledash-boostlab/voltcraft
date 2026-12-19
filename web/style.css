@@ -36,7 +36,7 @@ input:focus, select:focus, textarea:focus { outline:0; border-color:var(--acc); 
 .xsheet > .bar { margin:0; padding:10px 14px; background:var(--muted-bg); border-bottom:1px solid var(--line) }
 .xsheet > .bar label { display:flex; align-items:center; gap:6px; margin:0; font-size:12px }
 .xsheet > .bar input[type=date] { width:auto }
-.groupby { display:flex; align-items:center; gap:6px; padding:4px 10px; border:1px dashed var(--mut); font-size:12px; color:var(--mut) }
+.groupby { display:flex; font-size:12px }
 .groupby select { width:auto }
 tr.filter input[list]::-webkit-calendar-picker-indicator { opacity:1; cursor:pointer }
 .sheet td { position:relative }
@@ -115,16 +115,16 @@ table.lines tr[hidden] { display:none }
 .chart .note { margin:8px 0 0; font-size:12px; color:var(--mut) }
 .chart details { margin-top:10px } .chart summary { cursor:pointer; color:var(--mut) }
 nav .version { display:block; padding:12px 12px 0; font-size:11.5px; color:var(--mut) }
-@media (min-width:901px) { nav { display:flex; flex-direction:column } nav > * { flex:none } nav .lang { margin-top:auto } }
+@media (min-width:901px) { nav { display:flex; flex-direction:column } nav > * { flex:none } nav .version { margin-top:auto } }
 @media (max-width:900px) { nav .version { width:100% } }
 .hero-head { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; justify-content:space-between }
 .hero-head p { margin:0; color:var(--mut); text-align:right } .hero-head b { margin-left:6px; font:700 18px var(--head); color:var(--ink) } .hero-head small { display:block; font-size:11.5px }
 .yearpick { display:flex; align-items:center; gap:8px; margin-right:auto; color:var(--mut); font-weight:500 }
 .yearpick select { color:var(--ink); font-weight:600 }
-nav .lang { display:flex; padding:12px 12px 0 }
-nav .lang button { padding:3px 12px; font-size:12px; margin-left:-1px; color:var(--mut) }
-nav .lang button[aria-pressed=true] { background:#2563eb; border-color:#2563eb; color:#fff }
-@media (max-width:900px) { nav .lang { width:100% } }
+.lang { display:flex }
+.lang button { padding:5px 14px; margin-left:-1px; color:var(--mut) } .lang-card { margin-top:14px }
+.lang button[aria-pressed=true] { background:#2563eb; border-color:#2563eb; color:#fff }
+
 nav .version { padding-top:8px }
 .viewswitch { display:flex; justify-content:flex-end; margin-bottom:8px }
 .viewswitch button { margin-left:-1px }
@@ -344,3 +344,12 @@ main:has(.fp) { padding:16px }
 @media (max-width:900px) { body { display:block } nav { display:flex; flex-wrap:wrap; border-right:0; border-bottom:1px solid var(--line) } nav .brand { width:100%; padding-bottom:8px } main { padding:16px } .split { grid-template-columns:1fr } }
 @media print { nav, .bar, .noprint { display:none } body { display:block; background:#fff } main { padding:0 } .doc { border:0; padding:0; max-width:none; box-shadow:none } }
 @media print { body.printing > :not(#printsheet) { display:none } body.printing #printsheet { display:block } #printsheet svg { width:100%; height:auto; max-height:96vh } @page { size:landscape; margin:8mm } }
+
+/* satu bentuk panah untuk semua yang bisa dibuka: pilihan, isian berdaftar, kelompok tabel, menu, dan bagian lipat */
+:root { --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233b82f6' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") }
+select { appearance:none; -webkit-appearance:none; cursor:pointer; background-image:var(--chev) !important; background-repeat:no-repeat !important; background-position:right 9px center !important; background-size:16px !important; padding-right:34px !important }
+input[list]::-webkit-calendar-picker-indicator { -webkit-appearance:none; appearance:none; width:16px; height:16px; color:transparent; background:var(--chev) center/16px no-repeat; opacity:1; cursor:pointer }
+.chev, summary::before { display:inline-block; width:16px; height:16px; background:var(--chev) center/contain no-repeat; vertical-align:-3px; transition:transform .2s }
+tr.group[aria-expanded=false] .chev, details:not([open]) > summary::before { transform:rotate(-90deg) }
+summary { list-style:none } summary::-webkit-details-marker { display:none } summary::before { content:''; margin-right:6px }
+nav .group > button svg:last-child { width:18px; height:18px; color:#3b82f6; stroke-width:3 }
