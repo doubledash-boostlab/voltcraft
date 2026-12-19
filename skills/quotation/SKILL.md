@@ -4,6 +4,8 @@ description: Cek barang untuk penjualan lalu buat, revisi, dan ubah status quota
 ---
 # Quotation
 
+Alur satu proyek: denah (`denah`) → quotation → deal → tugas (`proyek`) dan stok cukup? (`cek_proyek`) → mutasi (`stok`) atau order (`order`) → keluarkan barang (`selesai`) → pembayaran → ringkasan (`laporan`).
+
 ## Buat
 1. Kumpulkan: customer, barang dan jumlah. Opsional: proyek, designer, ruang, diskon, gudang. Tanya hanya yang kurang.
 2. Cocokkan nama barang ke SKU dengan `cek_stok`. Kalau lebih dari satu cocok, tanya.
@@ -11,14 +13,17 @@ description: Cek barang untuk penjualan lalu buat, revisi, dan ubah status quota
 4. Setelah disetujui: `simpan_quotation`. Sebutkan nomornya.
 5. `buka_web`, beri link `<url>#/quotation/<nomor>` untuk dilihat dan dicetak jadi PDF.
 
+## Dari denah
+`lihat_denah` untuk id-nya. `cek_kebutuhan` dengan `design_id` (dan `floor` bila hanya satu lantai), tampilkan hasilnya, lalu `simpan_quotation` dengan `design_id`, `floor`, `wh` tanpa `lines`. Lantai tidak disebut: tanya "lantai berapa atau semua?" bila denahnya bertingkat.
+
 ## Revisi
-`simpan_quotation` dengan `number` dan seluruh baris (bukan hanya yang berubah). Ambil baris lama dengan `lihat_quotation`. Revisi mengembalikan status ke draft.
+`simpan_quotation` dengan `number` dan seluruh baris (bukan hanya yang berubah). Ambil baris lama dengan `lihat_quotation`. Revisi mengembalikan status ke draft. Gudang, proyek, designer, diskon, dan fee yang tidak dikirim tetap seperti semula. Jangan pakai `design_id` untuk revisi kecuali pengguna minta isi ulang dari denah: baris tambahan akan hilang.
 Harga: baris tanpa `price` memakai harga lama quotation itu; barang baru memakai harga jual. Isi `price` hanya bila pengguna mengubah harga. Untuk memperbarui ke harga terbaru, ambil dari `cek_stok` dan isi `price`. Saat `cek_kebutuhan`, sertakan `price` lama supaya totalnya sama dengan yang akan disimpan.
 
 ## Status
 draft → disetujui (owner/admin) → terkirim → deal (stok dipesan) → selesai (stok keluar).
 `deal` otomatis membuat tugas "Pekerjaan / Work <nomor>" (label = nomor quotation). Ditanya sudah dikerjakan atau belum: `lihat_tugas`.
-`hold` menunda (pesanan stok dilepas), `lanjut` mengembalikan. Sebelum `selesai` jalankan `cek_kebutuhan`; `wh` = gudang pengeluaran. Stok kurang ditolak: mutasi atau order dulu. `batal` kapan saja sebelum selesai. Konfirmasi sebelum `status_quotation`. Bila deal tetapi `stok_kurang` terisi, sampaikan dan usulkan pesan ke vendor.
+`hold` menunda (pesanan stok dilepas), `lanjut` mengembalikan. Sebelum `selesai` jalankan `cek_proyek`; `wh` = gudang pengeluaran. Stok kurang ditolak: mutasi atau order dulu. `batal` kapan saja sebelum selesai. Konfirmasi sebelum `status_quotation`. Bila deal tetapi `stok_kurang` terisi, sampaikan dan usulkan pesan ke vendor.
 
 ## Pembayaran
 `catat_pembayaran` hanya untuk uang yang benar-benar sudah diterima.

@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 import { backend } from './backend.mjs';
 import { xlsx } from '../web/xlsx.js';
+import { designLines, missingAccessories } from '../web/domain/quotation.js';
+import { cleanDesign } from '../web/domain/design.js';
 import { stockReport, orderReport, opnameReport, mergeCounts } from '../web/domain/reports.js';
 
 // "rak" laporan: semua export tanpa out tersimpan di sini supaya bisa dibuka lagi
@@ -27,11 +29,11 @@ const TOOLS = [
   ['simpan_master', 'Tambah/ubah data. items: data {sku,name,brand,grp,sub_grp,uom,vendor,sell_price,cost,min_stock}. vendors/customers: {name,...}. warehouses: {code,name}. groups/brands: {name}. members: {email,name,role}.', obj({ entity: { enum: ['items', 'vendors', 'customers', 'warehouses', 'members', 'groups', 'brands'] }, data: { type: 'object' } }, ['entity', 'data']), 'master.save', true],
   ['atur_relasi', 'Relasi aksesoris: sku butuh/cocok/pengganti related_sku.', obj({ sku: S, related_sku: S, kind: { enum: ['butuh', 'cocok', 'pengganti'] }, qty: N, remove: B }, ['sku', 'related_sku', 'kind']), 'relations.save', true],
   ['import_barang', 'Import banyak barang + stok awal. Beri rows[] atau file (path JSON {rows,relations}). commit=false menampilkan preview; commit=true hanya setelah pengguna setuju.', obj({ rows: { type: 'array', items: { type: 'object' } }, relations: { type: 'array', items: { type: 'object' } }, file: S, commit: B }), 'import.items', true],
-  ['cek_kebutuhan', 'Hitung daftar barang: stok cukup atau tidak, aksesoris yang kurang, subtotal, diskon, pajak, total.', obj({ lines, wh: S, discount_pct: N, tax_pct: N }, ['lines']), 'quote.check'],
-  ['simpan_quotation', 'Buat quotation draft, atau revisi bila number diisi (semua baris diganti; baris tanpa price memakai harga lama quotation itu). fee_design, fee_testcom (Rupiah) dan testcom_by bersifat INTERNAL (owner/admin), jangan pernah ditulis di teks, PDF, atau email untuk customer.', obj({ number: S, customer: S, project: S, designer: S, wh: S, discount_pct: N, tax_pct: N, notes: S, design_id: N, fee_design: N, fee_testcom: N, testcom_by: S, lines }, ['lines']), 'quote.save', true],
+  ['cek_kebutuhan', 'Hitung daftar barang: stok cukup atau tidak, aksesoris yang kurang, subtotal, diskon, pajak, total. Tanpa lines, beri design_id (dan floor) untuk menghitung dari denah.', obj({ lines, design_id: N, floor: N, wh: S, discount_pct: N, tax_pct: N }), 'quote.check'],
+  ['simpan_quotation', 'Buat quotation draft, atau revisi bila number diisi (semua baris diganti; baris tanpa price memakai harga lama quotation itu; gudang, proyek, fee yang tidak dikirim tetap). Tanpa lines, design_id membuat baris dari denah: floor = satu lantai, kosong = semua, aksesoris wajib ikut. fee_design, fee_testcom (Rupiah) dan testcom_by bersifat INTERNAL (owner/admin), jangan pernah ditulis di teks, PDF, atau email untuk customer.', obj({ number: S, customer: S, project: S, designer: S, wh: S, discount_pct: N, tax_pct: N, notes: S, design_id: N, floor: N, fee_design: N, fee_testcom: N, testcom_by: S, lines }), 'quote.save', true],
   ['lihat_quotation', 'Satu quotation (number) atau daftar (opsional status).', obj({ number: S, status: S }), null],
   ['status_quotation', 'Ubah status: draft > disetujui > terkirim > deal (stok dipesan) > selesai (stok keluar dari gudang wh; ditolak kalau kurang). hold = ditunda (pesanan stok dilepas), lanjut = kembali ke status sebelum hold, atau batal. Konfirmasi dulu.', obj({ number: S, status: { enum: ['disetujui', 'terkirim', 'deal', 'selesai', 'batal', 'hold', 'lanjut'] }, wh: S }, ['number', 'status']), 'quote.status', true],
-  ['cek_kebutuhan', 'Kesiapan stok satu quotation/proyek: kebutuhan per barang, tersedia tiap gudang, kurang di gudang quotation, sedang di-order, dan daftar PO terkait.', obj({ number: S }, ['number']), 'quote.stock'],
+  ['cek_proyek', 'Kesiapan stok satu quotation/proyek: kebutuhan per barang, tersedia tiap gudang, kurang di gudang quotation, sedang di-order, dan daftar PO terkait.', obj({ number: S }, ['number']), 'quote.stock'],
   ['catat_pembayaran', 'Catat pembayaran yang sudah diterima.', obj({ number: S, amount: N, date: S, ref: S }, ['number', 'amount']), 'payment.add', true],
   ['batalkan_pembayaran', 'Batalkan pembayaran yang salah input (membuat baris minus). id dari lihat_quotation → payments. Hanya owner/admin, wajib alasan. Konfirmasi dulu.', obj({ id: N, note: S }, ['id', 'note']), 'payment.reverse', true],
   ['lihat_tugas', 'Papan tugas proyek: status todo/doing/review/done, checklist, penanggung jawab, tenggat.', obj({ project: S }), 'task.list'],
@@ -64,6 +66,21 @@ async function safePath(target) {
   throw new Error('Lokasi file tidak diizinkan: ' + abs);
 }
 
+// Baris dari denah, dan hal yang tidak boleh berubah diam-diam saat revisi.
+async function quoteArgs(call, args) {
+  const next = { ...args };
+  if (next.design_id && !next.lines) {
+    const d = await call('design.get', { id: next.design_id });
+    const lines = designLines(cleanDesign(d.data), next.floor);
+    if (!lines.length) throw new Error('Denah itu belum punya barang (SKU) di lantai tersebut.');
+    next.lines = [...lines, ...missingAccessories(lines, await call('items.list', {}))];
+    if (!next.number) { next.project ??= d.name; next.customer ??= d.customer; }
+  }
+  // tanpa wh, database memakai UTAMA: revisi harus tetap di gudang quotation itu
+  if (next.number && !next.wh) next.wh = (await call('quote.get', { number: next.number })).warehouse;
+  return next;
+}
+
 async function run(name, args) {
   const tool = TOOLS.find(t => t[0] === name);
   if (!tool) throw new Error('Tool tidak dikenal: ' + name);
@@ -72,6 +89,7 @@ async function run(name, args) {
   if (name === 'buka_web') return { url, mode, ...(mode === 'lokal'
     ? { catatan: 'Data lokal di ~/.voltcraft/db (belum tersambung Supabase).', cara_sambung: `node "${fileURLToPath(new URL('../scripts/connect.mjs', import.meta.url))}"` }
     : { catatan: 'Tersambung Supabase.' }) };
+  if (name === 'simpan_quotation' || (name === 'cek_kebutuhan' && args.design_id)) args = await quoteArgs(call, args);
   if (name === 'lihat_quotation') return args.number ? call('quote.get', args) : call('quote.list', args);
   if (name === 'lihat_denah') return args.id ? call('design.get', args) : call('design.list', {});
   const pick = list => list.filter(x => (args.id == null || x.id === args.id) && (!args.status || x.status === args.status) && (!args.vendor || x.vendor === args.vendor) && (!args.quotation || x.quotation === args.quotation));
@@ -126,7 +144,7 @@ createInterface({ input: process.stdin }).on('line', async line => {
   try { msg = JSON.parse(line); } catch { return reply(null, null, { code: -32700, message: 'parse error' }); }
   const { id, method, params = {} } = msg;
   if (id === undefined) return; // notifikasi
-  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.3.5' } });
+  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.3.6' } });
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: TOOLS.map(([name, description, inputSchema, , writes]) => ({ name, description, inputSchema, annotations: { readOnlyHint: !writes && name !== 'export_excel' } })) });
   if (method !== 'tools/call') return reply(id, null, { code: -32601, message: 'method tidak dikenal' });

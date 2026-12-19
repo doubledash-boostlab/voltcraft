@@ -21,7 +21,7 @@ description: Cek stok, barang habis/menipis, stok masuk, keluar, mutasi antar gu
 4. Sebutkan nomor transaksi dan sisa sesudahnya.
 
 ## Salah input
-Jangan "menghapus". Cari nomor transaksinya di `log_stok`, konfirmasi, lalu `batalkan_stok` dengan alasan. Setelah itu catat yang benar.
+Jangan "menghapus". Halaman Log di web hanya untuk dibaca; koreksi lewat chat. Cari nomor transaksinya di `log_stok`, konfirmasi, lalu `batalkan_stok` dengan alasan. Setelah itu catat yang benar.
 
 ## Aturan
 - Jangan mengarang angka. Hanya sebut yang dikembalikan tool.

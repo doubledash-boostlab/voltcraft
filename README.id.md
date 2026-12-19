@@ -12,11 +12,13 @@ Stok, quotation, dan denah smart home dalam satu plugin untuk Claude Code dan Co
 |---|---|
 | Stok | Cek stok, barang masuk dan keluar, pindah antar gudang, riwayat, peringatan stok menipis |
 | Data master | Barang, vendor, customer, team dan hak akses, import dari Excel/CSV |
-| Quotation | Cek barang dan aksesoris, buat dan revisi penawaran, status, pembayaran, cetak PDF |
+| Quotation | Buat penawaran dari denah (satu lantai atau semua), lihat stok tiap gudang, status (draft, deal, hold, selesai, cancel), pembayaran, cetak PDF |
 | Denah 2D/3D | Gambar ruangan, drag and drop lampu, saklar, dan perangkat smart home, lalu jadikan quotation |
 | Sketsa ke denah | Kirim foto gambar tangan untuk diubah menjadi denah |
 | Papan proyek | Lihat tiap proyek sudah sampai mana: kolom tugas, checklist, penanggung jawab, tenggat |
-| Dashboard | Ringkasan stok, penjualan, dan piutang |
+| Dashboard | Omset, profit bersih, piutang, quotation per status, stok per grup |
+| Pengerjaan | Deal otomatis jadi tugas proyek; keluarkan barang dari gudang pilihan, mutasi atau order bila stok kurang |
+| Tabel | Filter kolom seperti Excel dan export Excel |
 | Order barang | Purchase order ke vendor dari chat atau web, terima barang, data order |
 | Stok opname | Hitung fisik gudang, lihat selisih, koreksi |
 | Export | Laporan stok, order, opname, vendor, customer ke Excel; tersimpan di `Documents/VoltCraft` |
@@ -88,6 +90,10 @@ buatkan quotation 5 downlight untuk Pak Budi
 buat denah kamar 3x4 dengan 4 downlight
 ringkasan hari ini
 progres proyek Rumah Budi
+quotation dari denah Rumah Budi lantai 2
+stok proyek Q2601-001 cukup tidak?
+order kekurangan untuk Q2601-001
+omset dan profit tahun ini
 ```
 
 ## Update

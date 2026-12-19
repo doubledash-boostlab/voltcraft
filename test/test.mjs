@@ -121,7 +121,9 @@ test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
   };
   try {
     await send('initialize', { protocolVersion: '2025-06-18' });
-    assert.equal((await send('tools/list')).tools.length, 30);
+    const names = (await send('tools/list')).tools.map(x => x.name);
+    assert.equal(names.length, 30);
+    assert.equal(new Set(names).size, names.length, 'nama tool tidak boleh dobel');
     await tool('simpan_master', { entity: 'items', data: { sku: 'A1', name: '=HYPERLINK("x")' } });
     await tool('catat_stok', { type: 'masuk', sku: 'A1', qty: 3, to: 'UTAMA' });
     assert.equal((await tool('cek_stok', { q: 'A1' }))[0].on_hand, 3);
@@ -159,6 +161,16 @@ test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
     assert.equal((await fetch(origin + '/../server/mcp.mjs')).status, 404);
     await assert.rejects(tool('import_barang', { file: path.join(home, 'web-token'), commit: false }), /harus .json/);
     await assert.rejects(tool('import_barang', { file: '/hosts.json', commit: false }), /tidak diizinkan/);
+    // quotation dari denah per lantai; revisi tidak memindahkan gudang atau menghapus fee
+    await tool('simpan_master', { entity: 'items', data: { sku: 'D1', name: 'lampu', sell_price: 100 } });
+    await tool('simpan_master', { entity: 'warehouses', data: { code: 'SBY', name: 'SBY' } });
+    const plan = await tool('simpan_denah', { name: 'Rumah Uji', customer: 'Bu Uji', design: { rooms: [], items: [{ symbol: 'lampu', sku: 'D1', room: 'Tamu', x: 1, y: 1 }, { symbol: 'lampu', sku: 'D1', room: 'Tidur', floor: 2, x: 1, y: 1 }] } });
+    const quo = await tool('simpan_quotation', { design_id: plan.id, floor: 2, wh: 'SBY', fee_design: 10 });
+    assert.deepEqual([quo.project, quo.customer, quo.lines.map(l => [l.room, Number(l.qty)])], ['Rumah Uji', 'Bu Uji', [['Lantai 2 - Tidur', 1]]]);
+    assert.equal((await tool('cek_kebutuhan', { design_id: plan.id })).lines.length, 2);
+    const rev = await tool('simpan_quotation', { number: quo.number, lines: [{ sku: 'D1', qty: 3 }] });
+    assert.deepEqual([rev.warehouse, Number(rev.fee_design), rev.project], ['SBY', 10, 'Rumah Uji'], 'revisi mempertahankan data');
+    assert.equal((await tool('cek_proyek', { number: quo.number })).warehouse, 'SBY');
   } finally {
     proc.kill();
     await rm(home, { recursive: true, force: true });

@@ -9,7 +9,7 @@ description: Order barang ke vendor (purchase order) - buat, kirim, terima baran
 - Yang perlu dipesan: `cek_stok` dengan `low: true`.
 
 ## Order untuk proyek
-- "Order untuk proyek X": cari nomornya di `lihat_quotation` (kolom project/customer), lalu `cek_kebutuhan`. Pesan hanya yang `short` dikurangi `on_order`. Gudang lain masih punya? Tawarkan `catat_stok` mutasi dulu.
+- "Order untuk proyek X": cari nomornya di `lihat_quotation` (kolom project/customer), lalu `cek_proyek`. Pesan hanya yang `short` dikurangi `on_order`. Gudang lain masih punya? Tawarkan `catat_stok` mutasi dulu.
 - `simpan_order` dengan `quotation` diisi nomornya. Satu PO per vendor.
 - Ditanya "order ini untuk proyek apa / sampai mana": `lihat_order`, sebutkan project, customer, quotation_status, dan status PO.
 

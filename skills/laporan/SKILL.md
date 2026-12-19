@@ -9,4 +9,6 @@ description: Ringkasan bisnis dari dashboard - stok, penjualan per status dan bu
 3. Quotation belum DEAL bukan pendapatan. DEAL bukan uang diterima; yang diterima adalah `paid`.
 4. Bila `sku_tanpa_harga` > 0, katakan nilai stok belum lengkap.
 5. Excel: `export_excel`. Grafik/tabel: `buka_web` → `<url>#/dashboard`.
-6. Data order, stok, atau opname: jawab dengan tabel markdown, lalu `export_excel` report `order`/`stok`/`opname` supaya ada file Excel. File tersimpan di `Documents/VoltCraft`; `daftar_laporan` untuk membuka yang lama.
+6. Omset dan profit: `lihat_quotation` (daftar). Omset = `subtotal - discount` quotation deal + selesai; profit bersih = jumlah `net_profit` (hanya owner/admin). Kelompokkan Draft (termasuk disetujui, terkirim), Deal, Hold, Selesai, Cancel dengan jumlah dan nilai.
+7. Proyek: `cek_proyek` (stok dan order), `lihat_tugas` (pekerjaan), `lihat_order` dengan `quotation`.
+8. Data order, stok, atau opname: jawab dengan tabel markdown, lalu `export_excel` report `order`/`stok`/`opname` supaya ada file Excel. File tersimpan di `Documents/VoltCraft`; `daftar_laporan` untuk membuka yang lama.

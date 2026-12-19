@@ -14,11 +14,13 @@ Inventory, quotations, and smart home floor plans in one plugin for Claude Code 
 |---|---|
 | Inventory | Check stock, record incoming and outgoing goods, move stock between warehouses, view history, get low-stock warnings |
 | Master data | Products, vendors, customers, team members and roles, import from Excel/CSV |
-| Quotations | Check products and accessories, create and revise quotes, track status and payments, print to PDF |
+| Quotations | Build a quote from a floor plan (one floor or all), see stock per warehouse, track status (draft, deal, hold, done, cancelled) and payments, print to PDF |
 | 2D/3D floor plans | Draw rooms, drag and drop lights, switches and smart devices, then turn the plan into a quote |
 | Sketch to plan | Send a photo of a hand drawing to turn it into a floor plan |
 | Project board | See how far each project is: task columns, checklists, assignees, and due dates |
-| Dashboard | Stock, sales, and receivables at a glance |
+| Dashboard | Revenue, net profit, receivables, quotes by status, stock by group |
+| Fulfilment | A deal creates a project task; release goods from a chosen warehouse, with transfer or order when stock is short |
+| Tables | Excel-style column filters and Excel export |
 | Purchasing | Purchase orders to vendors from chat or web, goods receipt, order data |
 | Stock count | Physical count per warehouse, differences, correction |
 | Export | Stock, order, stock count, vendor and customer reports to Excel, kept in `Documents/VoltCraft` |
@@ -87,6 +89,10 @@ buatkan quotation 5 downlight untuk Pak Budi     (quote 5 downlights for Budi)
 buat denah kamar 3x4 dengan 4 downlight          (3x4 m room with 4 downlights)
 ringkasan hari ini                               (today's summary)
 progres proyek Rumah Budi                        (project progress)
+quotation dari denah Rumah Budi lantai 2         (quote floor 2 of a plan)
+stok proyek Q2601-001 cukup tidak?               (is stock enough for a project?)
+order kekurangan untuk Q2601-001                 (order what is missing)
+omset dan profit tahun ini                       (revenue and profit this year)
 ```
 
 ## Update
