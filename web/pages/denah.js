@@ -36,7 +36,7 @@ export async function denah(id) {
       // tawarkan aksesoris wajib (mis. driver) yang belum ada di denah
       const add = missingAccessories(lines, items);
       const yes = add.length && await popup('Tambahkan aksesoris wajib?\n' + add.map(a => `${a.qty} x ${a.sku}`).join('\n'), { ask: true });
-      quoteForm({ customer: d.customer, project: d.name, design_id: d.id }, yes ? [...lines, ...add] : lines);
+      quoteForm({ customer: d.customer, project: d.name, design_id: d.id }, yes ? [...lines, ...add] : lines, undefined, { plan: true });
     },
   });
 }

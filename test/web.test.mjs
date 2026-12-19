@@ -168,3 +168,11 @@ test('quotation dari denah: pilih lantai atau semua', async () => {
   assert.deepEqual(designLines(data, 2).map(l => l.qty), [1]);
   assert.equal(designLines({ items: [{ sku: 'A', room: 'Tamu' }] })[0].room, 'Tamu', 'satu lantai tanpa awalan');
 });
+
+test('keluarkan barang langsung: langkah status yang tersisa', async () => {
+  const { releaseSteps } = await import('../web/domain/quotation.js');
+  assert.deepEqual(releaseSteps('draft'), ['disetujui', 'terkirim', 'deal', 'selesai']);
+  assert.deepEqual(releaseSteps('terkirim'), ['deal', 'selesai']);
+  assert.deepEqual(releaseSteps('deal'), ['selesai']);
+  for (const s of ['selesai', 'batal', 'hold']) assert.deepEqual(releaseSteps(s), []);
+});

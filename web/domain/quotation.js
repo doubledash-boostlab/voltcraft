@@ -18,6 +18,12 @@ export function designLines(data, floor) {
   return Object.values(by);
 }
 
+// Status yang masih harus dilewati sampai barang keluar.
+export function releaseSteps(status) {
+  const flow = ['draft', 'disetujui', 'terkirim', 'deal', 'selesai'], at = flow.indexOf(status);
+  return at < 0 ? [] : flow.slice(at + 1);
+}
+
 // Aksesoris wajib (mis. driver) yang belum ada di daftar.
 export function missingAccessories(lines, items) {
   const need = {};

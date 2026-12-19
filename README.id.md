@@ -17,7 +17,7 @@ Stok, quotation, dan denah smart home dalam satu plugin untuk Claude Code dan Co
 | Sketsa ke denah | Kirim foto gambar tangan untuk diubah menjadi denah |
 | Papan proyek | Lihat tiap proyek sudah sampai mana: kolom tugas, checklist, penanggung jawab, tenggat |
 | Dashboard | Omset, profit bersih, piutang, quotation per status, stok per grup |
-| Pengerjaan | Deal otomatis jadi tugas proyek; keluarkan barang dari gudang pilihan, mutasi atau order bila stok kurang |
+| Pengerjaan | Deal otomatis jadi tugas proyek; keluarkan barang dari gudang pilihan, mutasi atau order bila stok kurang. Quotation bisa langsung atau dari denah, dan barang bisa keluar langsung dari quotation. |
 | Tabel | Filter kolom seperti Excel dan export Excel |
 | Order barang | Purchase order ke vendor dari chat atau web, terima barang, data order |
 | Stok opname | Hitung fisik gudang, lihat selisih, koreksi |

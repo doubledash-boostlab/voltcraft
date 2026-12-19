@@ -1,3 +1,4 @@
+import { releaseSteps } from '../domain/quotation.js';
 import { COLS, progress } from '../domain/tasks.js';
 import { cleanDesign } from '../domain/design.js';
 import { rpc } from '../core/api.js';
@@ -17,7 +18,8 @@ import { FILE_ICONS } from '../components/explorer.js';
 // nama anggota Team; undefined kalau tidak bisa dibaca (isian tetap bisa diketik)
 const teamNames = () => rpc('master.list', { entity: 'members' }).then(l => l.filter(m => m.active !== false).map(m => m.name || m.email), () => undefined);
 
-export async function quoteForm(q = {}, lines = [], done = r => (location.hash = '#/quotation/' + r.number)) {
+// plan: alur dari denah (ada pilihan denah dan lantai). Tanpa plan: isi barang langsung.
+export async function quoteForm(q = {}, lines = [], done = r => (location.hash = '#/quotation/' + r.number), { plan = !!q.design_id } = {}) {
   // fee dan profit bersih hanya untuk owner/admin, dan tidak ikut tercetak
   const inside = ['owner', 'admin'].includes((await rpc('me')).role);
   // PIC dipilih dari Team; nama lama di luar daftar tetap ada. Daftar tidak terbaca: bisa diketik.
@@ -26,7 +28,9 @@ export async function quoteForm(q = {}, lines = [], done = r => (location.hash =
   const whs = (await rpc('master.list', { entity: 'warehouses' })).map(w => w.code);
   const stockOf = wh => rpc('items.list', wh ? { wh } : {});
   let designId = q.design_id;
-  const source = { designs: await rpc('design.list').catch(() => []), id: designId,
+  const designs = plan ? await rpc('design.list').catch(() => []) : [];
+  if (plan && !designs.length) return popup('Belum ada denah. Buat di menu Proyek > Denah 2D/3D, atau pakai Quotation langsung.');
+  const source = { designs, id: designId,
     load: async id => cleanDesign((await rpc('design.get', { id })).data),
     pick: d => {
       designId = d?.id;
@@ -48,7 +52,7 @@ export async function quoteForm(q = {}, lines = [], done = r => (location.hash =
     { k: 'customer', label: 'Customer', value: q.customer, req: true, readonly: !!q.number, wide: true }, { k: 'project', label: 'Proyek', value: q.project, wide: true }, ...(inside ? [] : [pic('designer', 'Designer')]),
     { k: 'discount_pct', label: 'Diskon (%)', rule: 'money pct', mode: 'decimal', value: q.discount_pct ?? 0 },
     { k: 'wh', label: 'Ambil barang dari gudang', options: whs, value: q.warehouse || (whs.includes('UTAMA') ? 'UTAMA' : whs[0]) },
-    { k: 'lines', label: 'Daftar barang', req: true, mount: lineTable(stockOf, 'wh', source), value: formatLines(lines) },
+    { k: 'lines', label: 'Daftar barang', req: true, mount: lineTable(stockOf, 'wh', plan ? source : undefined), value: formatLines(lines) },
     ...(inside ? [pic('designer', 'PIC desain (Designer)', { section: 'Tim dan fee (fee tidak dicetak ke customer)' }), { k: 'fee_design', label: 'Fee desain (Rp)', rule: 'money', mode: 'decimal', value: q.fee_design || '' },
       pic('testcom_by', 'PIC testcom'), { k: 'fee_testcom', label: 'Fee testcom (Rp)', rule: 'money', mode: 'decimal', value: q.fee_testcom || '' }] : [])],
     async v => done(await rpc('quote.save', { ...v, number: q.number, design_id: designId, discount_pct: Number(v.discount_pct || 0), lines: parseLines(v.lines || '') })),
@@ -58,13 +62,13 @@ export async function quoteForm(q = {}, lines = [], done = r => (location.hash =
 export async function quotation(number) {
   if (!number) {
     const [rows, team] = await Promise.all([rpc('quote.list'), teamNames()]);
-    return browse(page('Quotation', [['+ Quotation', () => quoteForm(), true]]), rows,
+    return browse(page('Quotation', [['+ Quotation langsung', () => quoteForm(), true], ['+ Quotation dari denah', () => quoteForm({}, [], undefined, { plan: true })]]), rows,
       columns('number:Nomor,rev:Rev,date:Tanggal,customer:Customer,project:Proyek,designer:Designer,status:Status,total:Total:rp,paid:Dibayar:rp,net_profit:Profit bersih:rp'),
       { name: 'quotation', date: r => String(r.date).slice(0, 10), onRow: r => (location.hash = '#/quotation/' + r.number),
         add: { ...(team && { options: { designer: ['', ...team] } }), fields: ['customer', 'project', 'designer'], required: ['customer'], unique: false, save: async v => quoteForm(v) } },
       { icon: FILE_ICONS.quotation, date: r => String(r.date).slice(0, 10), tile: r => ({ name: r.number, sub: r.customer, tag: r.status, tip: `${r.project || '–'}\n${rp(r.total)}\nRev ${r.rev} · ${r.date}`, open: () => (location.hash = '#/quotation/' + r.number) }) });
   }
-  const [q, need] = await Promise.all([rpc('quote.get', { number }), rpc('quote.stock', { number }).catch(() => null)]), c = q.company;
+  const [q, need, me] = await Promise.all([rpc('quote.get', { number }), rpc('quote.stock', { number }).catch(() => null), rpc('me')]), c = q.company;
   const next = { draft: 'disetujui', disetujui: 'terkirim', terkirim: 'deal', deal: 'selesai' }[q.status];
   const setStatus = async status => {
     if (need && ['deal', 'selesai'].includes(status)) return releaseForm(need, status, () => quotation(number));
@@ -76,6 +80,8 @@ export async function quotation(number) {
   const body = page('Quotation ' + number, [
     ['Cetak / PDF', () => print(), true],
     ...(next ? [[next === 'selesai' ? 'Keluarkan barang' : 'Tandai ' + next, () => setStatus(next)]] : []),
+    // penjualan langsung: owner tidak perlu klik status satu per satu
+    ...(need && me.role === 'owner' && releaseSteps(q.status).length > 1 ? [['Keluarkan barang langsung', () => releaseForm(need, 'langsung', () => quotation(number))]] : []),
     ...(['draft', 'disetujui', 'terkirim', 'deal'].includes(q.status) ? [['Hold', () => setStatus('hold')]] : []),
     ...(q.status === 'hold' ? [['Lanjutkan', () => setStatus('lanjut'), true]] : []),
     ...(['draft', 'disetujui', 'terkirim'].includes(q.status) ? [['Revisi', () => quoteForm(q, q.lines, () => quotation(number))]] : []),

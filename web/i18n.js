@@ -5,6 +5,7 @@ export const LOCALE = lang === 'en' ? 'en-GB' : 'id-ID';
 export function setLang(next) { localStorage.setItem('vc_lang', next); location.reload(); }
 
 const WORDS = `
++ Quotation langsung=+ Direct quotation|+ Quotation dari denah=+ Quotation from floor plan|Keluarkan barang langsung=Release goods now
 habis=out of stock|menipis=low
 Isi dari denah=Fill from floor plan|Tanpa denah=No floor plan|Lantai=Floor|Stok gudang=Warehouse stock|Ambil barang dari gudang=Take goods from warehouse|Jumlah quo=Quotes|Nilai=Value|Stok per grup=Stock by group|Qty stok=Stock qty|Nilai (harga jual)=Value (selling price)|Perlu order=Needs order|Aman=OK|Total tanpa cancel=Total without cancelled|Hold=Hold|Deal=Deal|Pekerjaan:=Work:|Belum mulai=Not started|SKU=SKU|Qty=Qty|Penjualan=Sales|HPP=COGS|Fee=Fee
 Memuat…=Loading…|Gagal=Failed|Konfirmasi=Confirm|Pemberitahuan=Notice|Simpan=Save|Batal=Cancel|Tutup=Close|Ubah=Edit|Ubah ›=Edit ›|Hapus=Delete|Cari=Search|Semua=All|Tambah=Add

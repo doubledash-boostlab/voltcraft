@@ -19,7 +19,7 @@ Inventory, quotations, and smart home floor plans in one plugin for Claude Code 
 | Sketch to plan | Send a photo of a hand drawing to turn it into a floor plan |
 | Project board | See how far each project is: task columns, checklists, assignees, and due dates |
 | Dashboard | Revenue, net profit, receivables, quotes by status, stock by group |
-| Fulfilment | A deal creates a project task; release goods from a chosen warehouse, with transfer or order when stock is short |
+| Fulfilment | A deal creates a project task; release goods from a chosen warehouse, with transfer or order when stock is short. Quote directly or from a floor plan, and release goods straight from the quote. |
 | Tables | Excel-style column filters and Excel export |
 | Purchasing | Purchase orders to vendors from chat or web, goods receipt, order data |
 | Stock count | Physical count per warehouse, differences, correction |

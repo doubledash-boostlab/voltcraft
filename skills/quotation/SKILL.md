@@ -6,6 +6,13 @@ description: Cek barang untuk penjualan lalu buat, revisi, dan ubah status quota
 
 Alur satu proyek: denah (`denah`) → quotation → deal → tugas (`proyek`) dan stok cukup? (`cek_proyek`) → mutasi (`stok`) atau order (`order`) → keluarkan barang (`selesai`) → pembayaran → ringkasan (`laporan`).
 
+## Dua alur
+- **Langsung** (tanpa denah): barang dan jumlah disebut pengguna. Ikuti "Buat". Jangan minta denah.
+- **Dari denah**: ikuti "Dari denah".
+
+## Keluarkan barang langsung
+"Keluarkan barang untuk quo X" dan belum deal: `cek_proyek`; bila gudang pilihan cukup, sebutkan langkahnya, minta satu "ya", lalu `status_quotation` berurutan `disetujui` (owner) → `terkirim` → `deal` → `selesai` dengan `wh`, mulai dari status sekarang. Kurang: jangan mulai; tawarkan gudang lain, mutasi, atau order. Barang tanpa quotation: buat quotation langsung dulu.
+
 ## Buat
 1. Kumpulkan: customer, barang dan jumlah. Opsional: proyek, designer, ruang, diskon, gudang. Tanya hanya yang kurang.
 2. Cocokkan nama barang ke SKU dengan `cek_stok`. Kalau lebih dari satu cocok, tanya.

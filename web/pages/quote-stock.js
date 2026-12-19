@@ -3,23 +3,34 @@ import { rpc } from '../core/api.js';
 import { esc, fmt } from '../domain/format.js';
 import { ask } from '../components/form.js';
 import { popup } from '../components/popup.js';
+import { releaseSteps } from '../domain/quotation.js';
 
 const shortages = need => need.lines.filter(l => l.short > 0);
 
 // Deal dan selesai: pilih gudang pengeluaran dulu, terlihat cukup atau tidaknya.
+// 'langsung' = dari status sekarang sampai barang keluar (hanya owner, karena termasuk menyetujui).
 export async function releaseForm(need, status, done) {
   const codes = (await rpc('master.list', { entity: 'warehouses' })).map(w => w.code);
+  const out = status !== 'deal'; // selesai atau langsung: stok dipotong
   const summary = async v => need.lines.map(l => {
     const have = Number(l.per_wh[v.wh] ?? 0);
     return `${have >= l.need ? '✓' : '✗'} ${l.sku}: butuh ${fmt(l.need)}, ada ${fmt(have)}`;
   }).join('\n');
-  ask(status === 'selesai' ? `Keluarkan barang ${need.number}` : `Deal ${need.number}`,
-    [{ k: 'wh', label: status === 'selesai' ? 'Ambil barang dari gudang (stok langsung dipotong)' : 'Gudang pesanan', options: codes, value: need.warehouse, wide: true }],
+  ask(out ? `Keluarkan barang ${need.number}` : `Deal ${need.number}`,
+    [{ k: 'wh', label: out ? 'Ambil barang dari gudang (stok langsung dipotong)' : 'Gudang pesanan', options: codes, value: need.warehouse, wide: true }],
     async v => {
-      const r = await rpc('quote.status', { number: need.number, status, wh: v.wh });
-      if (r.stok_kurang.length) await popup('Status deal. Perlu mutasi atau order:\n' + r.stok_kurang.join('\n'));
+      let steps = [status];
+      if (status === 'langsung') {
+        // dicek dulu semuanya, supaya status tidak berhenti di tengah jalan
+        const short = need.lines.filter(l => Number(l.per_wh[v.wh] ?? 0) < l.need).map(l => l.sku);
+        if (short.length) throw new Error(`Stok gudang ${v.wh} kurang: ${short.join(', ')}. Pilih gudang lain, mutasi, atau order dulu.`);
+        steps = releaseSteps(need.status);
+      }
+      let r;
+      for (const step of steps) r = await rpc('quote.status', { number: need.number, status: step, wh: v.wh });
+      if (!out && r.stok_kurang.length) await popup('Status deal. Perlu mutasi atau order:\n' + r.stok_kurang.join('\n'));
       done();
-    }, { submit: status === 'selesai' ? 'Keluarkan barang' : 'Deal', preview: summary });
+    }, { submit: out ? 'Keluarkan barang' : 'Deal', preview: summary });
 }
 
 const moveForm = (need, done) => {
@@ -66,6 +77,7 @@ export function stockPanel(box, need, done) {
   const codes = need.lines.length ? Object.keys(need.lines[0].per_wh).sort() : [];
   const open = !['selesai', 'batal'].includes(need.status);
   const kurang = open && shortages(need).length;
+  if (!open && !need.orders.length) return box.remove(); // sudah keluar dan tanpa PO: tidak ada yang perlu ditampilkan
   box.innerHTML = `<h2>Stok untuk proyek ini</h2>
     ${open ? `<p>Gudang pengeluaran <b>${esc(need.warehouse)}</b> · <b class="${need.ready ? 'aman' : 'habis'}">${need.ready ? 'Stok cukup' : 'Stok kurang'}</b></p>
     <div class="linescroll"><table><thead><tr><th>SKU</th><th>Barang</th><th>Butuh</th>${codes.map(c => `<th>${esc(c)}</th>`).join('')}<th>Kurang</th><th>Di-order</th></tr></thead><tbody>
