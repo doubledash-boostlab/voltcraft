@@ -1,2 +1,2 @@
 // harus sama dengan versi di package.json (diperiksa oleh test)
-export const VERSION = '0.3.1';
+export const VERSION = '0.3.2';
