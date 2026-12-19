@@ -21,7 +21,10 @@ function zip(files) {
 }
 
 export function xlsx(rows) {
-  const cols = [...new Set(rows.flatMap(r => Object.keys(r)))];
+  // urutan kolom yang enak dibaca; database tidak menjaga urutan kunci
+  const order = 'id,ts,date,number,type,sku,name,brand,grp,sub_grp,vendor,room,uom,from,to,qty,on_hand,reserved,available,min_stock,per_gudang,status,cost,sell_price,price,total'.split(',');
+  const rank = k => (order.indexOf(k) + 1) || order.length + 1;
+  const cols = [...new Set(rows.flatMap(r => Object.keys(r)))].sort((a, b) => rank(a) - rank(b));
   // inlineStr: teks tidak pernah dibaca sebagai formula
   const cell = v => typeof v === 'number' ? `<c><v>${v}</v></c>`
     : `<c t="inlineStr"><is><t xml:space="preserve">${esc(v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : v)}</t></is></c>`;
