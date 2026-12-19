@@ -88,11 +88,14 @@ test('kunci akses seperti di Supabase: hanya rc() untuk yang login', async () =>
   // ulangi migrasi di database baru yang punya role ala Supabase
   const { readFile } = await import('node:fs/promises');
   await db.exec('drop schema public cascade; create schema public; grant usage on schema public to public; create role anon; create role authenticated;');
-  await db.exec(await readFile(new URL('../supabase/migrations/0001_voltcraft.sql', import.meta.url), 'utf8'));
+  for (const f of ['0001_voltcraft.sql', '0002_tugas.sql']) await db.exec(await readFile(new URL('../supabase/migrations/' + f, import.meta.url), 'utf8'));
   await db.exec("insert into members values ('a@x.id', 'A', 'owner', true); set role authenticated; set request.jwt.claims = '{\"email\":\"a@x.id\"}';");
   assert.equal((await db.query("select rc('me') r")).rows[0].r.role, 'owner');
   await assert.rejects(db.query('select * from members'), /permission denied/);
   await assert.rejects(db.query("select rc_move('masuk', 1, null, 1, 1, null, null)"), /permission denied/);
+  assert.equal((await db.query("select rc('task.save', '{\"project\":\"P\",\"title\":\"T\"}') r")).rows[0].r.status, 'todo');
+  await assert.rejects(db.query('select * from tasks'), /permission denied/);
+  await assert.rejects(db.query("select rc_core('me', '{}')"), /permission denied/);
   await db.exec('reset role; set role anon;');
   await assert.rejects(db.query("select rc('me')"), /permission denied/);
   await db.close();
@@ -116,7 +119,7 @@ test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
   };
   try {
     await send('initialize', { protocolVersion: '2025-06-18' });
-    assert.equal((await send('tools/list')).tools.length, 20);
+    assert.equal((await send('tools/list')).tools.length, 22);
     await tool('simpan_master', { entity: 'items', data: { sku: 'A1', name: '=HYPERLINK("x")' } });
     await tool('catat_stok', { type: 'masuk', sku: 'A1', qty: 3, to: 'UTAMA' });
     assert.equal((await tool('cek_stok', { q: 'A1' }))[0].on_hand, 3);
@@ -146,6 +149,20 @@ test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
   }
 });
 
+test('tugas proyek: ubah sebagian, hak akses', async () => {
+  const { db, rpc } = await localDb();
+  const a = await rpc('task.save', { project: 'Rumah A', title: 'Survey', checklist: [{ t: 'ukur', done: false }] });
+  const b = await rpc('task.save', { id: a.id, status: 'doing' });
+  assert.deepEqual([b.title, b.status, b.checklist.length], ['Survey', 'doing', 1]);
+  await assert.rejects(rpc('task.save', { id: a.id, title: ' ' }), /wajib/);
+  await assert.rejects(rpc('task.save', { project: 'Rumah A' }), /wajib/);
+  assert.equal((await rpc('task.list', { project: 'rumah a' })).length, 1);
+  await db.exec("insert into members values ('v@x.id', 'V', 'viewer', true); select set_config('rc.email', 'v@x.id', false)");
+  assert.equal((await rpc('task.list')).length, 1);
+  await assert.rejects(rpc('task.delete', { id: a.id }), /Akses ditolak/);
+  await db.close();
+});
+
 test('data contoh bisa dimuat utuh', async () => {
   const { readFile } = await import('node:fs/promises');
   const x = JSON.parse(await readFile(new URL('../web/contoh.json', import.meta.url), 'utf8'));
@@ -153,5 +170,6 @@ test('data contoh bisa dimuat utuh', async () => {
   await rpc('import.items', { rows: x.rows, relations: x.relations, commit: true });
   await rpc('design.save', { name: x.design.name, customer: x.design.customer, design: x.design.data });
   assert.ok((await rpc('quote.save', x.quotation)).total > 0);
+  for (const task of x.tasks) await rpc('task.save', task);
   await db.close();
 });

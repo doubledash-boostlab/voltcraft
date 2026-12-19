@@ -17,6 +17,7 @@ Inventory, quotations, and smart home floor plans in one plugin for Claude Code 
 | Quotations | Check products and accessories, create and revise quotes, track status and payments, print to PDF |
 | 2D/3D floor plans | Draw rooms, drag and drop lights, switches and smart devices, then turn the plan into a quote |
 | Sketch to plan | Send a photo of a hand drawing to turn it into a floor plan |
+| Project board | See how far each project is: task columns, checklists, assignees, and due dates |
 | Dashboard | Stock, sales, and receivables at a glance |
 | Export | Reports to Excel |
 | Follow-up | Email drafts and installation schedules through your own Gmail and Calendar connectors |
@@ -62,6 +63,7 @@ masuk 10 pcs DEMO-DL9                            (10 units received)
 buatkan quotation 5 downlight untuk Pak Budi     (quote 5 downlights for Budi)
 buat denah kamar 3x4 dengan 4 downlight          (3x4 m room with 4 downlights)
 ringkasan hari ini                               (today's summary)
+progres proyek Rumah Budi                        (project progress)
 ```
 
 ## Team setup (Supabase)
@@ -107,6 +109,8 @@ codex plugin marketplace upgrade voltcraft
 ```bash
 codex plugin add voltcraft@voltcraft
 ```
+
+If your team already uses Supabase, run any new file in [supabase/migrations](supabase/migrations) in the SQL Editor after updating.
 
 ## Security
 

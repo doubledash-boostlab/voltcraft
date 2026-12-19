@@ -28,6 +28,8 @@ const TOOLS = [
   ['status_quotation', 'Ubah status: draft > disetujui > terkirim > deal (stok dipesan) > selesai (stok keluar), atau batal.', obj({ number: S, status: { enum: ['disetujui', 'terkirim', 'deal', 'selesai', 'batal'] } }, ['number', 'status']), 'quote.status', true],
   ['catat_pembayaran', 'Catat pembayaran yang sudah diterima.', obj({ number: S, amount: N, date: S, ref: S }, ['number', 'amount']), 'payment.add', true],
   ['batalkan_pembayaran', 'Batalkan pembayaran yang salah input (membuat baris minus). id dari lihat_quotation → payments. Hanya owner/admin, wajib alasan. Konfirmasi dulu.', obj({ id: N, note: S }, ['id', 'note']), 'payment.reverse', true],
+  ['lihat_tugas', 'Papan tugas proyek: status todo/doing/review/done, checklist, penanggung jawab, tenggat.', obj({ project: S }), 'task.list'],
+  ['simpan_tugas', 'Tambah tugas proyek (project, title) atau ubah (id + kolom yang berubah saja). checklist mengganti seluruh daftar. due format YYYY-MM-DD.', obj({ id: N, project: S, title: S, status: { enum: ['todo', 'doing', 'review', 'done'] }, checklist: { type: 'array', items: { type: 'object', properties: { t: S, done: B }, required: ['t'] } }, assignee: S, due: S, tags: S, note: S }), 'task.save', true],
   ['dashboard', 'Ringkasan stok, penjualan, piutang, barang yang perlu dipesan.', obj(), 'dashboard'],
   ['lihat_denah', 'Daftar denah, atau isi satu denah bila id diisi.', obj({ id: N }), null],
   ['simpan_denah', 'Buat/ubah denah listrik. Satuan meter, x ke kanan, y ke bawah. design={unit:"m"|"ft", rooms:[{name,x,y,w,h}], openings:[{kind:"pintu"|"jendela",x,y,w,rot}] (di garis dinding; rot 0=dinding bawah, 90=kiri, 180=atas, 270=kanan), items:[{symbol,sku?,x,y,room}], wires:[{type:"lampu"|"daya",points:[[x,y],...]}], furniture:[{type,x,y,rot}]}. symbol: lampu, downlight, lampu_dinding, tube, kipas, exhaust, stopkontak6, stopkontak16, saklar, saklar2, saklar3, db, panel, gateway, relay, sensor, cctv, ap, ac. furniture type: sofa, kasur, meja_makan, meja, kursi, lemari, kompor, wastafel, kloset, mesin_cuci, tangga, lift. Untuk ubah sertakan id, rev terbaru, dan SELURUH isi.', obj({ id: N, rev: N, name: S, customer: S, design: obj({ unit: S, rooms: { type: 'array' }, openings: { type: 'array' }, items: { type: 'array' }, wires: { type: 'array' }, furniture: { type: 'array' } }, ['rooms', 'items']) }, ['design']), 'design.save', true],
@@ -84,7 +86,7 @@ createInterface({ input: process.stdin }).on('line', async line => {
   try { msg = JSON.parse(line); } catch { return reply(null, null, { code: -32700, message: 'parse error' }); }
   const { id, method, params = {} } = msg;
   if (id === undefined) return; // notifikasi
-  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.1.2' } });
+  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.2.0' } });
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: TOOLS.map(([name, description, inputSchema, , writes]) => ({ name, description, inputSchema, annotations: { readOnlyHint: !writes && name !== 'export_excel' } })) });
   if (method !== 'tools/call') return reply(id, null, { code: -32601, message: 'method tidak dikenal' });

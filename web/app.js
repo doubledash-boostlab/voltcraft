@@ -188,15 +188,144 @@ async function quotation(number) {
   };
 }
 
+// Gudang digambar isometrik: satu gedung per gudang, tinggi mengikuti jumlah unit.
+function gudangSvg(whs, items) {
+  const data = whs.slice(0, 5).map(w => ({ ...w,
+    unit: items.reduce((t, r) => t + Number(r.per_gudang?.[w.code] || 0), 0),
+    sku: items.filter(r => Number(r.per_gudang?.[w.code]) > 0).length }));
+  const max = Math.max(1, ...data.map(d => d.unit)), W = Math.max(3, data.length) * 250 + 40;
+  const left = (W - data.length * 250) / 2;
+  const at = i => [left + 125 + i * 250, 228 + (i % 2) * 26];
+  const roads = data.slice(1).map((_, i) => {
+    const [x1, y1] = at(i), [x2, y2] = at(i + 1), mx = (x1 + x2) / 2;
+    return `<path d="M${x1} ${y1 + 30}L${mx} ${(y1 + y2) / 2 + 68}L${x2} ${y2 + 30}" fill="none" stroke="var(--c${i % 2 ? 1 : 4})" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${mx}" cy="${(y1 + y2) / 2 + 68}" r="4" fill="#fff" stroke="var(--c${i % 2 ? 1 : 4})" stroke-width="2.5"/>`;
+  }).join('');
+  const blocks = data.map((d, i) => {
+    const [cx, cy] = at(i), h = 26 + 74 * d.unit / max;
+    const p = (x, y, z) => `${(cx + (x - y) * .866).toFixed(1)},${(cy + (x + y) * .5 - z).toFixed(1)}`;
+    const face = (pts, fill) => `<polygon points="${pts.map(v => p(...v)).join(' ')}" fill="${fill}" stroke="#c3d0e6" stroke-width="1" stroke-linejoin="round"/>`;
+    const roof = [-40, -15, 10, 35].map(x => `<path d="M${p(x, -40, h)}L${p(x, 40, h)}" stroke="#d3deef" fill="none"/>`).join('');
+    const doors = [-48, -16, 16].map(x => face([[x, 40, 0], [x + 20, 40, 0], [x + 20, 40, 17], [x, 40, 17]], '#3b76e8')).join('');
+    const strip = face([[65, -30, h - 16], [65, 30, h - 16], [65, 30, h - 8], [65, -30, h - 8]], '#8fb0f2');
+    const ty = cy - 52 - h - 40;
+    return `<g><title>${esc(d.name)}: ${fmt(d.unit)} unit, ${d.sku} SKU</title><ellipse cx="${cx}" cy="${cy + 14}" rx="112" ry="40" fill="#2563eb" opacity=".07"/>
+      ${face([[-65, 40, 0], [65, 40, 0], [65, 40, h], [-65, 40, h]], '#eef3fc')}${face([[65, -40, 0], [65, 40, 0], [65, 40, h], [65, -40, h]], '#dbe5f7')}
+      ${face([[-65, -40, h], [65, -40, h], [65, 40, h], [-65, 40, h]], '#fff')}${roof}${doors}${strip}
+      <rect x="${cx - 78}" y="${ty}" width="156" height="40" rx="10" fill="#fff" stroke="#e2e8f2"/>
+      <text x="${cx}" y="${ty + 17}" text-anchor="middle" font-size="12.5" font-weight="600" fill="#182033">${esc(String(d.name || d.code).slice(0, 20))}</text>
+      <text x="${cx}" y="${ty + 32}" text-anchor="middle" font-size="11" fill="#5f6b80">${fmt(d.unit)} unit, ${d.sku} SKU</text></g>`;
+  }).join('');
+  const grid = Array.from({ length: 14 }, (_, i) => `<path d="M${i * 130 - 600} 0l600 346M${i * 130} 0l-600 346"/>`).join('');
+  return `<svg viewBox="0 0 ${W} 330" role="img" aria-label="Isi tiap gudang"><g stroke="#2563eb" stroke-opacity=".07">${grid}</g>${roads}${blocks}</svg>`;
+}
+
+const STATUS = [['draft', '#8a94a8'], ['disetujui', 'var(--c3)'], ['terkirim', 'var(--c1)'], ['deal', 'var(--c5)'], ['selesai', 'var(--c4)']];
+
 async function dashboard() {
-  const d = await rpc('dashboard');
-  const card = (t, v) => `<div class="card"><small>${t}</small><div>${v}</div></div>`;
+  const [d, items, whs] = await Promise.all([rpc('dashboard'), rpc('items.list'), rpc('master.list', { entity: 'warehouses' })]);
+  const tasks = await rpc('task.list').catch(() => []); // database lama tanpa migrasi 0002
+  const card = (t, v, cls = '') => `<div class="card kpi ${cls}"><small>${t}</small><b>${v}</b></div>`;
+  const box = (title, html) => `<section class="card"><h2>${title}</h2>${html}</section>`;
   const body = page('Dashboard', d.sku ? [] : [['Muat data contoh (bisa dicoba)', muatContoh, true]]);
-  body.innerHTML = `<div class="cards">${card('Jumlah SKU', d.sku)}${card('Habis', d.habis)}${card('Menipis', d.menipis)}${card('Nilai stok (harga jual)', rp(d.nilai_stok_jual))}${d.nilai_stok_modal != null ? card('Nilai stok (modal)', rp(d.nilai_stok_modal)) : ''}${card('Piutang', rp(d.piutang))}${card('SKU tanpa harga', d.sku_tanpa_harga)}</div>
-    <h1>Penjualan per status</h1><div id="s"></div><h1>DEAL per bulan</h1><div id="m"></div><h1>Perlu dipesan</h1><div id="o"></div>`;
-  grid($('#s'), d.per_status, col('status:Status,jumlah:Jumlah,nilai:Nilai:rp'), { name: 'status' });
-  grid($('#m'), d.per_bulan, col('bulan:Bulan,jumlah:Jumlah,nilai:Nilai:rp'), { name: 'bulanan' });
+
+  const top = Math.max(1, ...d.per_status.map(r => Number(r.nilai)));
+  const pipe = STATUS.map(([st, color]) => {
+    const r = d.per_status.find(x => x.status === st) || { jumlah: 0, nilai: 0 };
+    return `<div class="pipe"><span>${st}</span><div class="track"><i style="width:${100 * r.nilai / top}%;background:${color}"></i></div><span>${r.jumlah} quo<br>${rp(r.nilai)}</span></div>`;
+  }).join('');
+
+  const groups = Object.entries(Object.groupBy(items, r => r.grp || 'Lainnya')).sort((a, b) => b[1].length - a[1].length).slice(0, 4);
+  const rings = groups.map(([g, rows], i) => {
+    const ok = rows.filter(r => r.status === 'aman').length, pct = Math.round(100 * ok / rows.length);
+    return `<div class="ring"><i style="background:conic-gradient(var(--c${i + 1}) ${pct}%, var(--muted-bg) 0)">${pct}%</i><small>${esc(g)}<br>${ok} dari ${rows.length} aman</small></div>`;
+  }).join('');
+
+  const peak = Math.max(1, ...d.per_bulan.map(r => Number(r.nilai)));
+  const months = d.per_bulan.slice(-12).map(r => `<div title="${r.jumlah} quotation"><span>${(r.nilai / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 })} jt</span><i style="height:${Math.max(3, 120 * r.nilai / peak)}px"></i>${esc(r.bulan)}</div>`).join('');
+
+  body.innerHTML = `<div class="card hero"><h2>Isi gudang</h2>${gudangSvg(whs, items)}</div>
+    ${tasks.length ? `<div class="projects">${projectBars(tasks)}</div>` : ''}
+    <div class="kpis">${card('Jumlah SKU', fmt(d.sku))}${card('Habis', d.habis, d.habis ? 'alert' : '')}${card('Menipis', d.menipis, d.menipis ? 'caution' : '')}${card('SKU tanpa harga', d.sku_tanpa_harga)}${card('Nilai stok (harga jual)', rp(d.nilai_stok_jual), 'money')}${d.nilai_stok_modal != null ? card('Nilai stok (modal)', rp(d.nilai_stok_modal), 'money') : ''}${card('Piutang', rp(d.piutang), 'money')}</div>
+    <div class="split">${box('Quotation per status', pipe)}${box('Kesehatan stok per grup', rings ? `<div class="rings">${rings}</div>` : '<p class="empty">Belum ada barang.</p>')}</div>
+    <div class="split">${box('Penjualan deal per bulan', months ? `<div class="bars">${months}</div>` : '<p class="empty">Belum ada quotation berstatus deal.</p>')}${box('Perlu dipesan', '<div id="o"></div>')}</div>`;
+  main.onclick = e => {
+    const project = e.target.closest('.proj')?.dataset.project;
+    if (project) { projectFilter = project; location.hash = '#/proyek'; }
+  };
   grid($('#o'), d.perlu_dipesan, col('sku:SKU,name:Nama,tersedia:Tersedia,min_stock:Minimum'), { name: 'perlu-dipesan' });
+}
+
+// ---- papan tugas proyek ----
+const COLS = [['todo', 'Belum dikerjakan'], ['doing', 'Dikerjakan'], ['review', 'Diperiksa'], ['done', 'Selesai']];
+const progress = t => t.checklist?.length ? Math.round(100 * t.checklist.filter(c => c.done).length / t.checklist.length) : t.status === 'done' ? 100 : 0;
+let projectNames = []; // warna bergiliran menurut urutan nama proyek
+const tint = name => Math.max(0, projectNames.indexOf(name)) % 5;
+const initials = name => String(name).split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+function projectBars(tasks) {
+  projectNames = [...new Set(tasks.map(t => t.project))].sort();
+  return Object.entries(Object.groupBy(tasks, t => t.project)).map(([name, list]) => {
+    const pct = Math.round(list.reduce((s, t) => s + (t.status === 'done' ? 100 : progress(t)), 0) / list.length);
+    return `<button class="proj t${tint(name)}" data-project="${esc(name)}"><b>${esc(name)}</b><span>${list.filter(t => t.status === 'done').length} dari ${list.length} tugas selesai</span><span class="track"><i style="width:${pct}%"></i></span><em>${pct}%</em></button>`;
+  }).join('');
+}
+
+let projectFilter = '';
+async function proyek() {
+  const all = await rpc('task.list');
+  if (!all.some(t => t.project === projectFilter)) projectFilter = '';
+  const act = fn => fn().then(proyek).catch(e => alert(e.message));
+  const edit = (t = {}) => {
+    ask(t.id ? 'Ubah tugas' : 'Tugas baru', [
+      { k: 'project', label: 'proyek', value: t.project || projectFilter },
+      { k: 'title', label: 'judul tugas', value: t.title },
+      { k: 'status', options: COLS.map(c => c[0]), value: t.status || 'todo' },
+      { k: 'checklist', label: 'checklist, satu per baris (awali [x] bila selesai)', area: true, rows: 5, value: (t.checklist || []).map(c => (c.done ? '[x] ' : '') + c.t).join('\n') },
+      { k: 'assignee', label: 'penanggung jawab', value: t.assignee },
+      { k: 'due', label: 'tenggat', type: 'date', value: t.due },
+      { k: 'tags', label: 'label, pisahkan dengan koma', value: t.tags },
+      { k: 'note', label: 'catatan', value: t.note },
+    ], async v => {
+      const checklist = (v.checklist || '').split('\n').map(s => s.trim()).filter(Boolean).map(s => ({ t: s.replace(/^\[x\]\s*/i, ''), done: /^\[x\]/i.test(s) }));
+      await rpc('task.save', { id: t.id, project: '', title: '', assignee: '', due: '', tags: '', note: '', ...v, checklist });
+      proyek();
+    });
+    if (!t.id) return;
+    const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Hapus tugas';
+    del.onclick = () => { if (confirm(`Hapus tugas "${t.title}"?`)) { dlg.close(); act(() => rpc('task.delete', { id: t.id })); } };
+    $('.bar', dlg).append(del);
+  };
+  const body = page('Proyek', [['+ Tugas', () => edit(), true]]);
+  const today = new Date().toLocaleDateString('sv');
+  const shown = all.filter(t => !projectFilter || t.project === projectFilter);
+  const cardHtml = t => `<article class="task t${tint(t.project)}" draggable="true" tabindex="0" data-id="${t.id}">
+    <div class="tags"><span>${esc(t.project)}</span>${(t.tags || '').split(',').filter(x => x.trim()).map(x => `<span>#${esc(x.trim())}</span>`).join('')}</div>
+    <h3>${esc(t.title)}</h3>
+    ${(t.checklist || []).map((c, i) => `<label><input type="checkbox" data-check="${i}" ${c.done ? 'checked' : ''}>${esc(c.t)}</label>`).join('')}
+    ${t.note ? `<p>${esc(t.note)}</p>` : ''}
+    <div class="meter"><span>Progres</span><span>${progress(t)}%</span></div>
+    <div class="dots" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<i class="${i < Math.round(progress(t) * .12) ? 'on' : ''}"></i>`).join('')}</div>
+    <footer>${t.assignee ? `<span class="who" title="${esc(t.assignee)}">${esc(initials(t.assignee))}</span>` : '<span></span>'}${t.due ? `<span class="${t.due < today && t.status !== 'done' ? 'late' : ''}">${t.due < today && t.status !== 'done' ? 'Lewat tenggat ' : 'Tenggat '}${esc(t.due)}</span>` : ''}</footer></article>`;
+  body.innerHTML = all.length ? `<div class="projects">${projectBars(all)}</div>
+    <div class="board">${COLS.map(([k, title]) => { const list = shown.filter(t => t.status === k); return `<section data-col="${k}"><h2>${title}<small>${list.length}</small></h2>${list.map(cardHtml).join('')}</section>`; }).join('')}</div>`
+    : '<div class="card"><h2>Belum ada tugas</h2><p class="empty">Klik "+ Tugas", atau tulis di chat: "buat tugas survey untuk proyek Rumah Budi".</p></div>';
+
+  const find = el => all.find(t => t.id === Number(el.closest('.task')?.dataset.id));
+  main.onclick = e => {
+    const project = e.target.closest('.proj')?.dataset.project;
+    if (project) { projectFilter = projectFilter === project ? '' : project; return proyek(); }
+    const box = e.target.dataset.check, t = find(e.target);
+    if (box != null) return act(() => rpc('task.save', { id: t.id, checklist: t.checklist.map((c, i) => i === Number(box) ? { ...c, done: e.target.checked } : c) }));
+    if (t && !e.target.closest('label')) edit(t);
+  };
+  body.onkeydown = e => { if (e.key === 'Enter' && e.target.classList.contains('task')) edit(find(e.target)); };
+  body.ondragstart = e => e.dataTransfer.setData('text/plain', e.target.dataset.id);
+  body.ondragover = e => { if (e.target.closest('[data-col]')) e.preventDefault(); };
+  body.ondrop = e => {
+    const status = e.target.closest('[data-col]')?.dataset.col, id = Number(e.dataTransfer.getData('text/plain'));
+    if (!status || !id) return;
+    e.preventDefault(); act(() => rpc('task.save', { id, status }));
+  };
+  $('.proj[data-project="' + CSS.escape(projectFilter) + '"]', body)?.classList.add('on');
 }
 
 async function muatContoh() {
@@ -205,6 +334,10 @@ async function muatContoh() {
   await rpc('import.items', { rows: x.rows, relations: x.relations, commit: true });
   await rpc('design.save', { name: x.design.name, customer: x.design.customer, design: x.design.data });
   await rpc('quote.save', x.quotation);
+  // gudang kedua contoh, supaya mutasi dan peta gudang terlihat
+  await rpc('master.save', { entity: 'warehouses', data: { code: 'CABANG', name: 'Gudang Cabang' } });
+  for (const r of x.rows.slice(0, 4)) if (r.stock >= 4) await rpc('stock.post', { type: 'mutasi', sku: r.sku, qty: Math.floor(r.stock / 3), from: 'UTAMA', to: 'CABANG', note: 'contoh' });
+  for (const task of x.tasks) await rpc('task.save', task);
   route();
 }
 
@@ -240,9 +373,26 @@ async function denah(id) {
   });
 }
 
+// ikon garis 24x24 untuk sidebar
+const ICONS = {
+  brand: 'M13 2L4 14h7l-1 8 10-13h-7z',
+  dashboard: 'M3 3h8v8H3zM13 3h8v5h-8zM13 12h8v9h-8zM3 15h8v6H3z',
+  stok: 'M12 3l9 5v8l-9 5-9-5V8zM3 8l9 5 9-5M12 13v8',
+  log: 'M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3',
+  denah: 'M3 3h18v18H3zM3 11h9V3M12 15v6M12 11h4',
+  quotation: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',
+  vendor: 'M2 7h11v9H2zM13 10h5l3 3v3h-8M6 19a1.5 1.5 0 100-3M17 19a1.5 1.5 0 100-3',
+  customer: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',
+  team: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2 20c0-4 3-6 7-6s7 2 7 6M16 4.5a3.5 3.5 0 010 6.5M18 14c3 .5 4 3 4 6',
+  aktivitas: 'M3 12h4l3-8 4 16 3-8h4',
+  proyek: 'M9 11l3 3 8-8M20 12v7H4V5h11',
+  pengaturan: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+};
+const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
+
 // ---- navigasi ----
 const PAGES = {
-  dashboard: ['Dashboard', dashboard], stok: ['Stok', stok], log: ['Log stok', log], denah: ['Denah 2D/3D', denah], quotation: ['Quotation', quotation],
+  dashboard: ['Dashboard', dashboard], proyek: ['Proyek', proyek], stok: ['Stok', stok], log: ['Log stok', log], denah: ['Denah 2D/3D', denah], quotation: ['Quotation', quotation],
   vendor: ['Vendor', master('Vendor', 'vendors', ['name', 'country', 'contact', 'email', 'phone', 'notes'])],
   customer: ['Customer', master('Customer', 'customers', ['name', 'address', 'contact', 'email', 'phone', 'notes'])],
   team: ['Team', master('Team', 'members', ['email', 'name', 'role'])],
@@ -251,7 +401,7 @@ const PAGES = {
 async function route() {
   const [, name = 'dashboard', arg] = location.hash.split('/');
   const [, fn] = PAGES[name] || PAGES.dashboard;
-  $('#nav').innerHTML = '<b>VoltCraft</b>' + Object.entries(PAGES).map(([k, [t]]) => `<a href="#/${k}" class="${k === name ? 'on' : ''}">${t}</a>`).join('');
+  $('#nav').innerHTML = `<div class="brand">${icon('brand')}VoltCraft</div>` + Object.entries(PAGES).map(([k, [t]]) => `<a href="#/${k}" class="${k === name ? 'on' : ''}">${icon(k)}${t}</a>`).join('');
   main.onclick = main.oninput = null;
   document.body.classList.toggle('wide', name === 'denah' && !!arg);
   try { await fn(arg && decodeURIComponent(arg)); }

@@ -15,6 +15,7 @@ Stok, quotation, dan denah smart home dalam satu plugin untuk Claude Code dan Co
 | Quotation | Cek barang dan aksesoris, buat dan revisi penawaran, status, pembayaran, cetak PDF |
 | Denah 2D/3D | Gambar ruangan, drag and drop lampu, saklar, dan perangkat smart home, lalu jadikan quotation |
 | Sketsa ke denah | Kirim foto gambar tangan untuk diubah menjadi denah |
+| Papan proyek | Lihat tiap proyek sudah sampai mana: kolom tugas, checklist, penanggung jawab, tenggat |
 | Dashboard | Ringkasan stok, penjualan, dan piutang |
 | Export | Laporan ke Excel |
 | Follow up | Draf email dan jadwal pasang lewat konektor Gmail dan Calendar milikmu |
@@ -60,6 +61,7 @@ masuk 10 pcs DEMO-DL9
 buatkan quotation 5 downlight untuk Pak Budi
 buat denah kamar 3x4 dengan 4 downlight
 ringkasan hari ini
+progres proyek Rumah Budi
 ```
 
 ## Setup untuk tim (Supabase)
@@ -92,6 +94,8 @@ codex plugin marketplace upgrade voltcraft
 ```bash
 codex plugin add voltcraft@voltcraft
 ```
+
+Kalau tim sudah memakai Supabase, jalankan file baru di [supabase/migrations](supabase/migrations) lewat SQL Editor setelah update.
 
 ## Keamanan
 

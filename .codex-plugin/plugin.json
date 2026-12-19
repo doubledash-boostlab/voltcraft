@@ -1,6 +1,6 @@
 {
   "name": "voltcraft",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Stok multi gudang, vendor, customer, team, quotation, dashboard, dan denah smart home 2D/3D.",
   "author": { "name": "BoostechLab" },
   "skills": "./skills/",
