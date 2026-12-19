@@ -1,9 +1,11 @@
+import { COLS, progress } from '../domain/tasks.js';
+import { cleanDesign } from '../domain/design.js';
 import { rpc } from '../core/api.js';
 import { esc, fmt, rp } from '../domain/format.js';
 import { parseLines, formatLines } from '../domain/quotation.js';
 import { columns } from '../domain/table.js';
 import { lineTable } from '../components/line-table.js';
-import { releaseForm, stockPanel } from './quote-stock.js';
+import { releaseForm, stockPanel, quoteSummary } from './quote-stock.js';
 import { validate } from '../domain/validate.js';
 import { ask } from '../components/form.js';
 import { page } from '../components/page.js';
@@ -23,25 +25,33 @@ export async function quoteForm(q = {}, lines = [], done = r => (location.hash =
   const pic = (k, label, extra = {}) => ({ k, label, value: q[k] || '', ...(team && { options: [...new Set(['', ...team, q[k] || ''])] }), ...extra });
   const whs = (await rpc('master.list', { entity: 'warehouses' })).map(w => w.code);
   const stockOf = wh => rpc('items.list', wh ? { wh } : {});
+  let designId = q.design_id;
+  const source = { designs: await rpc('design.list').catch(() => []), id: designId,
+    load: async id => cleanDesign((await rpc('design.get', { id })).data),
+    pick: d => {
+      designId = d?.id;
+      // isi proyek dan customer dari denah kalau masih kosong
+      const set = (name, value) => { const el = document.querySelector(`#dlg [name="${name}"]`); if (el && !el.value && value) { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); } };
+      if (d) { set('project', d.name); set('customer', d.customer); }
+    } };
   const summary = async v => {
     const list = parseLines(v.lines || '').filter(l => l.sku && l.qty > 0);
     if (!list.length) return 'Isi daftar barang untuk melihat hitungan.';
     const c = await rpc('quote.check', { lines: list, wh: v.wh, discount_pct: Number(v.discount_pct || 0) });
-    const notes = c.warnings.map(w => '\n⚠ ' + w).join('');
-    const sales = c.total - c.tax;
-    if (!inside) return `Penjualan ${rp(sales)}${notes}`;
-    if (c.hpp == null) return `Penjualan ${rp(sales)} · Profit bersih belum bisa dihitung: harga modal barang belum lengkap.${notes}`;
-    const num = k => Number(validate('money', v[k] || '').value) || 0;
-    return `Penjualan ${rp(sales)} · HPP ${rp(c.hpp)} · Fee ${rp(num('fee_design') + num('fee_testcom'))} · Profit bersih ${rp(c.gross_profit - num('fee_design') - num('fee_testcom'))}${notes}`;
+    const num = k => Number(validate('money', v[k] || '').value) || 0, fee = num('fee_design') + num('fee_testcom');
+    const money = [['Penjualan', rp(c.total - c.tax)], ...(!inside ? [] : c.hpp == null ? [['Profit bersih', 'belum bisa dihitung, isi harga modal di menu Stok']]
+      : [['HPP', rp(c.hpp)], ['Fee', rp(fee)], ['Profit bersih', rp(c.gross_profit - fee)]])];
+    // kekurangan stok tampil sebagai tabel; sisanya (mis. aksesoris) tetap sebagai catatan
+    return quoteSummary({ money, notes: c.warnings.filter(w => !w.includes(': stok kurang ')), lines: list, wh: v.wh, codes: whs, stockOf });
   };
   ask(q.number ? 'Revisi ' + q.number : 'Quotation baru', [
-    { k: 'customer', label: 'Customer', value: q.customer, req: true, readonly: !!q.number, wide: true }, { k: 'project', label: 'Proyek', value: q.project }, ...(inside ? [] : [pic('designer', 'Designer')]),
+    { k: 'customer', label: 'Customer', value: q.customer, req: true, readonly: !!q.number, wide: true }, { k: 'project', label: 'Proyek', value: q.project, wide: true }, ...(inside ? [] : [pic('designer', 'Designer')]),
     { k: 'discount_pct', label: 'Diskon (%)', rule: 'money pct', mode: 'decimal', value: q.discount_pct ?? 0 },
     { k: 'wh', label: 'Ambil barang dari gudang', options: whs, value: q.warehouse || (whs.includes('UTAMA') ? 'UTAMA' : whs[0]) },
-    { k: 'lines', label: 'Daftar barang', req: true, mount: lineTable(stockOf, 'wh'), value: formatLines(lines) },
+    { k: 'lines', label: 'Daftar barang', req: true, mount: lineTable(stockOf, 'wh', source), value: formatLines(lines) },
     ...(inside ? [pic('designer', 'PIC desain (Designer)', { section: 'Tim dan fee (fee tidak dicetak ke customer)' }), { k: 'fee_design', label: 'Fee desain (Rp)', rule: 'money', mode: 'decimal', value: q.fee_design || '' },
       pic('testcom_by', 'PIC testcom'), { k: 'fee_testcom', label: 'Fee testcom (Rp)', rule: 'money', mode: 'decimal', value: q.fee_testcom || '' }] : [])],
-    async v => done(await rpc('quote.save', { ...v, number: q.number, design_id: q.design_id, discount_pct: Number(v.discount_pct || 0), lines: parseLines(v.lines || '') })),
+    async v => done(await rpc('quote.save', { ...v, number: q.number, design_id: designId, discount_pct: Number(v.discount_pct || 0), lines: parseLines(v.lines || '') })),
     { preview: summary, wide: true });
 }
 
@@ -73,12 +83,15 @@ export async function quotation(number) {
     ...(!['selesai', 'batal'].includes(q.status) ? [['Batalkan', () => setStatus('batal')]] : []),
     ['Export Excel', () => download(number, q.lines)],
   ]);
+  // sudah mulai dikerjakan atau belum: tugas yang dibuat otomatis saat DEAL (label = nomor quotation)
+  const work = (await rpc('task.list').catch(() => [])).find(t => t.tags === number);
   // Versi cetak untuk customer: tanpa HPP dan profit.
   const rooms = [...new Set(q.lines.map(l => l.room || ''))];
   body.innerHTML = `<p class="noprint">Status: <b>${esc(q.status)}</b> · Dibayar ${rp(q.paid)}${q.hpp != null ? ` · HPP ${rp(q.hpp)} · Profit kotor ${rp(q.gross_profit)}` : ''}</p>
   ${q.fee_design != null ? `<p class="noprint">Fee desain ${rp(q.fee_design)}${q.designer ? ` (${esc(q.designer)})` : ''} · Fee testcom ${rp(q.fee_testcom)}${q.testcom_by ? ` (${esc(q.testcom_by)})` : ''} · <b>Profit bersih ${q.net_profit != null ? rp(q.net_profit) : 'belum bisa dihitung, harga modal belum lengkap'}</b></p>` : ''}
   ${q.payments.length ? `<table class="noprint pays"><tr><th>Tanggal</th><th>Jumlah</th><th>Referensi</th><th>Akun</th><th>Alasan batal</th><th></th></tr>${q.payments.map(x =>
     `<tr><td>${esc(x.date)}</td><td class="num">${rp(x.amount)}</td><td>${esc(x.ref)}</td><td>${esc(x.actor)}</td><td>${esc(x.note)}</td><td>${x.reverses ? 'pembatal' : x.reversed ? 'dibatalkan' : `<button data-pay="${Number(x.id)}">Batalkan</button>`}</td></tr>`).join('')}</table>` : ''}
+  ${work ? `<p class="noprint">Pekerjaan: <a href="#/proyek"><b>${work.status === 'todo' && !progress(work) ? 'Belum mulai' : COLS.find(c => c[0] === work.status)[1]}</b></a> · ${progress(work)}%</p>` : ''}
   <section class="noprint card need"></section>
   <article class="doc"><div class="head"><div><h1>${esc(c.company)}</h1>${esc(c.address)}<br>${esc(c.phone)}</div>
     <div><h1>QUOTATION</h1>No. ${esc(q.number)} · Rev ${q.rev}<br>Tanggal ${esc(q.date)}<br>Berlaku sampai ${esc(q.valid_until)}</div></div>

@@ -1,6 +1,7 @@
 // Editor denah listrik: lembar gambar 2D (dinding, pintu, jendela, simbol, kabel, ukuran,
 // legenda, kotak judul) dan tampilan 3D dari data yang sama. Satuan data: meter.
 
+import { designLines } from '../domain/quotation.js';
 import { popup } from '../components/popup.js';
 import { createView, scene } from './view3d.js';
 
@@ -101,9 +102,7 @@ export async function editor({ el, design, items: products, save, quote, check, 
   };
   const roomAt = (x, y, f = floor) => onFloor('rooms', f).find(r => x >= r.x && x <= r.x + num(r.w) && y >= r.y && y <= r.y + num(r.h));
   const wireLength = (type, wires = data.wires) => wires.filter(w => w.type === type).reduce((s, w) => s + w.points.reduce((t, p, i) => i ? t + Math.hypot(p[0] - w.points[i - 1][0], p[1] - w.points[i - 1][1]) : 0, 0), 0);
-  const skuLines = () => Object.values(data.items.filter(i => i.sku).reduce((m, i) => {
-    (m[i.sku + '|' + (i.room || '')] ??= { sku: i.sku, room: i.room || '', qty: 0 }).qty++; return m;
-  }, {}));
+  const skuLines = () => designLines(data); // baris per lantai dan ruang
 
   const side = () => { try { return localStorage.getItem('vc_fp_side') !== 'tutup'; } catch { return true; } };
   const line = path => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;

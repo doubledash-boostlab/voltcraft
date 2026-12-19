@@ -5,11 +5,13 @@ export const LOCALE = lang === 'en' ? 'en-GB' : 'id-ID';
 export function setLang(next) { localStorage.setItem('vc_lang', next); location.reload(); }
 
 const WORDS = `
+habis=out of stock|menipis=low
+Isi dari denah=Fill from floor plan|Tanpa denah=No floor plan|Lantai=Floor|Stok gudang=Warehouse stock|Ambil barang dari gudang=Take goods from warehouse|Jumlah quo=Quotes|Nilai=Value|Stok per grup=Stock by group|Qty stok=Stock qty|Nilai (harga jual)=Value (selling price)|Perlu order=Needs order|Aman=OK|Total tanpa cancel=Total without cancelled|Hold=Hold|Deal=Deal|Pekerjaan:=Work:|Belum mulai=Not started|SKU=SKU|Qty=Qty|Penjualan=Sales|HPP=COGS|Fee=Fee
 Memuat…=Loading…|Gagal=Failed|Konfirmasi=Confirm|Pemberitahuan=Notice|Simpan=Save|Batal=Cancel|Tutup=Close|Ubah=Edit|Ubah ›=Edit ›|Hapus=Delete|Cari=Search|Semua=All|Tambah=Add
 Menyimpan…=Saving…|wajib diisi=required|Tidak bisa diubah=Cannot be changed|Buang perubahan?=Discard changes?|Isian yang belum disimpan akan hilang.=Unsaved entries will be lost.
 Wajib diisi.=Required.|Tidak bisa dikosongkan.=Cannot be empty.|Harus angka, mis. 150000 atau 150.000.=Must be a number, e.g. 150000 or 150.000.|Harus lebih dari 0.=Must be more than 0.|Maksimal 100.=Maximum 100.|Format email tidak benar.=Invalid email address.|Nomor telepon tidak benar.=Invalid phone number.
 Proyek=Project|Pengaturan=Settings|Stok=Stock|Stok opname=Stock count|Log aktivitas=Activity log|User=User|Denah=Floor plans|Denah 2D/3D=Floor plans 2D/3D
-Export Excel=Export Excel|Kelompokkan=Group|Kelompokkan menurut=Group by|Fee desain (Rp)=Design fee (Rp)|Fee testcom (Rp)=Testing fee (Rp)|PIC testcom=Testing PIC|Profit bersih=Net profit|Tim dan fee (fee tidak dicetak ke customer)=Team and fees (fees are not printed for the customer)|PIC desain (Designer)=Design PIC (Designer)|Gudang (stok dipesan dari sini)=Warehouse (stock is reserved here)|Keluarkan barang=Release goods|Lanjutkan=Resume|Stok untuk proyek ini=Stock for this project|Stok cukup=Enough stock|Stok kurang=Short of stock|Mutasi kekurangan=Transfer shortage|Order kekurangan=Order shortage|Butuh=Needed|Kurang=Short|Di-order=On order|Proyek=Project|Nama barang=Item name|Ruang=Room|Harga=Price|Total=Total|Stok=Stock|Dari tanggal=From date|Sampai tanggal=To date|Hari ini=Today|7 hari=7 days|30 hari=30 days|Tampilkan=Show|Tampilkan lebih banyak=Show more|Tidak ada kejadian pada rentang ini.=No events in this range.|Dari=From|Sampai=To|Semua tanggal=All dates|Baris per halaman=Rows per page|Halaman sebelumnya=Previous page|Halaman berikutnya=Next page|(kosong)=(empty)|Tampilan=View|☰ Tabel=☰ Table|Urutkan=Sort|Terbaru=Newest|Berkas=Files
+Export Excel=Export Excel|Kelompokkan=Group|Kelompokkan menurut=Group by|Fee desain (Rp)=Design fee (Rp)|Fee testcom (Rp)=Testing fee (Rp)|PIC testcom=Testing PIC|Profit bersih=Net profit|Tim dan fee (fee tidak dicetak ke customer)=Team and fees (fees are not printed for the customer)|PIC desain (Designer)=Design PIC (Designer)|Gudang (stok dipesan dari sini)=Warehouse (stock is reserved here)|Keluarkan barang=Release goods|Lanjutkan=Resume|Stok untuk proyek ini=Stock for this project|Stok cukup=Enough stock|Stok kurang=Short of stock|Mutasi kekurangan=Transfer shortage|Order kekurangan=Order shortage|Butuh=Needed|Kurang=Short|Di-order=On order|Proyek=Project|Urutkan A → Z=Sort A → Z|Urutkan Z → A=Sort Z → A|Pilih semua=Select all|Hapus filter=Clear filter|Terapkan=Apply|Nama barang=Item name|Ruang=Room|Harga=Price|Total=Total|Stok=Stock|Dari tanggal=From date|Sampai tanggal=To date|Hari ini=Today|7 hari=7 days|30 hari=30 days|Tampilkan=Show|Tampilkan lebih banyak=Show more|Tidak ada kejadian pada rentang ini.=No events in this range.|Dari=From|Sampai=To|Semua tanggal=All dates|Baris per halaman=Rows per page|Halaman sebelumnya=Previous page|Halaman berikutnya=Next page|(kosong)=(empty)|Tampilan=View|☰ Tabel=☰ Table|Urutkan=Sort|Terbaru=Newest|Berkas=Files
 Nama=Name|Grup=Group|Sub grup=Sub group|Satuan=Unit|Sisa=On hand|Dipesan=Ordered|Tersedia=Available|Per gudang=Per warehouse|Harga jual=Selling price|Harga modal=Cost price|Harga beli=Buy price|Harga=Price|Butuh aksesoris=Needs accessories|Stok minimum=Minimum stock|Minimum=Minimum
 Waktu=Time|Jenis=Type|Ke=To|Jumlah=Quantity|Dokumen=Document|Catatan=Note|Akun=Account|Lewat=Via|Membatalkan=Reverses|Data=Data|Aksi=Action|Kunci=Key|Perubahan=Changes|Tanggal=Date|Nomor=Number|Gudang=Warehouse|Barang=Item|Status=Status|Diubah oleh=Changed by|Dibayar=Paid|Negara=Country|Kontak=Contact|Alamat=Address|Telepon=Phone|Kode=Code|Vendor=Vendor|Dihitung=Counted|Selisih=Difference|Sistem=System|Fisik=Physical
 Barang baru=New item|Ubah barang=Edit item|Identitas=Identity|Harga dan stok=Price and stock|Mis. pcs, set, meter=E.g. pcs, set, metre|Vendor baru otomatis ditambahkan=A new vendor is added automatically|Rupiah, mis. 150.000=Rupiah, e.g. 150.000|Rupiah=Rupiah|Di bawah angka ini berstatus menipis=Below this it shows as low|Singkat, mis. UTAMA=Short, e.g. UTAMA
@@ -51,6 +53,14 @@ const PATTERNS = [
   [/^· Tanggal (\S+)(.*)$/, '· Date $1$2'],
   [/^Gudang (\S+)$/, 'Warehouse $1'],
   [/^(.*) · Gudang (.*)$/, '$1 · Warehouse $2'],
+  [/^Omset (\d+) \(deal \+ selesai\)$/, 'Revenue $1 (deal + completed)'],
+  [/^Profit bersih (\d+)$/, 'Net profit $1'],
+  [/^(\d+) barang kurang di gudang (\S+?)(: mutasi atau order dulu)?$/, (_, n, w, x) => `${n} items short in warehouse ${w}${x ? ': transfer or order first' : ''}`],
+  [/^✗ (\d+) barang kurang di gudang (\S+?): mutasi atau order dulu$/, '✗ $1 items short in warehouse $2: transfer or order first'],
+  [/^✓ Stok aman di gudang (\S+)$/, '✓ Enough stock in warehouse $1'],
+  [/^aman \(ada (.+)\)$/, 'OK ($1 available)'],
+  [/^kurang (\S+) \(ada (.+)\)$/, 'short $1 ($2 available)'],
+  [/^Ada di (\S+)$/, 'In $1'],
   [/^Filter (.+)$/, (_, a) => `Filter ${t(a)}`],
   [/^(.+) baru$/, (_, a) => `New ${t(a).toLowerCase()}`],
   [/^Jumlah fisik (.+)$/, 'Physical count $1'],

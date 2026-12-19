@@ -300,7 +300,7 @@ test('pasang otomatis: tabel dibuat sekali, owner pertama terdaftar, proyek sala
   const cfg = { url: 'https://abc.supabase.co', email: 'a@b.co', db_url: 'postgresql://postgres.abc:x@pool:5432/postgres' };
   await migrate(cfg, async () => client);
   await migrate(cfg, async () => client);
-  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 8);
+  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 9);
   assert.deepEqual((await db.query('select email, role from members')).rows, [{ email: 'a@b.co', role: 'owner' }]);
   await assert.rejects(migrate({ ...cfg, db_url: 'postgresql://postgres.lain:x@pool:5432/postgres' }, async () => client), /bukan proyek/);
 });
@@ -398,4 +398,23 @@ test('quotation: hold, potong stok dari gudang pilihan, order terkait proyek', a
   assert.equal((await set('selesai', { wh: 'SBY' })).status, 'selesai');
   const stock = Object.fromEntries((await rpc('items.list', { wh: 'SBY' })).map(i => [i.sku, i.on_hand]));
   assert.equal(stock.H1, 0, 'stok gudang terpotong');
+});
+
+test('quotation deal menjadi tugas proyek', async () => {
+  const { rpc } = await localDb();
+  await rpc('master.save', { entity: 'items', data: { sku: 'T1', name: 'x', sell_price: 100 } });
+  const make = async project => {
+    const q = await rpc('quote.save', { customer: 'C', project, lines: [{ sku: 'T1', qty: 1 }] });
+    for (const status of ['disetujui', 'terkirim']) await rpc('quote.status', { number: q.number, status });
+    return status => rpc('quote.status', { number: q.number, status }).then(() => q.number);
+  };
+  const a = await make('Rumah A');
+  assert.equal((await rpc('task.list')).length, 0, 'belum deal belum ada tugas');
+  const number = await a('deal');
+  const [task] = await rpc('task.list');
+  assert.deepEqual([task.project, task.title, task.status, task.tags, task.checklist.length], ['Rumah A', 'Pekerjaan / Work ' + number, 'todo', number, 4]);
+  await a('hold'); await a('lanjut');
+  assert.equal((await rpc('task.list')).length, 1, 'tidak dobel');
+  await a('batal');
+  assert.equal((await rpc('task.list')).length, 1, 'tugas tidak dihapus walau batal');
 });

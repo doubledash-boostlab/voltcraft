@@ -1,7 +1,8 @@
 // Tabel data: saring, urut, kelompokkan, halaman, edit di sel, baris baru, export.
 import { $, main } from '../core/dom.js';
 import { esc } from '../domain/format.js';
-import { cellLabel, matches, sortRows, listRows, paginate } from '../domain/table.js';
+import { cellLabel, matches, filterValues, sortRows, listRows, paginate } from '../domain/table.js';
+import { columnFilter } from './column-filter.js';
 import { validate } from '../domain/validate.js';
 import { cellError } from './cell-error.js';
 import { popup } from './popup.js';
@@ -15,19 +16,9 @@ export function grid(el, rows, cols, { name = 'data', onRow, add, date, edit, in
   const range = { ...initial }, opened = new Set();
   let group = null, per = Number(localStorage.getItem('vc_per') ?? 20); // pilihan berlaku untuk semua tabel
   const filters = {};
-  // dropdown filter: nilai yang ada di kolom (waktu diringkas per hari)
-  let choices, known;
-  const collect = () => {
-    choices = Object.fromEntries(cols.map(c => [c.k, [...new Set(rows.map(r => c.k === 'ts' ? cellLabel(r, c).split(',')[0] : cellLabel(r, c)).filter(v => v && v !== '–'))]
-      .sort((a, b) => a.localeCompare(b, 'id', { numeric: true }))]));
-    known = Object.fromEntries(cols.map(c => [c.k, new Set(choices[c.k].map(v => v.toLowerCase()))]));
-  };
-  collect();
-  // id datalist: nama tabel bisa memuat kode gudang, jadi hanya huruf, angka, - dan _ yang boleh masuk ke atribut
-  const listId = k => `f-${name}-${k}`.replace(/[^\w-]/g, '_');
   el.innerHTML = `<div class="xsheet"><div class="bar"><button class="xl">Export Excel</button>${date ? `<label>Dari <input type="date" data-d="from"></label><label>Sampai <input type="date" data-d="to"></label><button class="all">Semua tanggal</button>` : ''}<span class="groupby"><select data-group aria-label="Kelompokkan menurut"><option value="">Kelompokkan</option>${cols.map(c => `<option value="${c.k}">${esc(c.t)}</option>`).join('')}</select></span><span class="count"></span></div><div class="scroll sheet" tabindex="0"><table><thead>
     <tr class="head"><th class="rn">#</th>${cols.map(c => `<th data-k="${c.k}" draggable="true">${esc(c.t)}</th>`).join('')}</tr>
-    <tr class="filter"><th class="rn"></th>${cols.map(c => `<th><input data-f="${c.k}" list="${listId(c.k)}" placeholder="filter" aria-label="Filter ${esc(c.t)}"><datalist id="${listId(c.k)}">${choices[c.k].map(v => `<option value="${esc(v)}">`).join('')}</datalist></th>`).join('')}</tr></thead><tbody></tbody>${add ? `<tfoot><tr class="new"><th class="rn">+</th>${cols.map(c => `<td>${!add.fields.includes(c.k) ? '' : add.options?.[c.k]
+    <tr class="filter"><th class="rn"></th>${cols.map(c => `<th><button type="button" data-f="${c.k}" aria-haspopup="true" aria-label="Filter ${esc(c.t)}">filter</button></th>`).join('')}</tr></thead><tbody></tbody>${add ? `<tfoot><tr class="new"><th class="rn">+</th>${cols.map(c => `<td>${!add.fields.includes(c.k) ? '' : add.options?.[c.k]
       ? `<select data-new="${c.k}" aria-label="${esc(c.t)}">${add.options[c.k].map(o => `<option value="${esc(o)}">${esc(o || 'Pilih ' + c.t)}</option>`).join('')}</select>`
       : `<input data-new="${c.k}" aria-label="${esc(c.t)}" placeholder="${esc(c.t)} baru">`}</td>`).join('')}</tr></tfoot>` : ''}</table></div><div class="pager"><label>Baris per halaman <select data-size>${PER_PAGE.map(n => `<option value="${n}" ${n === per ? 'selected' : ''}>${n || 'Semua'}</option>`).join('')}</select></label><button data-go="-1" aria-label="Halaman sebelumnya">‹</button><span class="at"></span><button data-go="1" aria-label="Halaman berikutnya">›</button></div></div>`;
   let shown = rows;
@@ -45,8 +36,6 @@ export function grid(el, rows, cols, { name = 'data', onRow, add, date, edit, in
         const next = await reload({ ...range });
         if (mine !== turn || !el.isConnected) return;
         rows = next;
-        collect();
-        for (const c of cols) $('#' + listId(c.k), el).innerHTML = choices[c.k].map(v => `<option value="${esc(v)}">`).join('');
         draw();
       } catch (err) { await popup(err.message, { title: 'Gagal' }); draw(); }
     }, 500);
@@ -138,7 +127,7 @@ export function grid(el, rows, cols, { name = 'data', onRow, add, date, edit, in
   };
   const draw = () => {
     const inRange = r => !date || ((!range.from || date(r) >= range.from) && (!range.to || date(r) <= range.to));
-    const sorted = sortRows(rows.filter(r => inRange(r) && matches(r, cols, filters, known)), sort, dir);
+    const sorted = sortRows(rows.filter(r => inRange(r) && matches(r, cols, filters)), sort, dir);
     const built = listRows(sorted, group, opened, sort, dir), groups = built.groups;
     shown = built.shown;
     const paged = paginate(built.list, per, at), pages = paged.pages;
@@ -147,6 +136,11 @@ export function grid(el, rows, cols, { name = 'data', onRow, add, date, edit, in
     $('.pager .at', el).textContent = `Halaman ${at + 1} / ${pages}`;
     $('[data-go="-1"]', el).disabled = at === 0;
     $('[data-go="1"]', el).disabled = at === pages - 1;
+    for (const b of el.querySelectorAll('[data-f]')) {
+      const picked = filters[b.dataset.f];
+      b.textContent = !picked ? 'filter' : picked.size === 1 ? [...picked][0] : `${picked.size} dipilih`;
+      b.classList.toggle('on', !!picked);
+    }
     for (const th of el.querySelectorAll('th[data-k]')) th.dataset.sort = sort?.k === th.dataset.k ? (dir > 0 ? '▲' : '▼') : '';
     $('tbody', el).innerHTML = view.map(({ r, g, n }) => !r
       ? `<tr class="group" aria-expanded="${opened.has(g)}"><th class="rn"><i class="chev" aria-hidden="true"></i></th><td colspan="${cols.length}"><span>${esc(group.t)}: <b>${esc(g)}</b> <small>${n} baris</small></span></td></tr>`
@@ -156,15 +150,20 @@ export function grid(el, rows, cols, { name = 'data', onRow, add, date, edit, in
     for (const x of box.querySelectorAll('.hl')) x.classList.remove('hl');
   };
   el.oninput = e => {
-    const { f, d } = e.target.dataset;
+    const { d } = e.target.dataset;
     if ('size' in e.target.dataset) { per = Number(e.target.value); localStorage.setItem('vc_per', per); at = 0; return draw(); }
     if ('group' in e.target.dataset) return setGroup(e.target.value);
-    if (f) filters[f] = e.target.value.toLowerCase(); else if (d) range[d] = e.target.value; else return;
-    at = 0; draw();
-    if (d) refetch();
+    if (!d) return;
+    range[d] = e.target.value;
+    at = 0; draw(); refetch();
   };
   el.onclick = e => {
     if (e.target.closest('.editing')) return;
+    if (e.target.dataset.f) {
+      const col = cols.find(c => c.k === e.target.dataset.f);
+      return columnFilter(el, e.target, { title: col.t, values: filterValues(rows, cols, filters, col), selected: filters[col.k],
+        apply: picked => { filters[col.k] = picked; at = 0; draw(); }, sort: way => { sort = col; dir = way; at = 0; draw(); } });
+    }
     const k = e.target.dataset.k;
     if (k) { dir = sort?.k === k ? -dir : 1; sort = cols.find(c => c.k === k); at = 0; draw(); return; }
     if (e.target.dataset.go) { at += Number(e.target.dataset.go); draw(); box.scrollTop = 0; return; }

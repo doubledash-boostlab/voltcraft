@@ -15,7 +15,7 @@ import { splitByWarehouse, warehouseTotals, sortSheets } from '../web/domain/sto
 import { lastWeek, serverRange } from '../web/domain/dates.js';
 import { describeChange, stockEvent, userEvent } from '../web/domain/audit.js';
 import { yearlySales, yearOptions } from '../web/domain/sales.js';
-import { columns, matches, sortRows, listRows, paginate } from '../web/domain/table.js';
+import { columns, matches, filterValues, sortRows, listRows, paginate } from '../web/domain/table.js';
 import { cleanDesign } from '../web/domain/design.js';
 import { stockReport, orderReport, opnameReport, mergeCounts } from '../web/domain/reports.js';
 import { validate, toNumber } from '../web/domain/validate.js';
@@ -67,14 +67,17 @@ test('tanggal, audit, dan penjualan per tahun', () => {
   const y = yearlySales(quotes, 2026);
   assert.equal(y.piutang, 60);
   assert.deepEqual(y.perStatus.find(r => r.status === 'deal'), { status: 'deal', jumlah: 1, nilai: 100 });
+  const groups = yearlySales(['draft', 'terkirim', 'batal'].map(status => ({ date: '2026-01-01', status, total: 5, paid: 0 })), 2026).perStatus;
+  assert.deepEqual(groups.map(r => [r.status, r.jumlah, r.nilai]), [['draft', 2, 10], ['deal', 0, 0], ['hold', 0, 0], ['selesai', 0, 0], ['batal', 1, 5]]);
   assert.deepEqual(yearOptions([{ date: '2025-01-01' }], 2026), [2025, 2026, 2027, 2028]);
 });
 
 test('tabel: saring, urut, kelompok, halaman', () => {
   const [name, qty] = columns('name:Nama,qty:Jumlah');
   const rows = [{ name: 'b', qty: 10 }, { name: 'a', qty: 1 }];
-  const known = { qty: new Set(['1', '10']) };
-  assert.deepEqual(rows.filter(r => matches(r, [name, qty], { qty: '1' }, known)).map(r => r.name), ['a'], 'pilihan dropdown cocok persis');
+  assert.deepEqual(rows.filter(r => matches(r, [name, qty], { qty: new Set(['1']) })).map(r => r.name), ['a'], 'nilai yang dicentang cocok persis');
+  assert.deepEqual(filterValues(rows, [name, qty], { name: new Set(['b']) }, qty), ['10'], 'daftar mengikuti filter kolom lain');
+  assert.deepEqual(filterValues(rows, [name, qty], { name: new Set(['b']) }, name), ['a', 'b']);
   assert.deepEqual(sortRows(rows, qty, 1).map(r => r.qty), [1, 10]);
   assert.deepEqual(listRows(rows, null, new Set(), null, 1).list.map(x => x.n), [1, 2]);
   const grouped = listRows(rows, name, new Set(['a']), null, 1);
@@ -155,4 +158,13 @@ test('tabel quotation: nama, total, dan stok per baris', async () => {
   const [a, b, c] = lineInfo([{ sku: 'a', qty: 2 }, { sku: 'A', qty: 2, price: 50 }, { sku: 'X', qty: 1 }], items);
   assert.deepEqual([a.name, a.total, a.stock, a.short, b.total], ['Saklar', 200, 'kurang 1 (ada 3)', true, 100]);
   assert.equal(c.name, 'SKU tidak ada');
+});
+
+test('quotation dari denah: pilih lantai atau semua', async () => {
+  const { designLines, designFloors } = await import('../web/domain/quotation.js');
+  const data = { items: [{ sku: 'A', room: 'Tamu' }, { sku: 'A', room: 'Tamu', floor: 1 }, { sku: 'A', room: 'Tidur, Anak', floor: 2 }, { symbol: 'x', floor: 2 }] };
+  assert.deepEqual(designFloors(data), [1, 2]);
+  assert.deepEqual(designLines(data), [{ sku: 'A', room: 'Lantai 1 - Tamu', qty: 2 }, { sku: 'A', room: 'Lantai 2 - Tidur  Anak', qty: 1 }]);
+  assert.deepEqual(designLines(data, 2).map(l => l.qty), [1]);
+  assert.equal(designLines({ items: [{ sku: 'A', room: 'Tamu' }] })[0].room, 'Tamu', 'satu lantai tanpa awalan');
 });

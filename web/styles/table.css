@@ -5,7 +5,6 @@
 .xsheet > .bar input[type=date] { width:auto }
 .groupby { display:flex; font-size:12px }
 .groupby select { width:auto }
-tr.filter input[list]::-webkit-calendar-picker-indicator { opacity:1; cursor:pointer }
 .sheet td { position:relative }
 .sheet td.edit { cursor:text }
 .sheet td.editing { padding:0 }

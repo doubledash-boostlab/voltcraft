@@ -69,7 +69,7 @@ export function ask(title, fields, onOk, { side = true, submit = 'Simpan', previ
     let timer, turn = 0;
     const update = () => { clearTimeout(timer); timer = setTimeout(async () => {
       const mine = ++turn, text = await preview(Object.fromEntries(new FormData(form))).catch(e => e.message);
-      if (mine === turn) box.textContent = text;
+      if (mine === turn) box.replaceChildren(text); // teks atau elemen
     }, 500); };
     form.addEventListener('input', update);
     update();

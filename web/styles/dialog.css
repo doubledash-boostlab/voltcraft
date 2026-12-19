@@ -45,3 +45,6 @@ dialog.side footer .err:empty { display:none }
 .linefoot { display:flex; justify-content:space-between; gap:12px; align-items:center; margin-top:8px; font-weight:600 }
 
 .stockstate { margin:0 0 6px; font-weight:600 } .stockstate.aman { color:var(--ok) } .stockstate.bad { color:var(--bad) } .linescroll th:nth-child(7) { width:132px }
+#dlg .preview > div { white-space:normal } .preview p { margin:0 0 8px; display:flex; flex-wrap:wrap; gap:4px 20px } .preview p:last-child { margin:0 } .preview p.bad { color:var(--bad); font-weight:600 }
+.preview ul { margin:8px 0 0; padding-left:18px } .preview .linescroll { background:var(--card); font-weight:400 } .preview .linescroll table { min-width:560px; table-layout:auto } .preview .linescroll th { width:auto } .preview .linescroll td { padding:5px 8px }
+.linesource { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:8px } .linesource label { display:flex; align-items:center; gap:8px; margin:0 } #dlg .linesource select { width:auto; max-width:320px }

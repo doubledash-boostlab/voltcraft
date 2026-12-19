@@ -17,6 +17,7 @@ Harga: baris tanpa `price` memakai harga lama quotation itu; barang baru memakai
 
 ## Status
 draft → disetujui (owner/admin) → terkirim → deal (stok dipesan) → selesai (stok keluar).
+`deal` otomatis membuat tugas "Pekerjaan / Work <nomor>" (label = nomor quotation). Ditanya sudah dikerjakan atau belum: `lihat_tugas`.
 `hold` menunda (pesanan stok dilepas), `lanjut` mengembalikan. Sebelum `selesai` jalankan `cek_kebutuhan`; `wh` = gudang pengeluaran. Stok kurang ditolak: mutasi atau order dulu. `batal` kapan saja sebelum selesai. Konfirmasi sebelum `status_quotation`. Bila deal tetapi `stok_kurang` terisi, sampaikan dan usulkan pesan ke vendor.
 
 ## Pembayaran

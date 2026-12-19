@@ -5,6 +5,19 @@ export const parseLines = text => String(text || '').split('\n').map(s => s.trim
 });
 export const formatLines = lines => lines.map(l => [l.sku, l.qty, l.room || '', l.price || ''].join(', ')).join('\n');
 
+// Lantai yang punya barang di denah, dan baris quotation-nya (floor kosong = semua lantai).
+export const designFloors = data => [...new Set((data?.items || []).filter(i => i.sku).map(i => i.floor || 1))].sort((a, b) => a - b);
+export function designLines(data, floor) {
+  const many = designFloors(data).length > 1, by = {};
+  for (const i of [...(data?.items || [])].sort((a, b) => (a.floor || 1) - (b.floor || 1))) {
+    const f = i.floor || 1;
+    if (!i.sku || (floor && f !== floor)) continue;
+    const room = [many && `Lantai ${f}`, i.room].filter(Boolean).join(' - ').replace(/[,\n]/g, ' ');
+    (by[i.sku + '|' + room] ??= { sku: i.sku, room, qty: 0 }).qty++;
+  }
+  return Object.values(by);
+}
+
 // Aksesoris wajib (mis. driver) yang belum ada di daftar.
 export function missingAccessories(lines, items) {
   const need = {};

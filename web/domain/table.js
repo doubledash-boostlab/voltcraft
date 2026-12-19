@@ -5,13 +5,13 @@ export const columns = s => s.split(',').map(x => { const [k, t, m] = x.split(':
 export const cellText = (r, c) => { const v = r[c.k]; return v == null ? '' : typeof v === 'object' ? Object.entries(v).map(([a, b]) => `${a}:${b}`).join(' ') : String(v); };
 export const cellLabel = (r, c) => c.money ? rp(r[c.k]) : typeof r[c.k] === 'number' ? fmt(r[c.k]) : cellText(r, c);
 
-// pilihan dari dropdown cocok persis ("1" tidak ikut menampilkan "10"); ketikan bebas cocok sebagian
-export const matches = (r, cols, filters, known) => cols.every(c => {
-  const f = filters[c.k];
-  if (!f) return true;
-  const v = cellLabel(r, c).toLowerCase();
-  return c.k !== 'ts' && known[c.k].has(f) ? v === f : v.includes(f) || cellText(r, c).toLowerCase().includes(f);
-});
+// nilai satu sel di daftar filter (waktu diringkas per hari)
+export const filterValue = (r, c) => (c.k === 'ts' ? cellLabel(r, c).split(',')[0] : cellLabel(r, c)) || '(kosong)';
+// filters[kolom] = Set nilai yang dicentang; kolom tanpa filter lolos semua
+export const matches = (r, cols, filters) => cols.every(c => !filters[c.k] || filters[c.k].has(filterValue(r, c)));
+// seperti Excel: daftar nilai satu kolom mengikuti filter kolom lain
+export const filterValues = (rows, cols, filters, col) => [...new Set(rows.filter(r => matches(r, cols.filter(c => c !== col), filters)).map(r => filterValue(r, col)))]
+  .sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
 
 export const sortRows = (rows, sort, dir) => !sort ? rows
   : [...rows].sort((a, b) => dir * (typeof a[sort.k] === 'number' ? a[sort.k] - b[sort.k] : cellText(a, sort).localeCompare(cellText(b, sort), 'id', { numeric: true })));

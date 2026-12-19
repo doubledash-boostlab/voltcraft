@@ -46,6 +46,22 @@ async function order(need, done) {
   done();
 }
 
+// ringkasan di bawah form quotation: uang, tabel barang yang kurang (dan gudang mana yang punya), lalu catatan lain
+export async function quoteSummary({ money, notes, lines, wh, codes, stockOf }) {
+  const all = [wh, ...codes.filter(c => c !== wh)];
+  const stock = await Promise.all(all.map(async c => new Map((await stockOf(c)).map(i => [i.sku.toLowerCase(), i]))));
+  const want = new Map();
+  for (const l of lines) want.set(l.sku.toLowerCase(), (want.get(l.sku.toLowerCase()) || 0) + Number(l.qty));
+  const short = [...want].map(([key, need]) => ({ need, item: stock[0].get(key), have: stock.map(s => Number(s.get(key)?.available ?? 0)) }))
+    .filter(r => r.item && r.need > r.have[0]);
+  const box = document.createElement('div');
+  box.innerHTML = `<p>${money.map(([label, value]) => `<span>${esc(label)} <b>${esc(value)}</b></span>`).join('')}</p>`
+    + (short.length ? `<p class="bad">${short.length} barang kurang di gudang ${esc(wh)}</p><div class="linescroll"><table><thead><tr><th>SKU</th><th>Nama barang</th><th>Butuh</th><th>Kurang</th>${all.map(c => `<th>Ada di ${esc(c)}</th>`).join('')}</tr></thead><tbody>
+      ${short.map(r => `<tr><td>${esc(r.item.sku)}</td><td>${esc(r.item.name)}</td><td>${fmt(r.need)}</td><td class="bad">${fmt(r.need - r.have[0])}</td>${r.have.map(h => `<td>${fmt(h)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '')
+    + (notes.length ? `<ul>${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '');
+  return box;
+}
+
 export function stockPanel(box, need, done) {
   const codes = need.lines.length ? Object.keys(need.lines[0].per_wh).sort() : [];
   const open = !['selesai', 'batal'].includes(need.status);

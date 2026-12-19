@@ -1,10 +1,11 @@
 // Daftar barang quotation sebagai tabel. Nilai form tetap teks "SKU, qty, ruang, harga" di textarea tersembunyi.
 import { esc, fmt, rp } from '../domain/format.js';
-import { parseLines, formatLines, lineInfo } from '../domain/quotation.js';
+import { parseLines, formatLines, lineInfo, designFloors, designLines, missingAccessories } from '../domain/quotation.js';
 import { validate } from '../domain/validate.js';
 
 // stockOf(gudang) => daftar barang dengan sisa di gudang itu
-export const lineTable = (stockOf, warehouseKey) => (box, field, control) => {
+// source (opsional): { designs, id, load(id) => isi denah, pick(design) }
+export const lineTable = (stockOf, warehouseKey, source) => (box, field, control) => {
   const warehouse = () => control(warehouseKey);
   let lines = parseLines(field.value), items = [], turn = 0;
   const money = v => { const n = validate('money', v).value; return n === '' || Number.isNaN(Number(n)) ? undefined : Number(n); };
@@ -59,4 +60,24 @@ export const lineTable = (stockOf, warehouseKey) => (box, field, control) => {
   };
   warehouse()?.addEventListener('change', load);
   draw(); load();
+  if (!source?.designs.length) return;
+  // isi daftar dari denah: satu lantai atau semuanya
+  box.insertAdjacentHTML('afterbegin', `<div class="linesource"><label>Isi dari denah <select data-s="design"><option value="">Tanpa denah</option>${source.designs.map(d => `<option value="${d.id}" ${d.id === source.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></label>
+    <label>Lantai <select data-s="floor" disabled><option value="">Semua lantai</option></select></label></div>`);
+  const pick = box.querySelector('[data-s="design"]'), floorSel = box.querySelector('[data-s="floor"]');
+  let data = null;
+  const open = async () => {
+    data = pick.value ? await source.load(Number(pick.value)) : null;
+    const floors = designFloors(data);
+    floorSel.innerHTML = '<option value="">Semua lantai</option>' + floors.map(f => `<option value="${f}">Lantai ${f}</option>`).join('');
+    floorSel.disabled = floors.length < 2;
+  };
+  const fill = () => {
+    const next = designLines(data, Number(floorSel.value) || 0);
+    lines = [...next, ...missingAccessories(next, items)];
+    draw(); sync();
+  };
+  pick.addEventListener('change', async () => { await open(); source.pick(source.designs.find(d => d.id === Number(pick.value))); if (data) fill(); });
+  floorSel.addEventListener('change', fill);
+  if (pick.value) open();
 };
