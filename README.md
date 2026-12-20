@@ -26,6 +26,8 @@ Inventory, quotations, and smart home floor plans in one plugin for Claude Code 
 | Export | Stock, order, stock count, vendor and customer reports to Excel, kept in `Documents/VoltCraft` |
 | Follow-up | Email drafts and installation schedules through your own Gmail and Calendar connectors |
 
+Full feature list and version history: [docs/FITUR.md](docs/FITUR.md). From chat you can also ask for daily stock reports, an audit of recording mistakes, best-selling items, and quotes based on a similar past project.
+
 ## Requirements
 
 - [Node.js](https://nodejs.org) 20 or newer

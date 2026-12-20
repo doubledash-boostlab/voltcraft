@@ -88,5 +88,16 @@ Di laptop hal ini otomatis; dari HP kamu yang menjaganya.
 ## Rekap "ada yang kelewat?"
 Baca `quote.list`, `po.list`, `opname.list`, `task.list`, `dashboard`. Laporkan: quotation menunggu, deal belum keluar, belum lunas, PO belum diterima, opname draft, tugas lewat tenggat, stok menipis.
 
+## Laporan harian dan audit
+- `log.movements` dengan `since`, `until`, `limit` 5000. Tanggal dipotong dalam UTC: lebarkan sehari tiap sisi, lalu saring menurut Asia/Jakarta.
+- Cocokkan `ref` dengan `quote.list` (status, customer) dan `po.list`. Tampilkan per tanggal: referensi, status sekarang, SKU, jenis, jumlah, gudang, oleh.
+- Audit, sebut "perlu dicek": koreksi dan batal beserta alasan; keluar tanpa ref dan note; kemungkinan dobel; quotation selesai yang jumlah keluarnya beda; selesai belum lunas; perubahan data lewat `log.audit`. Sertakan id, waktu, akun.
+
+## Stok tipis, paling laku, progres, rekomendasi
+- Stok tipis: `items.list` `{"low": true}` dan PO berjalan.
+- Paling laku: `log.movements` keluar ber-ref quotation, jumlahkan per SKU, kurangi yang batal; 10 teratas.
+- Progres: `task.list` dan `quote.list`.
+- Proyek serupa: cari quotation deal/selesai yang mirip, `quote.get`, tawarkan barisnya sebagai draf dengan harga dan stok terbaru.
+
 ## Tidak bisa dari HP
 Membuat atau mengubah denah, export Excel, dan import file: pakai laptop atau web.

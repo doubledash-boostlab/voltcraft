@@ -24,6 +24,8 @@ Stok, quotation, dan denah smart home dalam satu plugin untuk Claude Code dan Co
 | Export | Laporan stok, order, opname, vendor, customer ke Excel; tersimpan di `Documents/VoltCraft` |
 | Follow up | Draf email dan jadwal pasang lewat konektor Gmail dan Calendar milikmu |
 
+Daftar fitur lengkap dan riwayat versi: [docs/FITUR.md](docs/FITUR.md). Dari chat juga bisa minta laporan stok harian, audit kesalahan pencatatan, barang paling laku, dan quotation dari proyek serupa.
+
 ## Kebutuhan
 
 - [Node.js](https://nodejs.org) 20 atau lebih baru
