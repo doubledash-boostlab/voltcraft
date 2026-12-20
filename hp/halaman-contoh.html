@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>VoltCraft Stok dan Quotation</title>
+<meta name="claude:search" content="Halaman baca saja untuk melihat stok per gudang dan status quotation VoltCraft dari HP atau tablet, dengan pencarian, saringan, dan tombol muat ulang.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f4f6fa; --card:#fff; --ink:#182033; --mut:#5f6b80; --line:#dde3ee; --acc:#2563eb; --bad:#c2261d }
+  @media (prefers-color-scheme:dark) { :root { --bg:#10131b; --card:#1a1e29; --ink:#e8ebf4; --mut:#9aa3b8; --line:#2c3243; --acc:#7aa2ff; --bad:#ff8a80 } }
+  :root[data-theme=dark] { --bg:#10131b; --card:#1a1e29; --ink:#e8ebf4; --mut:#9aa3b8; --line:#2c3243; --acc:#7aa2ff; --bad:#ff8a80 }
+  :root[data-theme=light] { --bg:#f4f6fa; --card:#fff; --ink:#182033; --mut:#5f6b80; --line:#dde3ee; --acc:#2563eb; --bad:#c2261d }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui, sans-serif }
+  main { max-width:720px; margin:0 auto; padding:16px }
+  h1 { font-size:20px; margin:0 0 12px }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px }
+  button, select, input[type=search] { min-height:44px; font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:10px; padding:0 14px }
+  button[aria-pressed=true] { background:var(--acc); border-color:var(--acc); color:var(--card) }
+  input[type=search] { flex:1; min-width:150px }
+  label.cek { display:flex; align-items:center; gap:8px; min-height:44px }
+  ul { list-style:none; margin:0; padding:0 }
+  li { display:flex; justify-content:space-between; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:8px }
+  li small { display:block; color:var(--mut) }
+  li b { white-space:nowrap; text-align:right; font-variant-numeric:tabular-nums }
+  .low b, #pesan.err { color:var(--bad) }
+  #pesan { color:var(--mut) }
+</style>
+</head>
+<body>
+<main>
+  <h1>VoltCraft</h1>
+  <div class="bar">
+    <button data-tab="stok" aria-pressed="true">Stok</button>
+    <button data-tab="quo" aria-pressed="false">Quotation</button>
+    <button id="ulang">Muat ulang</button>
+  </div>
+  <div class="bar">
+    <input type="search" id="cari" placeholder="Cari" aria-label="Cari">
+    <select id="saring" aria-label="Saring"></select>
+    <label class="cek" id="kotak"><input type="checkbox" id="tipis"> Menipis saja</label>
+  </div>
+  <p id="pesan" role="status">Memuat…</p>
+  <ul id="daftar"></ul>
+</main>
+<script>
+// Ganti dua nilai ini sebelum dipublikasikan. Jangan commit hasil gantinya.
+const PROJECT = 'PROJECT_ID', EMAIL = 'EMAIL';
+const $ = id => document.getElementById(id);
+let tab = 'stok', data = { stok: null, quo: null };
+
+// Hanya baca: transaksi read only, hanya fungsi rc.
+const AKSI = { stok: 'items.list', quo: 'quote.list' };
+const sql = aksi => `begin read only;
+select set_config('rc.email', '${EMAIL.replace(/'/g, "''")}', true);
+select rc('${aksi}', '{"_via": "halaman"}'::jsonb) as data;
+commit;`;
+
+function baca(payload) {
+  const text = typeof payload === 'string' ? payload : payload?.result ?? JSON.stringify(payload);
+  const found = String(text).match(/<untrusted-data-[^>]+>\s*(\[[\s\S]*\])\s*<\/untrusted-data/);
+  return (found ? JSON.parse(found[1]) : JSON.parse(text))[0].data;
+}
+
+async function muat() {
+  $('pesan').className = ''; $('pesan').textContent = 'Memuat…';
+  const mcp = await window.claude?.use('mcp');
+  if (!mcp) return gagal('Buka halaman ini di Claude, dengan konektor Supabase tersambung.');
+  try {
+    const hasil = await mcp.callTool('Supabase', 'execute_sql', { project_id: PROJECT, query: sql(AKSI[tab]) }, { cache: false });
+    data[tab] = baca(hasil.payload);
+    isiSaringan(); gambar();
+  } catch (e) {
+    data[tab] = null; $('daftar').replaceChildren();
+    gagal(e.code === 'server_not_connected' ? 'Konektor Supabase belum tersambung. Cek Settings → Connectors.'
+      : e.code === 'needs_reauth' ? 'Sambungkan ulang konektor Supabase di Settings → Connectors.'
+      : e.code === 'approval_required' ? 'Izin belum diberikan. Tekan Muat ulang lalu setujui.'
+      : 'Gagal memuat: ' + (e.message || e.code));
+  }
+}
+function gagal(text) { $('pesan').className = 'err'; $('pesan').textContent = text; }
+
+function isiSaringan() {
+  const nilai = tab === 'stok' ? [...new Set((data.stok || []).flatMap(x => Object.keys(x.per_gudang || {})))] : [...new Set((data.quo || []).map(x => x.status))];
+  const lama = $('saring').value;
+  $('saring').replaceChildren(new Option(tab === 'stok' ? 'Semua gudang' : 'Semua status', ''), ...nilai.sort().map(v => new Option(v, v)));
+  $('saring').value = nilai.includes(lama) ? lama : '';
+  $('kotak').hidden = tab !== 'stok';
+}
+
+function baris(judul, rincian, angka, tipis) {
+  const li = document.createElement('li'), kiri = document.createElement('div'), b = document.createElement('b'), s = document.createElement('small');
+  if (tipis) li.className = 'low';
+  kiri.textContent = judul; s.textContent = rincian; b.textContent = angka;
+  kiri.append(s); li.append(kiri, b);
+  return li;
+}
+
+function gambar() {
+  const q = $('cari').value.toLowerCase(), f = $('saring').value, rows = data[tab] || [];
+  const list = tab === 'stok'
+    ? rows.filter(x => `${x.sku} ${x.name}`.toLowerCase().includes(q) && (!$('tipis').checked || x.status !== 'aman'))
+      .map(x => baris(x.name, `${x.sku} · ${Object.entries(x.per_gudang || {}).map(([g, n]) => `${g} ${n}`).join(', ')}`, `${f ? x.per_gudang?.[f] ?? 0 : x.available} ${x.uom || ''}`, x.status !== 'aman'))
+    : rows.filter(x => `${x.number} ${x.customer} ${x.project || ''}`.toLowerCase().includes(q) && (!f || x.status === f))
+      .map(x => baris(`${x.number} · ${x.status}`, `${x.customer}${x.project ? ' · ' + x.project : ''} · ${x.date}`, 'Rp ' + Number(x.total).toLocaleString('id-ID')));
+  $('daftar').replaceChildren(...list);
+  $('pesan').className = ''; $('pesan').textContent = list.length ? `${list.length} baris` : 'Tidak ada yang cocok.';
+}
+
+for (const b of document.querySelectorAll('[data-tab]')) b.onclick = () => {
+  tab = b.dataset.tab; $('saring').value = '';
+  for (const x of document.querySelectorAll('[data-tab]')) x.setAttribute('aria-pressed', x === b);
+  if (data[tab]) { isiSaringan(); gambar(); } else { $('daftar').replaceChildren(); muat(); }
+};
+$('ulang').onclick = muat;
+$('cari').oninput = $('saring').onchange = $('tipis').onchange = () => data[tab] && gambar();
+muat();
+</script>
+</body>
+</html>

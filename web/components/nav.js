@@ -11,6 +11,7 @@ export function drawNav(name) {
     const [title, glyph, keys] = item, shown = keys.some(here) || localStorage.getItem('vc_nav_' + glyph) !== 'tutup';
     return `<div class="group"><button type="button" data-group="${glyph}" class="${keys.some(here) ? 'in' : ''}" aria-expanded="${shown}">${icon(glyph)}<span>${title}</span>${icon('chevron')}</button><div class="items" ${shown ? '' : 'hidden'}>${keys.map(link).join('')}</div></div>`;
   }).join('') + `<small class="version">VoltCraft v${VERSION}</small>`;
+  $('#nav a.on')?.scrollIntoView({ block: 'nearest', inline: 'center' }); // menu geser di HP: halaman aktif terlihat
   for (const toggle of $('#nav').querySelectorAll('.group > button')) toggle.onclick = () => {
     const show = toggle.getAttribute('aria-expanded') !== 'true';
     toggle.setAttribute('aria-expanded', show);

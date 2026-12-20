@@ -22,6 +22,7 @@
 | Log siapa mengubah apa, dengan detail | Ya | `siapa yang mengubah harga?` |
 | Export Excel | Ya | `export stok ke Excel` |
 | Chat dari HP (pemilik, lewat konektor Supabase) | – | `voltcraft cek stok` |
+| Halaman buatan sendiri di library Claude (pemilik, baca saja) | contoh: stok dan quotation | `buatkan halaman stok yang menipis` |
 
 Sebagian data (modal, fee, profit, log akun) hanya terlihat oleh owner/admin.
 
@@ -29,6 +30,7 @@ Sebagian data (modal, fee, profit, log akun) hanya terlihat oleh owner/admin.
 
 | Versi | Perubahan |
 |---|---|
+| 0.3.11 | Halaman sendiri di library Claude, menu HP satu baris, perbaikan nomor quotation di atas 999 |
 | 0.3.10 | Laporan stok harian, audit, barang paling laku, rekomendasi proyek serupa, daftar fitur |
 | 0.3.9 | Skill dilengkapi, rekap yang belum beres, skill untuk HP |
 | 0.3.8 | Pemakaian bersama: asal perubahan di log, muat ulang, revisi tidak saling menimpa, detail log |

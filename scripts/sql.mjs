@@ -11,6 +11,7 @@ const SUDAH_ADA = {
   '0004_log_rentang.sql': "to_regprocedure('public.rc_inventory(text,jsonb)') is not null",
   '0005_kode_gudang.sql': "exists (select 1 from pg_constraint where conname = 'kode_gudang_hanya_huruf_angka')",
   '0006_grup_brand.sql': "to_regclass('public.item_groups') is not null",
+  '0011_nomor_quotation.sql': "to_regprocedure('public.rc_quote_number()') is not null",
   '0010_revisi_aman.sql': "to_regprocedure('public.rc_hold(text,jsonb)') is not null",
   '0009_task_deal.sql': "to_regprocedure('public.rc_deal_task()') is not null",
   '0008_hold_proyek.sql': "exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'quotations' and column_name = 'hold_from')",

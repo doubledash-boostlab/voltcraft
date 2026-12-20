@@ -16,7 +16,7 @@
 
 /* sidebar tetap di tempat saat halaman digulir (layar lebar; di layar sempit menu ada di atas) */
 @media (min-width:901px) { nav { position:sticky; top:0; left:0; align-self:start; box-sizing:border-box; height:100vh; overflow-y:auto; overscroll-behavior:contain } }
-@media (max-width:900px) { body { display:block } nav { display:flex; flex-wrap:wrap; border-right:0; border-bottom:1px solid var(--line) } nav .brand { width:100%; padding-bottom:8px } main { padding:16px } .split { grid-template-columns:1fr } }
+@media (max-width:900px) { body { display:block } nav { display:flex; align-items:center; gap:2px; overflow-x:auto; padding:8px 10px; border-right:0; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5 } main { padding:16px } .split { grid-template-columns:1fr } }
 @media print { nav, .bar, .noprint { display:none } body { display:block; background:#fff } main { padding:0 } .doc { border:0; padding:0; max-width:none; box-shadow:none } }
 @media print { body.printing > :not(#printsheet) { display:none } body.printing #printsheet { display:block } #printsheet svg { width:100%; height:auto; max-height:96vh } @page { size:landscape; margin:8mm } }
 
@@ -28,3 +28,12 @@ input[list]::-webkit-calendar-picker-indicator { -webkit-appearance:none; appear
 tr.group[aria-expanded=false] .chev, details:not([open]) > summary::before { transform:rotate(-90deg) }
 summary { list-style:none } summary::-webkit-details-marker { display:none } summary::before { content:''; margin-right:6px }
 nav .group > button svg:last-child { width:18px; height:18px; color:#3b82f6; stroke-width:3 }
+
+/* HP dan tablet tegak: menu satu baris yang digeser, tombol cukup besar untuk jari */
+@media (max-width:900px) {
+  nav .brand, nav .group > button, nav .version { display:none }
+  nav .group, nav .group .items, nav .group .items[hidden] { display:contents }
+  nav a { flex:none; white-space:nowrap; margin:0; min-height:42px; box-sizing:border-box }
+  button, input, select { min-height:42px }
+  input[type=checkbox], input[type=radio] { min-height:0 }
+}

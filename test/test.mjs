@@ -312,7 +312,7 @@ test('pasang otomatis: tabel dibuat sekali, owner pertama terdaftar, proyek sala
   const cfg = { url: 'https://abc.supabase.co', email: 'a@b.co', db_url: 'postgresql://postgres.abc:x@pool:5432/postgres' };
   await migrate(cfg, async () => client);
   await migrate(cfg, async () => client);
-  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 10);
+  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 11);
   assert.deepEqual((await db.query('select email, role from members')).rows, [{ email: 'a@b.co', role: 'owner' }]);
   await assert.rejects(migrate({ ...cfg, db_url: 'postgresql://postgres.lain:x@pool:5432/postgres' }, async () => client), /bukan proyek/);
 });
@@ -475,4 +475,22 @@ test('skill HP: semua contoh aksi jalan di database, dengan bentuk SQL yang sama
     if (action === 'opname.save') vars.ID_OPNAME = out.id;
   }
   assert.equal((await db.query("select count(*)::int n from audit_log where via = 'chat (hp)'")).rows[0].n > 0, true);
+});
+
+test('nomor quotation tetap unik sesudah 999 dalam sebulan', async () => {
+  const { db, rpc } = await localDb();
+  await rpc('master.save', { entity: 'items', data: { sku: 'N1', name: 'x', sell_price: 1 } });
+  const make = () => rpc('quote.save', { customer: 'C', lines: [{ sku: 'N1', qty: 1 }] });
+  const first = await make();
+  await db.query('update quotations set number = $1 where number = $2', [first.number.replace(/\d+$/, '999'), first.number]);
+  const prefix = first.number.split('-')[0];
+  assert.deepEqual([(await make()).number, (await make()).number], [`${prefix}-1000`, `${prefix}-1001`]);
+});
+
+test('halaman contoh: hanya baca, dan SQL-nya jalan di database', async () => {
+  const page = readFileSync(new URL('../hp/halaman-contoh.html', import.meta.url), 'utf8');
+  const sql = new Function('EMAIL', 'return ' + page.match(/const sql = (aksi => `[\s\S]*?`);/)[1])('lokal@demo');
+  const { db } = await localDb();
+  for (const action of ['items.list', 'quote.list']) assert.ok(Array.isArray((await db.exec(sql(action))).at(-2).rows[0].data));
+  await assert.rejects(db.exec(sql('master.save').replace('{"_via": "halaman"}', '{"entity":"customers","data":{"name":"x"}}')), /read-only/);
 });

@@ -99,5 +99,8 @@ Baca `quote.list`, `po.list`, `opname.list`, `task.list`, `dashboard`. Laporkan:
 - Progres: `task.list` dan `quote.list`.
 - Proyek serupa: cari quotation deal/selesai yang mirip, `quote.get`, tawarkan barisnya sebagai draf dengan harga dan stok terbaru.
 
+## Halaman di library
+Diminta "buatkan halaman ...": buat artifact HTML memakai `halaman.html` di folder skill ini sebagai pola. Baca saja (`begin read only`, hanya `rc`), data ditulis dengan `textContent`, tampilan satu kolom. Konektor yang dideklarasikan: `Supabase` → `execute_sql`. Halaman privat, jangan dibagikan.
+
 ## Tidak bisa dari HP
 Membuat atau mengubah denah, export Excel, dan import file: pakai laptop atau web.
