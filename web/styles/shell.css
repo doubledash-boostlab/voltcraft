@@ -5,7 +5,7 @@ nav .brand svg { width:32px; height:32px; padding:6px; border-radius:9px; backgr
 nav a { display:flex; align-items:center; gap:11px; color:var(--mut); text-decoration:none; padding:9px 12px; border-radius:var(--radius); font-weight:500; margin-bottom:2px }
 nav a svg { width:18px; height:18px; flex:none }
 nav a:hover { background:var(--muted-bg); color:var(--ink) }
-nav a.on { background:var(--acc-soft); color:var(--acc); font-weight:600 }
+nav a.on { background:var(--acc-soft); color:var(--mut); font-weight:600 }
 main { padding:24px 28px; min-width:0 }
 
 /* kontrol */
@@ -13,5 +13,5 @@ main { padding:24px 28px; min-width:0 }
 .count { color:var(--mut) }
 button, input, select, textarea { font:inherit; padding:7px 12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); color:inherit }
 button { cursor:pointer; font-weight:500 } button:hover { background:var(--muted-bg) }
-button.primary { background:#2563eb; color:#fff; border-color:#2563eb } button.primary:hover { background:#1d4fd0 }
+button.primary { background:var(--mut); color:var(--bg); border-color:var(--mut) } button.primary:hover { background:#b4bdd0 }
 input:focus, select:focus, textarea:focus { outline:0; border-color:var(--acc); box-shadow:0 0 0 3px var(--ring) }

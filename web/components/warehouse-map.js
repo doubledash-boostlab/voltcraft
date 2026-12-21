@@ -14,19 +14,19 @@ export function gudangSvg(whs, items) {
   const blocks = data.map((d, i) => {
     const [cx, cy] = at(i), h = 26 + 74 * d.unit / max;
     const p = (x, y, z) => `${(cx + (x - y) * .866).toFixed(1)},${(cy + (x + y) * .5 - z).toFixed(1)}`;
-    const face = (pts, fill) => `<polygon points="${pts.map(v => p(...v)).join(' ')}" fill="${fill}" stroke="#45557a" stroke-width="1" stroke-linejoin="round"/>`;
-    const roof = [-40, -15, 10, 35].map(x => `<path d="M${p(x, -40, h)}L${p(x, 40, h)}" stroke="#45557a" fill="none"/>`).join('');
-    const doors = [-48, -16, 16].map(x => face([[x, 40, 0], [x + 20, 40, 0], [x + 20, 40, 17], [x, 40, 17]], '#3b76e8')).join('');
-    const strip = face([[65, -30, h - 16], [65, 30, h - 16], [65, 30, h - 8], [65, -30, h - 8]], '#8fb0f2');
+    const face = (pts, fill) => `<polygon points="${pts.map(v => p(...v)).join(' ')}" fill="${fill}" stroke="#4a4a50" stroke-width="1" stroke-linejoin="round"/>`;
+    const roof = [-40, -15, 10, 35].map(x => `<path d="M${p(x, -40, h)}L${p(x, 40, h)}" stroke="#4a4a50" fill="none"/>`).join('');
+    const doors = [-48, -16, 16].map(x => face([[x, 40, 0], [x + 20, 40, 0], [x + 20, 40, 17], [x, 40, 17]], '#9aa5bb')).join('');
+    const strip = face([[65, -30, h - 16], [65, 30, h - 16], [65, 30, h - 8], [65, -30, h - 8]], '#e6eaf2');
     const ty = cy - 52 - h - 56;
-    return `<g><title>${esc(d.name)}: ${fmt(d.unit)} unit, ${d.sku} SKU, ${rp(d.nilai)}</title><ellipse cx="${cx}" cy="${cy + 14}" rx="112" ry="40" fill="#2563eb" opacity=".07"/>
-      ${face([[-65, 40, 0], [65, 40, 0], [65, 40, h], [-65, 40, h]], '#27324a')}${face([[65, -40, 0], [65, 40, 0], [65, 40, h], [65, -40, h]], '#202a40')}
-      ${face([[-65, -40, h], [65, -40, h], [65, 40, h], [-65, 40, h]], '#333f5c')}${roof}${doors}${strip}
+    return `<g><title>${esc(d.name)}: ${fmt(d.unit)} unit, ${d.sku} SKU, ${rp(d.nilai)}</title><ellipse cx="${cx}" cy="${cy + 14}" rx="112" ry="40" fill="#9aa5bb" opacity=".07"/>
+      ${face([[-65, 40, 0], [65, 40, 0], [65, 40, h], [-65, 40, h]], '#2c2c31')}${face([[65, -40, 0], [65, 40, 0], [65, 40, h], [65, -40, h]], '#222226')}
+      ${face([[-65, -40, h], [65, -40, h], [65, 40, h], [-65, 40, h]], '#38383d')}${roof}${doors}${strip}
       <rect x="${cx - 82}" y="${ty}" width="164" height="56" rx="10" fill="var(--muted-bg)" stroke="var(--line)"/>
       <text class="wname" x="${cx}" y="${ty + 17}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">${esc(String(d.name || d.code).slice(0, 20))}</text>
       <text x="${cx}" y="${ty + 32}" text-anchor="middle" font-size="11" fill="var(--mut)">${fmt(d.unit)} unit, ${d.sku} SKU</text>
       <text x="${cx}" y="${ty + 48}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ok)">${rp(d.nilai)}</text></g>`;
   }).join('');
   const grid = Array.from({ length: 14 }, (_, i) => `<path d="M${i * 130 - 600} 0l600 346M${i * 130} 0l-600 346"/>`).join('');
-  return `<svg viewBox="0 0 ${W} 330" role="img" aria-label="Isi tiap gudang"><g stroke="#2563eb" stroke-opacity=".07">${grid}</g>${roads}${blocks}</svg>`;
+  return `<svg viewBox="0 0 ${W} 330" role="img" aria-label="Isi tiap gudang"><g stroke="#9aa5bb" stroke-opacity=".07">${grid}</g>${roads}${blocks}</svg>`;
 }
