@@ -5,4 +5,4 @@ export const TITLES = { po: 'Purchase order', opname: 'Stok opname', dashboard: 
 export const PAIRS = [['log', 'aktivitas']];
 export const MENU = { log: 'Log aktivitas' };
 // menu samping; ['Judul', ikon, [halaman]] = kelompok yang bisa dibuka-tutup
-export const NAV = ['dashboard', ['Master Data', 'master', ['vendor', 'customer', 'grup', 'brand']], ['Inventory', 'inventory', ['stok', 'po', 'opname']], ['Proyek', 'folder', ['proyek', 'denah', 'quotation']], 'team', 'log', 'pengaturan'];
+export const NAV = ['dashboard', ['Data', 'master', ['vendor', 'customer', 'grup', 'brand']], ['Inventory', 'inventory', ['stok', 'po', 'opname']], ['Proyek', 'folder', ['proyek', 'denah', 'quotation']], 'team', 'log', 'pengaturan'];

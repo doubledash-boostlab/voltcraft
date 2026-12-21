@@ -1,6 +1,6 @@
 .docinfo { margin:0 0 12px; color:var(--mut) } .docinfo b { color:var(--ink) }
 .chip-status { padding:2px 10px; border-radius:999px; border:1px solid var(--line); font-size:12px }
-.chip-status.dipesan { border-color:#2563eb; background:#2563eb26 }
+.chip-status.dipesan { border-color:#9aa5bb; background:#9aa5bb26 }
 .chip-status.diterima, .chip-status.selesai { border-color:#21a366; background:#21a36626 }
 .chip-status.batal { border-color:#ff4d5e; background:#ff4d5e22 }
 table.lines { width:100%; border-collapse:collapse; margin-bottom:12px }
@@ -18,7 +18,7 @@ table.lines tr[hidden] { display:none }
 .chips { display:flex; flex-wrap:wrap; gap:6px }
 .chips .chip { border-radius:999px; padding:5px 12px; font-size:12.5px; text-transform:capitalize }
 .chips .chip b { color:var(--mut); margin-left:4px; font-weight:600 }
-.chips .chip[aria-pressed=true] { border-color:#2563eb; background:#2563eb26 }
+.chips .chip[aria-pressed=true] { border-color:#9aa5bb; background:#9aa5bb26 }
 .people { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:14px }
 .people .empty { grid-column:1 / -1 }
 .person { position:relative; display:flex; flex-direction:column; align-items:center; gap:6px; padding:22px 14px 30px; min-width:0; text-align:center; font-weight:400; border-radius:14px; overflow:hidden;
@@ -60,7 +60,7 @@ nav .version { display:block; padding:12px 12px 0; font-size:11.5px; color:var(-
 .yearpick select { color:var(--ink); font-weight:600 }
 .lang { display:flex }
 .lang button { padding:5px 14px; margin-left:-1px; color:var(--mut) } .lang-card { margin-top:14px }
-.lang button[aria-pressed=true] { background:#2563eb; border-color:#2563eb; color:#fff }
+.lang button[aria-pressed=true] { background:#9aa5bb; border-color:#9aa5bb; color:#fff }
 
 nav .version { padding-top:8px }
 .viewswitch { display:flex; justify-content:flex-end; margin-bottom:8px }
@@ -72,12 +72,12 @@ nav .version { padding-top:8px }
 .tile span, .tile small { max-width:100%; overflow:hidden; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2 }
 .tile span { font-size:12.5px; line-height:1.3 }
 .tile small { font-size:11px; color:var(--mut) }
-.tile:hover { background:#60a5fa1f; border-color:#60a5fa55 }
-.tile[aria-selected=true] { background:#60a5fa38; border-color:#60a5fa }
+.tile:hover { background:#9aa5bb1f; border-color:#9aa5bb55 }
+.tile[aria-selected=true] { background:#9aa5bb38; border-color:#9aa5bb }
 .explorer .status { padding:6px 14px; background:var(--muted-bg); border-top:1px solid var(--line); font-size:12px; color:var(--mut); white-space:pre }
 dialog .field label > .star { display:inline; width:auto; margin:0; color:#ff4d5e }
 .loading { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; min-height:60vh; color:var(--mut) }
-.loading i { width:34px; height:34px; border:3px solid var(--line); border-top-color:#2563eb; border-radius:50%; animation:spin .7s linear infinite }
+.loading i { width:34px; height:34px; border:3px solid var(--line); border-top-color:#9aa5bb; border-radius:50%; animation:spin .7s linear infinite }
 @keyframes spin { to { transform:rotate(360deg) } }
 main.fade { animation:fade-in .35s ease-out }
 @keyframes fade-in { from { opacity:0 } }
@@ -130,7 +130,7 @@ td.num { text-align:right; font-variant-numeric:tabular-nums }
 .timeline li:last-child::before { bottom:auto; height:17px }
 .timeline .ok { --tone:var(--ok) } .timeline .bad { --tone:var(--bad) } .timeline .warn { --tone:var(--warn) } .timeline .info { --tone:var(--acc) }
 .timeline time { text-align:right; color:var(--mut); font-size:12px; padding-top:4px } .timeline time b { display:block; color:var(--ink) }
-.timeline i { position:relative; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:700; background:var(--tone); color:#0f131b }
+.timeline i { position:relative; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:700; background:var(--tone); color:var(--bg) }
 .timeline h3 { margin:0; padding:6px 0; font-size:13.5px }
 .timeline .card { background:var(--card); border-left:3px solid var(--tone); padding:8px 12px; display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center }
 .timeline p { margin:0; width:100%; overflow-wrap:anywhere } .timeline small { color:var(--mut) } .timeline button { margin-left:auto; padding:3px 10px }
@@ -143,5 +143,8 @@ table.lines thead th { position:sticky; top:0; background:var(--muted-bg); z-ind
 
 .timeline details { width:100% } .timeline summary { cursor:pointer; color:var(--acc); font-weight:600 }
 .timeline details table { margin:8px 0; white-space:normal; table-layout:fixed } .timeline details th, .timeline details td { vertical-align:top; overflow-wrap:anywhere; padding:5px 8px }
-.timeline details thead th:first-child { width:130px } .timeline mark { background:var(--acc-soft, #2563eb33); color:inherit; padding:0 3px }
+.timeline details thead th:first-child { width:130px } .timeline mark { background:var(--acc-soft, #9aa5bb33); color:inherit; padding:0 3px }
 .timeline pre { max-height:260px; overflow:auto; margin:6px 0 0; padding:10px; background:var(--muted-bg); font-size:11.5px; white-space:pre-wrap; overflow-wrap:anywhere }
+
+/* Figma: table header = light slate fill, dark text */
+.sheet thead th, table.lines thead th, table thead th { background:var(--mut); color:var(--card) }

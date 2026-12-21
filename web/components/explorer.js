@@ -4,7 +4,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 
 const sheet = inner => `<svg viewBox="0 0 48 56" aria-hidden="true"><path d="M4 2h28l12 12v40H4z" fill="#e9edf5"/><path d="M32 2v12h12z" fill="#b9c3d6"/>${inner}</svg>`;
 export const FILE_ICONS = {
-  denah: sheet('<path d="M11 22h26v24H11zM11 33h13V22M24 46v-8h13" fill="none" stroke="#2563eb" stroke-width="2.5"/>'),
+  denah: sheet('<path d="M11 22h26v24H11zM11 33h13V22M24 46v-8h13" fill="none" stroke="#9aa5bb" stroke-width="2.5"/>'),
   po: sheet('<path d="M10 24h4l4 16h14l4-12H16" fill="none" stroke="#e8990c" stroke-width="2.5"/><circle cx="21" cy="46" r="2.5" fill="#e8990c"/><circle cx="30" cy="46" r="2.5" fill="#e8990c"/>'),
   opname: sheet('<path d="M12 24h24v24H12z" fill="none" stroke="#8b5cf6" stroke-width="2.5"/><path d="M17 36l5 5 9-10" fill="none" stroke="#8b5cf6" stroke-width="3"/>'),
   quotation: sheet('<path d="M11 24h26M11 31h26M11 38h16" stroke="#8a93a8" stroke-width="2.5"/><rect x="11" y="43" width="26" height="7" fill="#21a366"/>'),

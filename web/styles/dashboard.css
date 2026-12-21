@@ -13,7 +13,7 @@ td.aman::before, td.menipis::before, td.habis::before, td.draft::before, td.dise
 .kpi { padding:14px 16px } .kpi small { display:block } .kpi b { display:block; font:800 24px/1.35 var(--head); white-space:nowrap }
 .kpi.money b { font-size:19px; line-height:1.75 } .kpi.alert b { color:var(--bad) } .kpi.caution b { color:var(--warn) }
 .hero { position:relative; margin-bottom:14px; padding:18px 18px 6px; overflow:hidden;
-  background:linear-gradient(180deg,var(--card),#121724) }
+  background:linear-gradient(180deg,var(--card),var(--bg)) }
 .hero svg { display:block; width:100%; max-height:320px }
 .hero svg text { font-family:var(--body) }
 .split { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:14px; margin-bottom:14px }

@@ -16,11 +16,11 @@ export const SYMBOLS = {
   tube: { name: 'Lampu TL', g: 'Lampu', z: 2.7, color: '#2f7d32', d: '<rect x="-1.6" y="-.4" width="3.2" height=".8"/>' },
   kipas: { name: 'Kipas plafon', g: 'Lampu', z: 2.6, color: '#555', d: c(.3) + l('M-1.8 -1.8L1.8 1.8M1.8 -1.8L-1.8 1.8') },
   exhaust: { name: 'Exhaust fan', g: 'Lampu', z: 2.2, color: '#555', d: c() + l('M-.6 -.6L.6 .6M.6 -.6L-.6 .6M0 -.8V.8M-.8 0H.8') },
-  stopkontak6: { name: 'Stop kontak 6A', g: 'Stop kontak & saklar', z: .45, color: '#1d4ed8', d: c() + l('M-.3 -.3V.3M.3 -.3V.3') },
-  stopkontak16: { name: 'Stop kontak 16A', g: 'Stop kontak & saklar', z: .45, color: '#1d4ed8', d: c() + l('M0 -1.2V-.2M-.3 .2V.5M.3 .2V.5') },
-  saklar: { name: 'Saklar 1 arah', g: 'Stop kontak & saklar', z: 1.35, color: '#1d4ed8', d: c(.35) + l('M.2 -.3L.8 -1.2H1.3') },
-  saklar2: { name: 'Saklar 2 arah', g: 'Stop kontak & saklar', z: 1.35, color: '#1d4ed8', d: c(.35) + l('M.2 -.3L.8 -1.2H1.3M-.2 .3L-.8 1.2H-1.3') },
-  saklar3: { name: 'Saklar 3 arah', g: 'Stop kontak & saklar', z: 1.35, color: '#1d4ed8', d: c(.35) + l('M.2 -.3L.8 -1.2H1.3M-.2 .3L-.8 1.2H-1.3M-.35 0H-1.3') },
+  stopkontak6: { name: 'Stop kontak 6A', g: 'Stop kontak & saklar', z: .45, color: '#555555', d: c() + l('M-.3 -.3V.3M.3 -.3V.3') },
+  stopkontak16: { name: 'Stop kontak 16A', g: 'Stop kontak & saklar', z: .45, color: '#555555', d: c() + l('M0 -1.2V-.2M-.3 .2V.5M.3 .2V.5') },
+  saklar: { name: 'Saklar 1 arah', g: 'Stop kontak & saklar', z: 1.35, color: '#555555', d: c(.35) + l('M.2 -.3L.8 -1.2H1.3') },
+  saklar2: { name: 'Saklar 2 arah', g: 'Stop kontak & saklar', z: 1.35, color: '#555555', d: c(.35) + l('M.2 -.3L.8 -1.2H1.3M-.2 .3L-.8 1.2H-1.3') },
+  saklar3: { name: 'Saklar 3 arah', g: 'Stop kontak & saklar', z: 1.35, color: '#555555', d: c(.35) + l('M.2 -.3L.8 -1.2H1.3M-.2 .3L-.8 1.2H-1.3M-.35 0H-1.3') },
   db: { name: 'Panel DB / MCB', g: 'Stop kontak & saklar', z: 1.6, color: '#b91c1c', d: '<rect x="-1.4" y="-.8" width="2.8" height="1.6"/>' + tx('DB') },
   panel: { name: 'Panel smart home', g: 'Smart home', z: 1.35, color: '#6d28d9', d: '<rect x="-1" y="-.8" width="2" height="1.6" rx=".25"/>' + tx('P') },
   gateway: { name: 'Gateway', g: 'Smart home', z: 2.2, color: '#6d28d9', d: '<rect x="-1" y="-.8" width="2" height="1.6" rx=".25"/>' + tx('GW') },
@@ -28,7 +28,7 @@ export const SYMBOLS = {
   sensor: { name: 'Sensor', g: 'Smart home', z: 2.5, color: '#6d28d9', d: l('M0 -1L1 .8H-1Z') },
   cctv: { name: 'CCTV', g: 'Smart home', z: 2.6, color: '#6d28d9', d: c(.6) + l('M.4 -.4L1.4 -1V1L.4 .4') },
   ap: { name: 'Access point', g: 'Smart home', z: 2.75, color: '#6d28d9', d: c(.25) + l('M-.8 -.3Q0 -1.2 .8 -.3M-.5 0Q0 -.6 .5 0') },
-  ac: { name: 'AC', g: 'Smart home', z: 2.3, color: '#0369a1', d: '<rect x="-1.6" y="-.6" width="3.2" height="1.2"/>' + tx('AC') },
+  ac: { name: 'AC', g: 'Smart home', z: 2.3, color: '#555555', d: '<rect x="-1.6" y="-.6" width="3.2" height="1.2"/>' + tx('AC') },
 };
 // Perabot: ukuran nyata dalam meter [lebar, panjang, tinggi].
 export const FURNITURE = {
@@ -267,7 +267,7 @@ export async function editor({ el, design, items: products, save, quote, check, 
     const openings = vis.openings.map(o => {
       const w = num(o.w), col = hi(o) || '#222';
       const door = `<rect x="${-w / 2}" y="-.1" width="${w}" height=".2" fill="#fff" stroke="none"/><path d="M${-w / 2} 0V${-w}" /><path d="M${-w / 2} ${-w}A${w} ${w} 0 0 1 ${w / 2} 0" stroke-dasharray=".08 .06" fill="none"/>`;
-      const win = `<rect x="${-w / 2}" y="-.09" width="${w}" height=".18" fill="#fff"/><path d="M${-w / 2} 0H${w / 2}" stroke="#2563eb"/>`;
+      const win = `<rect x="${-w / 2}" y="-.09" width="${w}" height=".18" fill="#fff"/><path d="M${-w / 2} 0H${w / 2}" stroke="#9aa5bb"/>`;
       return `<g data-o="${at('openings', o)}" transform="translate(${num(o.x)} ${num(o.y)}) rotate(${num(o.rot)})" stroke="${col}" stroke-width=".03">${o.kind === 'pintu' ? door : win}</g>`;
     }).join('');
     const drawing = wire ? [wire] : [];
