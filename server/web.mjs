@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'web');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 // hanya skrip dari server ini yang boleh jalan, dan halaman tidak boleh dibingkai situs lain
 const SECURITY = {
   'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -36,20 +36,20 @@ export function startWeb(port, rpc, token) {
       const { pathname, searchParams } = new URL(req.url, 'http://x');
       if (pathname === '/who') return send(200, { proof: sign(token, 'who', searchParams.get('n') || '') });
       if (req.method === 'POST' && req.url === '/rpc') {
-        const denied = { error: 'Ditolak. Buka web lewat link dari perintah "buka web voltcraft".' };
-        if (req.headers['x-voltcraft'] !== '1') return send(403, denied);
+        const denied = { error: 'Ditolak. Buka web lewat link dari perintah "buka web wirely".' };
+        if (req.headers['x-wirely'] !== '1') return send(403, denied);
         let raw = '';
         for await (const chunk of req) { raw += chunk; if (raw.length > 5e6) return send(413, { error: 'terlalu besar' }); }
         // browser mengirim token; proses lain mengirim tanda tangan isi permintaan (token tidak ikut)
-        const ts = req.headers['x-voltcraft-time'];
-        const ok = req.headers['x-voltcraft-token'] === token
-          || (Math.abs(Date.now() - ts) < 30000 && req.headers['x-voltcraft-sign'] === sign(token, 'rpc', ts + raw));
+        const ts = req.headers['x-wirely-time'];
+        const ok = req.headers['x-wirely-token'] === token
+          || (Math.abs(Date.now() - ts) < 30000 && req.headers['x-wirely-sign'] === sign(token, 'rpc', ts + raw));
         if (!ok) return send(403, denied);
         const { action, p } = JSON.parse(raw);
         return send(200, { data: await rpc(action, p) });
       }
       const url = pathname;
-      if (url === '/config.js') return send(200, 'window.VOLTCRAFT = { mode: "local" };', 'text/javascript');
+      if (url === '/config.js') return send(200, 'window.WIRELY = { mode: "local" };', 'text/javascript');
       const file = staticFile(url);
       if (!file) return send(404, { error: 'tidak ada' });
       return send(200, await readFile(file), TYPES[path.extname(file)]);

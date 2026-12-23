@@ -1,14 +1,14 @@
 {
-  "name": "voltcraft",
+  "name": "wirely",
   "owner": {
     "name": "BoostechLab"
   },
   "plugins": [
     {
-      "name": "voltcraft",
+      "name": "wirely",
       "source": "./",
       "description": "Inventory, quotation, dan denah smart home."
     }
   ],
-  "description": "VoltCraft: stok, denah smart home, dan quotation"
+  "description": "Wirely: stok, denah smart home, dan quotation"
 }

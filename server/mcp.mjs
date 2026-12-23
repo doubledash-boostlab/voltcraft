@@ -5,14 +5,14 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
-import { backend } from './backend.mjs';
+import { backend, keep, HOME } from './backend.mjs';
 import { xlsx } from '../web/xlsx.js';
 import { designLines, missingAccessories } from '../web/domain/quotation.js';
 import { cleanDesign } from '../web/domain/design.js';
 import { stockReport, orderReport, opnameReport, mergeCounts } from '../web/domain/reports.js';
 
 // "rak" laporan: semua export tanpa out tersimpan di sini supaya bisa dibuka lagi
-const LIBRARY = path.join(homedir(), 'Documents', 'VoltCraft');
+const LIBRARY = keep(path.join(homedir(), 'Documents', 'Wirely'), path.join(homedir(), 'Documents', 'VoltCraft'));
 
 const S = { type: 'string' }, N = { type: 'number' }, B = { type: 'boolean' };
 const lines = { type: 'array', items: { type: 'object', properties: { sku: S, qty: N, room: S, price: N }, required: ['sku', 'qty'] } };
@@ -47,9 +47,9 @@ const TOOLS = [
   ['lihat_opname', 'Daftar stok opname dengan jumlah sistem dan fisik per barang. Filter id atau status.', obj({ id: N, status: { enum: ['draft', 'selesai', 'batal'] } }), null],
   ['simpan_opname', 'Mulai stok opname satu gudang (warehouse), atau isi hasil hitung (id, lines sku + counted). Boleh sebagian; hitungan lain tidak hilang.', obj({ id: N, warehouse: S, note: S, lines: { type: 'array', items: obj({ sku: S, counted: N }, ['sku', 'counted']) } }), 'opname.save', true],
   ['status_opname', 'Selesaikan stok opname (stok dikoreksi sesuai hitungan fisik) atau batalkan. Tampilkan selisih dan konfirmasi dulu.', obj({ id: N, status: { enum: ['selesai', 'batal'] } }, ['id', 'status']), 'opname.status', true],
-  ['export_excel', 'Simpan laporan ke file .xlsx di Documents/VoltCraft. report: stok, order, opname, log, vendor, customer, atau quotation (isi number). order/opname bisa dibatasi dengan id.', obj({ report: { enum: ['stok', 'order', 'opname', 'log', 'vendor', 'customer', 'quotation'] }, number: S, id: N, out: S }, ['report']), null],
-  ['daftar_laporan', 'File laporan Excel yang pernah dibuat (Documents/VoltCraft), terbaru dulu.', obj(), null],
-  ['buka_web', 'Alamat web VoltCraft (tabel, dashboard, quotation, denah 2D/3D).', obj(), null],
+  ['export_excel', 'Simpan laporan ke file .xlsx di Documents/Wirely. report: stok, order, opname, log, vendor, customer, atau quotation (isi number). order/opname bisa dibatasi dengan id.', obj({ report: { enum: ['stok', 'order', 'opname', 'log', 'vendor', 'customer', 'quotation'] }, number: S, id: N, out: S }, ['report']), null],
+  ['daftar_laporan', 'File laporan Excel yang pernah dibuat (Documents/Wirely), terbaru dulu.', obj(), null],
+  ['buka_web', 'Alamat web Wirely (tabel, dashboard, quotation, denah 2D/3D).', obj(), null],
 ];
 
 // Tool chat bisa dipengaruhi isi dokumen/email, jadi akses file dibatasi:
@@ -90,7 +90,7 @@ async function run(name, args) {
   const { rpc, url, mode } = await backend();
   const call = (action, p) => rpc(action, { ...p, _via: via });
   if (name === 'buka_web') return { url, mode, ...(mode === 'lokal'
-    ? { catatan: 'Data lokal di ~/.voltcraft/db (belum tersambung Supabase).', cara_sambung: `node "${fileURLToPath(new URL('../scripts/connect.mjs', import.meta.url))}"` }
+    ? { catatan: `Data lokal di ${path.join(HOME, 'db')} (belum tersambung Supabase).`, cara_sambung: `node "${fileURLToPath(new URL('../scripts/connect.mjs', import.meta.url))}"` }
     : { catatan: 'Tersambung Supabase.' }) };
   if (name === 'simpan_quotation' || (name === 'cek_kebutuhan' && args.design_id)) args = await quoteArgs(call, args);
   if (name === 'lihat_quotation') return args.number ? call('quote.get', args) : call('quote.list', args);
@@ -148,7 +148,7 @@ createInterface({ input: process.stdin }).on('line', async line => {
   const { id, method, params = {} } = msg;
   if (id === undefined) return; // notifikasi
   if (method === 'initialize' && params.clientInfo?.name) via = `chat (${String(params.clientInfo.name).slice(0, 40)})`;
-  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'voltcraft', version: '0.3.11' } });
+  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'wirely', version: '0.3.12' } });
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: TOOLS.map(([name, description, inputSchema, , writes]) => ({ name, description, inputSchema, annotations: { readOnlyHint: !writes && name !== 'export_excel' } })) });
   if (method !== 'tools/call') return reply(id, null, { code: -32601, message: 'method tidak dikenal' });

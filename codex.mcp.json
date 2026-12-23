@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "voltcraft": { "command": "node", "args": ["./server/mcp.mjs"], "cwd": "." }
+    "wirely": { "command": "node", "args": ["./server/mcp.mjs"], "cwd": "." }
   }
 }

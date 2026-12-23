@@ -104,12 +104,12 @@ test('kunci akses seperti di Supabase: hanya rc() untuk yang login', async () =>
 });
 
 test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
-  const home = await mkdtemp(path.join(tmpdir(), 'voltcraft-'));
+  const home = await mkdtemp(path.join(tmpdir(), 'wirely-'));
   const { HOME } = await import('../server/backend.mjs');
   const { symlink } = await import('node:fs/promises');
   await symlink(path.join(HOME, 'deps'), path.join(home, 'deps'));
   const proc = spawn('node', [fileURLToPath(new URL('../server/mcp.mjs', import.meta.url))], {
-    env: { ...process.env, VOLTCRAFT_HOME: home, VOLTCRAFT_PORT: '4391' }, stdio: ['pipe', 'pipe', 'inherit'],
+    env: { ...process.env, WIRELY_HOME: home, WIRELY_PORT: '4391' }, stdio: ['pipe', 'pipe', 'inherit'],
   });
   const waiting = new Map();
   createInterface({ input: proc.stdout }).on('line', l => { const m = JSON.parse(l); waiting.get(m.id)?.(m.result); });
@@ -149,15 +149,15 @@ test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
     const { origin, searchParams } = new URL(web.url);
     const token = searchParams.get('k');
     const body = '{"action":"me","p":{}}';
-    const rpc = headers => fetch(origin + '/rpc', { method: 'POST', headers: { 'x-voltcraft': '1', ...headers }, body });
+    const rpc = headers => fetch(origin + '/rpc', { method: 'POST', headers: { 'x-wirely': '1', ...headers }, body });
     assert.equal((await fetch(web.url)).status, 200);
-    assert.equal((await rpc({ 'x-voltcraft-token': token })).status, 200);
+    assert.equal((await rpc({ 'x-wirely-token': token })).status, 200);
     assert.equal((await rpc({})).status, 403, 'tanpa token ditolak');
-    assert.equal((await rpc({ 'x-voltcraft-token': 'salah' })).status, 403);
+    assert.equal((await rpc({ 'x-wirely-token': 'salah' })).status, 403);
     const ts = String(Date.now());
-    assert.equal((await rpc({ 'x-voltcraft-time': ts, 'x-voltcraft-sign': sign(token, 'rpc', ts + body) })).status, 200);
+    assert.equal((await rpc({ 'x-wirely-time': ts, 'x-wirely-sign': sign(token, 'rpc', ts + body) })).status, 200);
     const { proof } = await (await fetch(origin + '/who?n=' + encodeURIComponent(ts + body))).json();
-    assert.equal((await rpc({ 'x-voltcraft-time': ts, 'x-voltcraft-sign': proof })).status, 403, 'jawaban /who tidak bisa dipakai');
+    assert.equal((await rpc({ 'x-wirely-time': ts, 'x-wirely-sign': proof })).status, 403, 'jawaban /who tidak bisa dipakai');
     assert.equal((await fetch(origin + '/../server/mcp.mjs')).status, 404);
     await assert.rejects(tool('import_barang', { file: path.join(home, 'web-token'), commit: false }), /harus .json/);
     await assert.rejects(tool('import_barang', { file: '/hosts.json', commit: false }), /tidak diizinkan/);
@@ -329,9 +329,9 @@ test('sambung satu langkah: config tersimpan hanya kalau login berhasil', async 
     });
   });
   await new Promise(r => fake.listen(4393, '127.0.0.1', r));
-  const home = await mkdtemp(path.join(tmpdir(), 'voltcraft-'));
+  const home = await mkdtemp(path.join(tmpdir(), 'wirely-'));
   const run = password => new Promise(done => {
-    const proc = spawn('node', [fileURLToPath(new URL('../scripts/connect.mjs', import.meta.url))], { env: { ...process.env, VOLTCRAFT_HOME: home } });
+    const proc = spawn('node', [fileURLToPath(new URL('../scripts/connect.mjs', import.meta.url))], { env: { ...process.env, WIRELY_HOME: home } });
     proc.stdin.end(`http://127.0.0.1:4393\nanon\na@b.co\n${password}\n\n`);
     proc.on('exit', done);
   });
@@ -349,7 +349,7 @@ test('koneksi database selalu memeriksa sertifikat server', async () => {
   const ca = fileURLToPath(new URL('../package.json', import.meta.url));
   const o = await pgOptions({ db_url: 'postgresql://postgres.abc:x@pool:5432/postgres?sslmode=no-verify', db_ca: ca });
   assert.equal(o.ssl.rejectUnauthorized, true);
-  assert.match(o.ssl.ca, /voltcraft/);
+  assert.match(o.ssl.ca, /wirely/);
   assert.doesNotMatch(o.connectionString, /sslmode/);
   await assert.rejects(pgOptions({ db_url: 'postgresql://x@pool/postgres' }), /sertifikat/);
 });
@@ -453,7 +453,7 @@ test('skill: semua tool chat dibahas, tidak ada nama tool karangan', async () =>
 });
 
 test('skill HP: semua contoh aksi jalan di database, dengan bentuk SQL yang sama', async () => {
-  const skill = readFileSync(new URL('../hp/voltcraft-hp/SKILL.md', import.meta.url), 'utf8');
+  const skill = readFileSync(new URL('../hp/wirely-hp/SKILL.md', import.meta.url), 'utf8');
   const { db, rpc } = await localDb();
   await rpc('master.save', { entity: 'items', data: { sku: 'A1', name: 'lampu', sell_price: 1000, cost: 500 } });
   await rpc('master.save', { entity: 'warehouses', data: { code: 'SBY', name: 'SBY' } });
@@ -493,4 +493,12 @@ test('halaman contoh: hanya baca, dan SQL-nya jalan di database', async () => {
   const { db } = await localDb();
   for (const action of ['items.list', 'quote.list']) assert.ok(Array.isArray((await db.exec(sql(action))).at(-2).rows[0].data));
   await assert.rejects(db.exec(sql('master.save').replace('{"_via": "halaman"}', '{"entity":"customers","data":{"name":"x"}}')), /read-only/);
+});
+
+test('nama lama: folder VoltCraft tetap dipakai sampai folder Wirely ada', async () => {
+  const { keep } = await import('../server/backend.mjs');
+  const ada = fileURLToPath(new URL('.', import.meta.url)), tidak = ada + 'tidak-ada';
+  assert.equal(keep(tidak, ada), ada);
+  assert.equal(keep(ada, tidak), ada);
+  assert.equal(keep(tidak, tidak + '2'), tidak);
 });

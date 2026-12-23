@@ -13,7 +13,7 @@ Per tanggal dan audit: skill `laporan-harian`.
 5. `sku_tanpa_harga` > 0: nilai stok belum lengkap, katakan.
 6. "Siapa yang mengubah": `log_stok` (stok) dan `log_aktivitas` (data lain). Sebutkan akun (`actor`), waktu, dan lewat apa (`via`).
 7. Proyek: `cek_proyek`, `lihat_tugas`, `lihat_order` dengan `quotation`.
-8. Data order, stok, opname: tabel markdown, lalu `export_excel`. File di `Documents/VoltCraft`; `daftar_laporan` untuk yang lama.
+8. Data order, stok, opname: tabel markdown, lalu `export_excel`. File di `Documents/Wirely`; `daftar_laporan` untuk yang lama.
 9. Grafik: `buka_web` → `<url>#/dashboard`.
 
 ## Stok tipis

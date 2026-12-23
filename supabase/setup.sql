@@ -1,4 +1,4 @@
--- VoltCraft: install baru DAN update. Tempel seluruh file ini di Supabase SQL Editor, lalu Run.
+-- Wirely: install baru DAN update. Tempel seluruh file ini di Supabase SQL Editor, lalu Run.
 -- Aman dijalankan berulang: hanya bagian yang belum terpasang yang dijalankan, data tidak dihapus.
 -- Gagal di tengah = tidak ada yang berubah.
 -- File ini dibuat otomatis (npm run sql). Jangan diedit; ubah lewat supabase/migrations/.
@@ -17,7 +17,7 @@ do $setup$ begin
       insert into rc_migrations values ('0001_voltcraft.sql');
     else
     execute $rcmig$
--- VoltCraft v0.1. Jalankan di Supabase (SQL Editor) atau otomatis di database lokal.
+-- Wirely v0.1. Jalankan di Supabase (SQL Editor) atau otomatis di database lokal.
 -- Semua akses lewat satu fungsi rc(action, p). Tabel tertutup untuk klien (RLS tanpa policy).
 
 create table members (

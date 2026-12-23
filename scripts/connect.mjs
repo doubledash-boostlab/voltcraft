@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Sambungkan komputer ini ke Supabase: tanya, cek login, baru simpan ~/.voltcraft/config.json.
+// Sambungkan komputer ini ke Supabase: tanya, cek login, baru simpan ~/.wirely/config.json.
 // Dijalankan pengguna di terminalnya sendiri, supaya password tidak pernah lewat chat.
 import { readFile, writeFile, mkdir, chmod } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -24,7 +24,7 @@ async function ask(label, { hidden = false, was = '' } = {}) {
 }
 
 try {
-  console.log('Sambungkan VoltCraft ke Supabase. Laptop lain dengan akun yang sama: isi nilai yang sama.\n');
+  console.log('Sambungkan Wirely ke Supabase. Laptop lain dengan akun yang sama: isi nilai yang sama.\n');
   const url = (await ask('Project URL (https://xxxx.supabase.co)', { was: old.url })).replace(/\/+$/, '');
   if (!/^(https:\/\/|http:\/\/127\.0\.0\.1)/.test(url)) throw new Error('URL harus diawali https://');
   const anon_key = await ask('anon / publishable key (JANGAN service_role)', { was: old.anon_key });

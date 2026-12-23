@@ -1,9 +1,9 @@
 ---
 name: kembangkan
-description: Gunakan saat pengguna mau menambah atau mengubah fitur VoltCraft (simbol denah, perabot, halaman web, kolom, aksi, tool chat, skill). Contoh "tambah simbol AC cassette", "tambah halaman purchase order".
+description: Gunakan saat pengguna mau menambah atau mengubah fitur Wirely (simbol denah, perabot, halaman web, kolom, aksi, tool chat, skill). Contoh "tambah simbol AC cassette", "tambah halaman purchase order".
 ---
 
-# Mengembangkan VoltCraft
+# Mengembangkan Wirely
 
 Folder plugin adalah dua tingkat di atas file ini. Kerjakan di salinan repo milik pengguna (hasil `git clone`), bukan di cache plugin.
 

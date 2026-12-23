@@ -1,10 +1,10 @@
 ---
-name: voltcraft-hp
-description: VoltCraft dari HP atau claude.ai lewat konektor Supabase - cek stok, catat stok, quotation, deal, keluarkan barang, pembayaran, order, opname, tugas, rekap. Pakai untuk "cek stok", "buatkan quo", "barang masuk", "sudah bayar", "ada yang kelewat?".
+name: wirely-hp
+description: Wirely dari HP atau claude.ai lewat konektor Supabase - cek stok, catat stok, quotation, deal, keluarkan barang, pembayaran, order, opname, tugas, rekap. Pakai untuk "cek stok", "buatkan quo", "barang masuk", "sudah bayar", "ada yang kelewat?".
 ---
-# VoltCraft dari HP
+# Wirely dari HP
 
-Project Supabase: `PROJECT_ID` · Akun VoltCraft: `EMAIL`
+Project Supabase: `PROJECT_ID` · Akun Wirely: `EMAIL`
 Skill ini hanya untuk pemilik akun itu. Butuh konektor Supabase aktif.
 
 ## Satu-satunya cara mengakses data

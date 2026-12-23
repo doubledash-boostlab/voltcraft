@@ -1,6 +1,6 @@
 ---
 name: halaman
-description: Buat halaman HTML sendiri (artifact di library Claude) yang menampilkan data VoltCraft langsung dari Supabase, bisa dibuka di HP atau tablet dan di-refresh. Pakai untuk "buatkan halaman stok", "dashboard sendiri", "tampilan quotation untuk HP".
+description: Buat halaman HTML sendiri (artifact di library Claude) yang menampilkan data Wirely langsung dari Supabase, bisa dibuka di HP atau tablet dan di-refresh. Pakai untuk "buatkan halaman stok", "dashboard sendiri", "tampilan quotation untuk HP".
 ---
 # Halaman buatan sendiri
 
@@ -15,4 +15,4 @@ Contoh yang sudah jadi: `hp/halaman-contoh.html` di folder plugin (dua tingkat d
 6. Nilai project dan email hanya ada di halaman yang dipublikasikan, tidak di repo.
 
 ## Publikasikan
-Terbitkan sebagai artifact privat, lalu deklarasikan konektor: server `Supabase`, tool `execute_sql`. Katakan kepada pengguna: halaman memakai konektor milik pembukanya, yang berakses penuh ke database, jadi jangan dibagikan. Butuh tim: pakai web VoltCraft.
+Terbitkan sebagai artifact privat, lalu deklarasikan konektor: server `Supabase`, tool `execute_sql`. Katakan kepada pengguna: halaman memakai konektor milik pembukanya, yang berakses penuh ke database, jadi jangan dibagikan. Butuh tim: pakai web Wirely.

@@ -1,17 +1,17 @@
 {
-  "name": "voltcraft",
-  "version": "0.3.11",
+  "name": "wirely",
+  "version": "0.3.12",
   "description": "Stok multi gudang, vendor, customer, team, quotation, dashboard, dan denah smart home 2D/3D.",
   "author": { "name": "BoostechLab" },
   "skills": "./skills/",
   "mcpServers": "./codex.mcp.json",
   "interface": {
-    "displayName": "VoltCraft",
+    "displayName": "Wirely",
     "shortDescription": "Stok, quotation, dan denah smart home",
     "longDescription": "Cek stok, mutasi gudang, quotation, dashboard, dan denah 2D/3D lewat chat dan web.",
     "developerName": "BoostechLab",
     "category": "Productivity",
     "capabilities": ["Interactive", "Read", "Write"],
-    "defaultPrompt": ["Cek barang yang stoknya habis", "Buatkan quotation", "Buka web VoltCraft"]
+    "defaultPrompt": ["Cek barang yang stoknya habis", "Buatkan quotation", "Buka web Wirely"]
   }
 }

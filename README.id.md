@@ -1,4 +1,4 @@
-# VoltCraft
+# Wirely
 
 [English](README.md) · **Bahasa Indonesia**
 
@@ -21,7 +21,7 @@ Stok, quotation, dan denah smart home dalam satu plugin untuk Claude Code dan Co
 | Tabel | Filter kolom seperti Excel dan export Excel |
 | Order barang | Purchase order ke vendor dari chat atau web, terima barang, data order |
 | Stok opname | Hitung fisik gudang, lihat selisih, koreksi |
-| Export | Laporan stok, order, opname, vendor, customer ke Excel; tersimpan di `Documents/VoltCraft` |
+| Export | Laporan stok, order, opname, vendor, customer ke Excel; tersimpan di `Documents/Wirely` |
 | Follow up | Draf email dan jadwal pasang lewat konektor Gmail dan Calendar milikmu |
 
 Daftar fitur lengkap dan riwayat versi: [docs/FITUR.md](docs/FITUR.md). Dari chat juga bisa minta laporan stok harian, audit kesalahan pencatatan, barang paling laku, dan quotation dari proyek serupa.
@@ -40,7 +40,7 @@ Daftar fitur lengkap dan riwayat versi: [docs/FITUR.md](docs/FITUR.md). Dari cha
 claude plugin marketplace add doubledash-boostlab/voltcraft
 ```
 ```bash
-claude plugin install voltcraft@voltcraft
+claude plugin install wirely@wirely
 ```
 
 ### Codex
@@ -49,7 +49,7 @@ claude plugin install voltcraft@voltcraft
 codex plugin marketplace add doubledash-boostlab/voltcraft
 ```
 ```bash
-codex plugin add voltcraft@voltcraft
+codex plugin add wirely@wirely
 ```
 
 ## Siapkan Supabase dulu (sekali saja)
@@ -58,7 +58,7 @@ Tanpa langkah ini plugin tetap jalan, tetapi data hanya tersimpan di komputermu.
 
 1. Buat project di [supabase.com](https://supabase.com).
 2. Authentication → Add user (email dan password). **Wajib:** matikan *Allow new users to sign up*, karena hak akses dicocokkan lewat email.
-3. Di chat ketik `sambungkan voltcraft ke supabase`, lalu jalankan perintah yang diberikan di terminal. Isi:
+3. Di chat ketik `sambungkan wirely ke supabase`, lalu jalankan perintah yang diberikan di terminal. Isi:
    - Project URL dan anon key (Project Settings → API; jangan `service_role`)
    - email dan password user tadi
    - connection string dari tombol **Connect** → **Session pooler**, lalu password database
@@ -76,7 +76,7 @@ Rincian: [docs/PASANG.md](docs/PASANG.md).
 ## Mulai
 
 1. Buka sesi baru.
-2. Ketik `buka web voltcraft`. Pemakaian pertama perlu internet dan sekitar satu menit.
+2. Ketik `buka web wirely`. Pemakaian pertama perlu internet dan sekitar satu menit.
 3. Buka link lengkap yang diberikan.
 4. Di Dashboard, klik **Muat data contoh**. Harga contoh adalah karangan.
 
@@ -110,26 +110,36 @@ Semua komputer dan aplikasi yang tersambung ke project Supabase yang sama meliha
 
 ## Dari HP (khusus pemilik)
 
-Plugin berjalan di komputer. Untuk chat dari aplikasi Claude di HP, sambungkan konektor **Supabase** di claude.ai lalu unggah skill di `hp/voltcraft-hp/` (ganti dulu `PROJECT_ID` dan `EMAIL`, lalu zip foldernya). Konektor itu punya akses penuh ke database, jadi pakai hanya untuk akun pemilik dan baca setiap permintaan izin. Anggota tim memakai web atau plugin. Denah, export Excel, dan import file butuh komputer.
+Plugin berjalan di komputer. Untuk chat dari aplikasi Claude di HP, sambungkan konektor **Supabase** di claude.ai lalu unggah skill di `hp/wirely-hp/` (ganti dulu `PROJECT_ID` dan `EMAIL`, lalu zip foldernya). Konektor itu punya akses penuh ke database, jadi pakai hanya untuk akun pemilik dan baca setiap permintaan izin. Anggota tim memakai web atau plugin. Denah, export Excel, dan import file butuh komputer.
+
+Pindah dari VoltCraft (nama lama): hapus plugin lama sekali, lalu pasang seperti di atas. Setelan di `~/.voltcraft` tetap dipakai.
+
+```bash
+claude plugin uninstall voltcraft@voltcraft
+```
+
+```bash
+claude plugin marketplace remove voltcraft
+```
 
 ## Update
 
 ### Claude Code
 
 ```bash
-claude plugin marketplace update voltcraft
+claude plugin marketplace update wirely
 ```
 ```bash
-claude plugin update voltcraft@voltcraft
+claude plugin update wirely@wirely
 ```
 
 ### Codex
 
 ```bash
-codex plugin marketplace upgrade voltcraft
+codex plugin marketplace upgrade wirely
 ```
 ```bash
-codex plugin add voltcraft@voltcraft
+codex plugin add wirely@wirely
 ```
 
 Supabase dengan `db_url` diperbarui otomatis. Tanpa `db_url`, jalankan lagi [supabase/setup.sql](supabase/setup.sql) di SQL Editor; data tidak dihapus.

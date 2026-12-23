@@ -1,6 +1,6 @@
 ---
 name: sketsa-denah
-description: Ubah foto gambar tangan, sketsa, atau gambar denah (JPG/PNG/PDF) menjadi denah VoltCraft yang bisa diedit. Pakai saat pengguna mengirim foto denah dan minta "jadikan denah".
+description: Ubah foto gambar tangan, sketsa, atau gambar denah (JPG/PNG/PDF) menjadi denah Wirely yang bisa diedit. Pakai saat pengguna mengirim foto denah dan minta "jadikan denah".
 ---
 # Sketsa jadi denah
 

@@ -1,4 +1,4 @@
-# VoltCraft
+# Wirely
 
 **English** · [Bahasa Indonesia](README.id.md)
 
@@ -23,7 +23,7 @@ Inventory, quotations, and smart home floor plans in one plugin for Claude Code 
 | Tables | Excel-style column filters and Excel export |
 | Purchasing | Purchase orders to vendors from chat or web, goods receipt, order data |
 | Stock count | Physical count per warehouse, differences, correction |
-| Export | Stock, order, stock count, vendor and customer reports to Excel, kept in `Documents/VoltCraft` |
+| Export | Stock, order, stock count, vendor and customer reports to Excel, kept in `Documents/Wirely` |
 | Follow-up | Email drafts and installation schedules through your own Gmail and Calendar connectors |
 
 Full feature list and version history: [docs/FITUR.md](docs/FITUR.md). From chat you can also ask for daily stock reports, an audit of recording mistakes, best-selling items, and quotes based on a similar past project.
@@ -42,7 +42,7 @@ Full feature list and version history: [docs/FITUR.md](docs/FITUR.md). From chat
 claude plugin marketplace add doubledash-boostlab/voltcraft
 ```
 ```bash
-claude plugin install voltcraft@voltcraft
+claude plugin install wirely@wirely
 ```
 
 ### Codex
@@ -51,7 +51,7 @@ claude plugin install voltcraft@voltcraft
 codex plugin marketplace add doubledash-boostlab/voltcraft
 ```
 ```bash
-codex plugin add voltcraft@voltcraft
+codex plugin add wirely@wirely
 ```
 
 ## Set up Supabase first (once)
@@ -60,7 +60,7 @@ The plugin works without this step, but data then stays on your computer only.
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. Authentication → Add user (email and password). **Required:** turn off *Allow new users to sign up*, because access rights are matched by email.
-3. In chat, type `sambungkan voltcraft ke supabase` (connect VoltCraft to Supabase), then run the command it gives you in a terminal. It asks for:
+3. In chat, type `sambungkan wirely ke supabase` (connect Wirely to Supabase), then run the command it gives you in a terminal. It asks for:
    - Project URL and anon key (Project Settings → API; never `service_role`)
    - that user's email and password
    - the connection string from **Connect** → **Session pooler**, then the database password
@@ -78,7 +78,7 @@ Details: [docs/PASANG.md](docs/PASANG.md).
 ## Get started
 
 1. Open a new session.
-2. Type `buka web voltcraft` ("open the VoltCraft web app"). The first run needs internet and about a minute.
+2. Type `buka web wirely` ("open the Wirely web app"). The first run needs internet and about a minute.
 3. Open the full link you are given.
 4. On the Dashboard, click **Muat data contoh** (load sample data). Sample prices are made up.
 
@@ -109,26 +109,36 @@ Every computer and app connected to the same Supabase project sees the same data
 
 ## From your phone (owner only)
 
-The plugin runs on a computer. To chat from the Claude mobile app, connect the **Supabase** connector in claude.ai and upload the skill in `hp/voltcraft-hp/` (replace `PROJECT_ID` and `EMAIL` first, then zip the folder). That connector has full access to your database, so use it for the owner's account only and check each permission request. Team members should use the web app or the plugin. Floor plans, Excel export, and file import need a computer.
+The plugin runs on a computer. To chat from the Claude mobile app, connect the **Supabase** connector in claude.ai and upload the skill in `hp/wirely-hp/` (replace `PROJECT_ID` and `EMAIL` first, then zip the folder). That connector has full access to your database, so use it for the owner's account only and check each permission request. Team members should use the web app or the plugin. Floor plans, Excel export, and file import need a computer.
+
+Upgrading from VoltCraft (the old name): remove the old plugin once, then install as above. Your settings in `~/.voltcraft` are still used.
+
+```bash
+claude plugin uninstall voltcraft@voltcraft
+```
+
+```bash
+claude plugin marketplace remove voltcraft
+```
 
 ## Update
 
 ### Claude Code
 
 ```bash
-claude plugin marketplace update voltcraft
+claude plugin marketplace update wirely
 ```
 ```bash
-claude plugin update voltcraft@voltcraft
+claude plugin update wirely@wirely
 ```
 
 ### Codex
 
 ```bash
-codex plugin marketplace upgrade voltcraft
+codex plugin marketplace upgrade wirely
 ```
 ```bash
-codex plugin add voltcraft@voltcraft
+codex plugin add wirely@wirely
 ```
 
 Supabase with `db_url` updates automatically. Without `db_url`, run [supabase/setup.sql](supabase/setup.sql) again in the SQL Editor; your data is kept.

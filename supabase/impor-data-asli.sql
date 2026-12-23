@@ -1,4 +1,4 @@
--- Memindahkan data asli ke VoltCraft. Butuh supabase/setup.sql sudah dijalankan.
+-- Memindahkan data asli ke Wirely. Butuh supabase/setup.sql sudah dijalankan.
 -- Aman dijalankan ulang. Tidak menghapus apa pun.
 --
 -- Cara pakai:

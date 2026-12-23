@@ -1,4 +1,4 @@
--- VoltCraft v0.1. Jalankan di Supabase (SQL Editor) atau otomatis di database lokal.
+-- Wirely v0.1. Jalankan di Supabase (SQL Editor) atau otomatis di database lokal.
 -- Semua akses lewat satu fungsi rc(action, p). Tabel tertutup untuk klien (RLS tanpa policy).
 
 create table members (

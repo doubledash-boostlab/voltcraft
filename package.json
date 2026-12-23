@@ -1,8 +1,8 @@
 {
-  "name": "voltcraft",
+  "name": "wirely",
   "private": true,
   "type": "module",
-  "version": "0.3.11",
+  "version": "0.3.12",
   "engines": { "node": ">=18" },
   "scripts": { "web": "node scripts/web.mjs", "test": "node --test test/test.mjs test/web.test.mjs", "sql": "node scripts/sql.mjs", "connect": "node scripts/connect.mjs" }
 }

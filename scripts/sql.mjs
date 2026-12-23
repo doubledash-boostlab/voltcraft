@@ -37,7 +37,7 @@ $rcmig$;${old ? `
     raise notice 'dipasang: ${name}';
   end if;`);
   }
-  return `-- VoltCraft: install baru DAN update. Tempel seluruh file ini di Supabase SQL Editor, lalu Run.
+  return `-- Wirely: install baru DAN update. Tempel seluruh file ini di Supabase SQL Editor, lalu Run.
 -- Aman dijalankan berulang: hanya bagian yang belum terpasang yang dijalankan, data tidak dihapus.
 -- Gagal di tengah = tidak ada yang berubah.
 -- File ini dibuat otomatis (npm run sql). Jangan diedit; ubah lewat supabase/migrations/.
