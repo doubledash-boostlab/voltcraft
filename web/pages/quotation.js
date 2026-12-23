@@ -10,6 +10,7 @@ import { releaseForm, stockPanel, quoteSummary } from './quote-stock.js';
 import { validate } from '../domain/validate.js';
 import { ask } from '../components/form.js';
 import { page } from '../components/page.js';
+import { older, sizeOf } from '../components/older.js';
 import { browse } from '../components/browse.js';
 import { popup } from '../components/popup.js';
 import { download } from '../components/download.js';
@@ -61,12 +62,14 @@ export async function quoteForm(q = {}, lines = [], done = r => (location.hash =
 
 export async function quotation(number) {
   if (!number) {
-    const [rows, team] = await Promise.all([rpc('quote.list'), teamNames()]);
-    return browse(page('Quotation', [['+ Quotation langsung', () => quoteForm(), true], ['+ Quotation dari denah', () => quoteForm({}, [], undefined, { plan: true })]]), rows,
+    const [rows, team] = await Promise.all([rpc('quote.list', { limit: sizeOf('quote') }), teamNames()]);
+    const body = page('Quotation', [['+ Quotation langsung', () => quoteForm(), true], ['+ Quotation dari denah', () => quoteForm({}, [], undefined, { plan: true })]]);
+    browse(body, rows,
       columns('number:Nomor,rev:Rev,date:Tanggal,customer:Customer,project:Proyek,designer:Designer,status:Status,total:Total:rp,paid:Dibayar:rp,net_profit:Profit bersih:rp'),
       { name: 'quotation', date: r => String(r.date).slice(0, 10), onRow: r => (location.hash = '#/quotation/' + r.number),
         add: { ...(team && { options: { designer: ['', ...team] } }), fields: ['customer', 'project', 'designer'], required: ['customer'], unique: false, save: async v => quoteForm(v) } },
       { icon: FILE_ICONS.quotation, date: r => String(r.date).slice(0, 10), tile: r => ({ name: r.number, sub: r.customer, tag: r.status, tip: `${r.project || '–'}\n${rp(r.total)}\nRev ${r.rev} · ${r.date}`, open: () => (location.hash = '#/quotation/' + r.number) }) });
+    return older(body, 'quote', rows, () => quotation());
   }
   const [q, need, me] = await Promise.all([rpc('quote.get', { number }), rpc('quote.stock', { number }).catch(() => null), rpc('me')]), c = q.company;
   const next = { draft: 'disetujui', disetujui: 'terkirim', terkirim: 'deal', deal: 'selesai' }[q.status];

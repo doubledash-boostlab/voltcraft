@@ -7,9 +7,12 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import { HOME, supabase } from '../server/backend.mjs';
+import { SECRETS, seal, unseal } from '../server/vault.mjs';
 
 const file = path.join(HOME, 'config.json');
 const old = await readFile(file, 'utf8').then(JSON.parse).catch(() => ({}));
+// brankas tidak bisa dibuka (file disalin dari komputer lain): anggap belum ada, tanya ulang
+for (const k of SECRETS) if (old[k]) try { old[k] = unseal(old[k]); } catch { delete old[k]; }
 let muted = false;
 const output = new Writable({ write: (chunk, _, done) => { if (!muted) process.stdout.write(chunk); done(); } });
 const lines = createInterface({ input: process.stdin, output, terminal: !!process.stdin.isTTY })[Symbol.asyncIterator]();
@@ -39,7 +42,11 @@ try {
   console.log('Memeriksa…');
   await supabase(cfg)('settings.get', {});
   await mkdir(HOME, { recursive: true, mode: 0o700 });
-  await writeFile(file, JSON.stringify(cfg, null, 2), { mode: 0o600 });
+  const saved = { ...cfg };
+  for (const k of SECRETS) if (saved[k]) saved[k] = seal(saved[k], `${HOME}:${k}`);
+  if (saved.password === cfg.password) console.log('Perhatian: brankas sistem tidak tersedia, password disimpan apa adanya (hanya bisa dibaca akunmu).');
+  else console.log('Password disimpan di brankas sistem, bukan di file.');
+  await writeFile(file, JSON.stringify(saved, null, 2), { mode: 0o600 });
   await chmod(file, 0o600);
   console.log(`Tersambung. Disimpan di ${file}. Mulai sesi baru Claude / Codex.`);
   process.exit(0);

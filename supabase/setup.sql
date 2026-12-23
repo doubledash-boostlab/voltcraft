@@ -1253,6 +1253,94 @@ $rcmig$;
     end if;
     raise notice 'dipasang: 0011_nomor_quotation.sql';
   end if;
+
+  if not exists (select 1 from rc_migrations where name = '0012_keamanan.sql') then
+    if exists (select 1 from pg_proc where oid = to_regprocedure('public.rc_quote_number()') and not has_function_privilege('public', oid, 'execute')) then
+      insert into rc_migrations values ('0012_keamanan.sql');
+    else
+    execute $rcmig$
+-- Pengerasan dari Supabase Security Advisor: search_path fungsi pembantu dikunci, dan fungsi trigger nomor quotation tidak bisa dipanggil langsung.
+do $$ declare f regprocedure; begin
+  for f in select oid::regprocedure from pg_proc where pronamespace = 'public'::regnamespace and proname like 'rc\_%' and proconfig is null loop
+    execute format('alter function %s set search_path = public', f);
+  end loop;
+  if exists (select 1 from pg_roles where rolname = 'authenticated') then
+    revoke execute on function rc_quote_number() from public, anon, authenticated;
+  end if;
+end $$;
+$rcmig$;
+      insert into rc_migrations values ('0012_keamanan.sql');
+    end if;
+    raise notice 'dipasang: 0012_keamanan.sql';
+  end if;
+
+  if not exists (select 1 from rc_migrations where name = '0013_halaman.sql') then
+    if exists (select 1 from pg_proc where proname = 'rc_core' and position('limit (p->>''limit'')::int' in prosrc) > 0) then
+      insert into rc_migrations values ('0013_halaman.sql');
+    else
+    execute $rcmig$
+-- Daftar quotation, PO, dan opname bisa diambil per halaman: p.limit dan p.offset dipakai langsung di query.
+-- Tanpa limit hasilnya sama seperti sebelumnya (limit null = semua). Query disisipi, bukan disalin ulang.
+do $mig$
+declare
+  batas constant text := $q$order by id desc limit (p->>'limit')::int offset coalesce((p->>'offset')::int, 0)$q$;
+  fungsi text; lama text; baru text; isi text; cek text[][];
+begin
+  cek := array[
+    ['rc_core', $q$- 'payments' order by id desc), '[]') from quotations$q$,
+      $q$- 'payments' order by id desc), '[]') from (select * from quotations where coalesce(p->>'status','') = '' or status = p->>'status' $q$ || batas || $q$) quotations$q$],
+    ['rc_inventory', 'from purchase_orders o join', 'from (select * from purchase_orders ' || batas || ') o join'],
+    ['rc_inventory', 'from opnames o join', 'from (select * from opnames ' || batas || ') o join']];
+  for i in 1 .. array_length(cek, 1) loop
+    fungsi := cek[i][1]; lama := cek[i][2]; baru := cek[i][3];
+    isi := pg_get_functiondef(to_regprocedure('public.' || fungsi || '(text,jsonb)'));
+    if position(lama in isi) = 0 then raise exception 'Migrasi 0013: potongan query tidak ditemukan di %', fungsi; end if;
+    execute replace(isi, lama, baru);
+  end loop;
+end $mig$;
+$rcmig$;
+      insert into rc_migrations values ('0013_halaman.sql');
+    end if;
+    raise notice 'dipasang: 0013_halaman.sql';
+  end if;
+
+  if not exists (select 1 from rc_migrations where name = '0014_log_terkunci.sql') then
+    if exists (select 1 from pg_trigger where tgname = 'asli' and tgrelid = to_regclass('public.audit_log')) then
+      insert into rc_migrations values ('0014_log_terkunci.sql');
+    else
+    execute $rcmig$
+-- Log hanya bisa ditambah oleh pemicu dan dibaca. Perubahan lewat SQL langsung (mis. konektor di HP) juga tercatat,
+-- TRUNCATE ditolak, dan entri log tidak bisa dipalsukan, diubah, atau dihapus.
+create or replace function rc_audit() returns trigger language plpgsql security definer set search_path = public as $$
+declare b jsonb; a jsonb; r jsonb;
+begin
+  if tg_op <> 'INSERT' then b := to_jsonb(old); end if;
+  if tg_op <> 'DELETE' then a := to_jsonb(new); end if;
+  if b is not distinct from a then return null; end if;
+  r := coalesce(a, b);
+  insert into audit_log (actor, via, tbl, action, row_key, before, after) values (
+    coalesce(rc_email(), 'db:' || session_user), coalesce(nullif(current_setting('rc.via', true), ''), 'sql langsung'), tg_table_name, lower(tg_op),
+    coalesce(r->>'number', r->>'sku', r->>'email', r->>'code', r->>'name', r->>'id', r->>'item_id'), b, a);
+  return null;
+end $$;
+
+create trigger audit after insert or update or delete on item_groups for each row execute function rc_audit();
+create trigger audit after insert or update or delete on brands for each row execute function rc_audit();
+-- transaksi stok yang tidak lewat rc() ikut dicatat
+create trigger audit after insert on movements for each row
+  when (coalesce(current_setting('rc.via', true), '') = '') execute function rc_audit();
+create trigger asli before insert on audit_log for each row when (pg_trigger_depth() = 0) execute function rc_immutable();
+
+do $$ declare t text; begin
+  for t in select tablename from pg_tables where schemaname = 'public' and tablename <> 'rc_migrations' loop
+    execute format('create trigger utuh before truncate on %I for each statement execute function rc_immutable()', t);
+  end loop;
+end $$;
+$rcmig$;
+      insert into rc_migrations values ('0014_log_terkunci.sql');
+    end if;
+    raise notice 'dipasang: 0014_log_terkunci.sql';
+  end if;
 end $setup$;
 
 notify pgrst, 'reload schema';

@@ -85,12 +85,43 @@ button { border-radius:8px }
 button.act { display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap }
 button.act svg { width:16px; height:16px; flex:none; opacity:.85 }
 
-/* halaman Pengaturan */
-.settings { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; align-items:start }
-.settings .set { border-radius:12px; margin:0 }
-.set h2 { display:flex; align-items:center; gap:9px } .set svg { width:18px; height:18px; flex:none }
-.set ul { list-style:none; margin:0; padding:0 }
-.set li { display:flex; gap:12px; padding:12px 0; border-top:1px solid var(--line) }
-.set li i { display:grid; place-items:center; width:34px; height:34px; flex:none; border-radius:9px; background:var(--muted-bg); color:var(--mut) }
-.set li small { font-size:12px; color:var(--mut) } .set li p { margin:2px 0 0; white-space:pre-line; overflow-wrap:anywhere }
-.set .kosong { color:var(--mut); opacity:.6 }
+/* halaman Pengaturan: daftar berkelompok seperti di HP */
+.settings { max-width:560px; margin:0 auto; display:flex; flex-direction:column; gap:18px }
+.settings h2 { font-size:13px; color:var(--mut); margin:0 0 8px 2px; font-weight:400 !important }
+.settings > * { flex:none }
+.rows { background:var(--card); border-radius:16px; overflow:hidden }
+.seg { display:flex; gap:2px; margin-left:auto; padding:3px; border-radius:10px; background:var(--muted-bg) }
+.seg button { border:0; background:none; min-height:0; padding:5px 12px; color:var(--mut) }
+.seg button[aria-pressed=true] { background:var(--card); color:var(--ink); box-shadow:0 1px 3px #0003 !important }
+.profile { padding:6px 6px 16px; border-radius:20px }
+.profile .cover { height:136px; border-radius:15px; background:#17203a url(../cover.svg) center/cover }
+.profile .avatar { position:relative; display:grid; place-items:center; width:84px; height:84px; margin:-46px 0 0 14px; border-radius:50%; font-size:32px; color:#fff; background:linear-gradient(135deg,#ff8a3d,#4f6ef7); border:4px solid var(--card) }
+.profile .idn { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:8px 14px 0 }
+.profile b { display:flex; align-items:center; gap:7px; font-size:22px; letter-spacing:-.02em; font-weight:600 !important }
+.profile b svg { width:18px; height:18px; padding:3px; box-sizing:border-box; border-radius:50%; background:#1c9c50; color:#fff; stroke-width:3 }
+.profile small { display:block; color:var(--mut); overflow-wrap:anywhere }
+.profile .role { display:inline-block; margin-top:6px; padding:2px 10px; border-radius:99px; background:var(--muted-bg); text-transform:capitalize }
+.profile .edit { display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border:0; border-radius:99px; background:var(--muted-bg); color:var(--ink) } .profile .edit svg { width:14px; height:14px }
+.rows .row { display:flex; align-items:center; gap:12px; width:100%; box-sizing:border-box; min-height:52px; padding:10px 18px; margin:0; border:0; border-radius:0; background:none; color:var(--ink); text-align:left; text-decoration:none }
+.rows .row + .row { border-top:1px solid var(--line) } .rows button.row:hover, .rows a.row:hover { background:var(--muted-bg) }
+.row > svg { width:19px; height:19px; flex:none } .row b { font-size:14px; flex:none }
+.row .val { flex:1; min-width:0; text-align:right; color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.row .go { display:flex; flex:none; color:var(--mut) } .row .go svg { width:16px; height:16px; transform:rotate(-90deg) }
+.row.info > div { min-width:0 } .row.info small { display:block; color:var(--mut); font-size:12.5px }
+
+/* tentang aplikasi */
+.about header { padding:18px 18px 16px; text-align:center } .about header b { font-size:24px; letter-spacing:-.05em }
+.about header small { display:block; color:var(--mut) } .about header p { max-width:44ch; margin:10px auto 0; color:var(--mut) }
+.about header + .row { border-top:1px solid var(--line) }
+.about footer { display:flex; align-items:center; justify-content:center; gap:8px; padding:16px; border-top:1px solid var(--line); color:var(--mut); font-size:12px }
+.about footer b { font-size:18px; letter-spacing:-.04em; color:var(--ink) }
+.about footer img { clip-path:polygon(50% 4%,96% 28%,96% 72%,50% 96%,4% 72%,4% 28%) }
+
+.older { display:flex; gap:10px; align-items:center; flex-wrap:wrap; color:var(--mut); margin-top:12px }
+
+/* tema terang: bagian yang warnanya tidak lewat token */
+:root[data-theme=light] .t0 { --tint:#eceef3; --deep:#3b4560 } :root[data-theme=light] .t1 { --tint:#ede9fe; --deep:#5b33c4 }
+:root[data-theme=light] .t2 { --tint:#fdf0dc; --deep:#8a4b00 } :root[data-theme=light] .t3 { --tint:#dcf5e5; --deep:#146c36 }
+:root[data-theme=light] .t4 { --tint:#fce7f3; --deep:#a31b6f }
+:root[data-theme=light] .warn { background:#fff4dc; border-color:#e0ae55; color:#5c3d00 }
+:root[data-theme=light] .task .tags span { background:#18203310 }

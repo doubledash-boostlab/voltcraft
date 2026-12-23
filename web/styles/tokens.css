@@ -12,3 +12,8 @@ body { margin:0; font:13.5px/1.55 var(--body); background:var(--bg); color:var(-
 h1, h2 { font-family:var(--head); letter-spacing:-.01em; margin:0 }
 h1 { font-size:24px; font-weight:600; margin-bottom:14px } h2 { font-size:15px; font-weight:600 }
 :focus-visible { outline:2px solid var(--acc); outline-offset:2px }
+:root[data-theme=light] {
+  color-scheme:light;
+  --bg:#f2f3f7; --card:#fff; --muted-bg:#eceef3; --ink:#182033; --mut:#5f6b80; --line:#e2e5ed;
+  --acc:#182033; --acc-soft:#e9ebf2; --ring:#5f6b8055; --bad:#c2261d; --warn:#a35200; --ok:#17803f;
+}

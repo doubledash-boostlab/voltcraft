@@ -6,7 +6,7 @@ export function setLang(next) { localStorage.setItem('vc_lang', next); location.
 
 const WORDS = `
 Kolom=Field|Nilai=Value|Jenis=Type|Dari gudang=From warehouse|Ke gudang=To warehouse|Referensi=Reference|Sebelum=Before|Sesudah=After|Data mentah (JSON)=Raw data (JSON)
-Muat ulang=Refresh|Perusahaan=Company|Belum diisi=Not set|Ubah pengaturan=Edit settings|Ambil data terbaru=Get the latest data
+Muat ulang=Refresh|Muat data lebih lama=Load older data|Umum=General|Mode terang / gelap=Light / dark mode|Ubah profil=Edit profile|Tentang=About|Aplikasi untuk mengelola stok, proyek smart home, dan quotation. Bisa dipakai lewat web ini atau lewat chat di Claude dan Codex.=An app for managing stock, smart home projects, and quotations. Use it on this web page or by chat in Claude and Codex.|Stok dan gudang=Stock and warehouses|Barang masuk, keluar, mutasi, stok opname, dan purchase order.=Goods in, goods out, transfers, stock counts, and purchase orders.|Denah 2D dan 3D, quotation, dan papan tugas.=2D and 3D floor plans, quotations, and a task board.|Catatan lengkap=Full history|Setiap perubahan tercatat di log aktivitas.=Every change is recorded in the activity log.|Tampilan=Appearance|Tema=Theme|Gelap=Dark|Terang=Light|Perusahaan=Company|Belum diisi=Not set|Ubah pengaturan=Edit settings|Ambil data terbaru=Get the latest data
 + Quotation langsung=+ Direct quotation|+ Quotation dari denah=+ Quotation from floor plan|Keluarkan barang langsung=Release goods now
 habis=out of stock|menipis=low
 Isi dari denah=Fill from floor plan|Tanpa denah=No floor plan|Lantai=Floor|Stok gudang=Warehouse stock|Ambil barang dari gudang=Take goods from warehouse|Jumlah quo=Quotes|Nilai=Value|Stok per grup=Stock by group|Qty stok=Stock qty|Nilai (harga jual)=Value (selling price)|Perlu order=Needs order|Aman=OK|Total tanpa cancel=Total without cancelled|Hold=Hold|Deal=Deal|Pekerjaan:=Work:|Belum mulai=Not started|SKU=SKU|Qty=Qty|Penjualan=Sales|HPP=COGS|Fee=Fee
@@ -41,6 +41,7 @@ const PATTERNS = [
   [/^(\d+) item(?!s)(.*)$/, (_, n, rest) => `${n} items${rest.replace('1 item dipilih', '1 selected')}`],
   [/^(\d+) dari (\d+) tugas selesai$/, '$1 of $2 tasks done'],
   [/^(\d+) dari (\d+) aman$/, '$1 of $2 OK'],
+  [/^Menampilkan (\d+) data terbaru\..*$/, 'Showing the $1 newest records. Search, filters, and Export cover only what is loaded.'],
   [/^(\d+) dari (\d+) dihitung · (\d+) selisih$/, '$1 of $2 counted · $3 differences'],
   [/^(\d+) SKU tanpa harga belum terhitung$/, '$1 SKUs without a price are not included'],
   [/^(\d+) quotation tanpa harga modal lengkap tidak ikut dihitung di profit\.$/, '$1 quotations without full cost prices are left out of profit.'],

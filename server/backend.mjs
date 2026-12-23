@@ -9,6 +9,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startWeb, sign } from './web.mjs';
+import { SECRETS, unseal } from './vault.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // pemasangan lama (nama VoltCraft) tetap dipakai selama folder/variabel barunya belum ada
@@ -18,8 +19,11 @@ export const PORT = Number(process.env.WIRELY_PORT || process.env.VOLTCRAFT_PORT
 const PGLITE = '@electric-sql/pglite@0.6.3';
 
 async function config() {
-  try { return JSON.parse(await readFile(path.join(HOME, 'config.json'), 'utf8')); }
+  let cfg;
+  try { cfg = JSON.parse(await readFile(path.join(HOME, 'config.json'), 'utf8')); }
   catch (e) { if (e.code === 'ENOENT') return null; throw new Error('config.json rusak: ' + e.message); }
+  for (const k of SECRETS) if (cfg[k]) cfg[k] = unseal(cfg[k]);
+  return cfg;
 }
 
 // db_url (opsional, hanya di komputer pemilik project): plugin memasang dan memperbarui tabel sendiri dari setup.sql.

@@ -13,5 +13,5 @@ main { padding:24px 28px; min-width:0 }
 .count { color:var(--mut) }
 button, input, select, textarea { font:inherit; padding:7px 12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); color:inherit }
 button { cursor:pointer; font-weight:500 } button:hover { background:var(--muted-bg) }
-button.primary { background:var(--mut); color:var(--bg); border-color:var(--mut) } button.primary:hover { background:#b4bdd0 }
+button.primary { background:var(--mut); color:var(--bg); border-color:var(--mut) } button.primary:hover { filter:brightness(1.12) }
 input:focus, select:focus, textarea:focus { outline:0; border-color:var(--acc); box-shadow:0 0 0 3px var(--ring) }

@@ -4,9 +4,10 @@ import { t } from '../i18n.js';
 const PO_STATUS = { draft: 'Draft', dipesan: 'Dipesan', diterima: 'Diterima', batal: 'Batal' };
 const SO_STATUS = { draft: 'Draft', selesai: 'Selesai', batal: 'Batal' };
 
+import { older, sizeOf } from '../components/older.js';
 export function inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $ }) {
-  const load = async action => {
-    try { return await rpc(action); }
+  const load = async (action, p) => {
+    try { return await rpc(action, p); }
     catch (e) {
       if (!/Aksi tidak dikenal/.test(e.message)) throw e;
       throw new Error('Database belum punya tabel Inventory. Jalankan supabase/setup.sql di SQL Editor Supabase, lalu muat ulang.');
@@ -17,7 +18,7 @@ export function inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $
   const vendors = async () => (await rpc('master.list', { entity: 'vendors' })).map(v => v.name);
 
   async function po(id) {
-    const list = await load('po.list');
+    const list = await load('po.list', id ? {} : { limit: sizeOf('po') });
     if (id) return poDetail(list.find(x => x.id === Number(id)));
     const [codes, names] = await Promise.all([warehouses(), vendors()]), whList = [...codes].sort((a, b) => (b === 'UTAMA') - (a === 'UTAMA'));
     const body = page('Purchase order', [['+ Purchase order', async () => {
@@ -34,6 +35,7 @@ export function inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $
         add: { fields: ['vendor', 'warehouse', 'note'], required: ['vendor'], options: { vendor: ['', ...names], warehouse: whList }, unique: false,
           save: async v => { const made = await rpc('po.save', v); location.hash = '#/po/' + made.id; } } },
       { icon: FILE_ICONS.po, date: r => r.date, tile: r => ({ name: r.number, sub: r.vendor, tag: r.status, tip: `${r.warehouse} · ${r.items} barang${'total' in r ? '\n' + rp(r.total) : ''}\n${r.date}`, open: () => (location.hash = '#/po/' + r.id) }) });
+    older(body, 'po', list, () => po());
   }
 
   async function poDetail(o) {
@@ -84,7 +86,7 @@ export function inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $
   }
 
   async function opname(id) {
-    const list = await load('opname.list');
+    const list = await load('opname.list', id ? {} : { limit: sizeOf('opname') });
     if (id) return opnameDetail(list.find(x => x.id === Number(id)));
     const codes = await warehouses(), whList = [...codes].sort((a, b) => (b === 'UTAMA') - (a === 'UTAMA'));
     const body = page('Stok opname', [['+ Stok opname', async () => {
@@ -101,6 +103,7 @@ export function inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $
       add: { fields: ['warehouse', 'note'], required: ['warehouse'], options: { warehouse: whList }, unique: false,
         save: async v => { const made = await rpc('opname.save', v); location.hash = '#/opname/' + made.id; } } },
     { icon: FILE_ICONS.opname, date: r => r.date, tile: r => ({ name: r.number, sub: t(`Gudang ${r.warehouse}`), tag: r.status, tip: `Dihitung ${r.progress}\nSelisih ${r.diff}\n${r.date}`, open: () => (location.hash = '#/opname/' + r.id) }) });
+    older(body, 'opname', list, () => opname());
   }
 
   async function opnameDetail(o) {

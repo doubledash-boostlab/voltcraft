@@ -1,19 +1,59 @@
 import { rpc } from '../core/api.js';
+import { VERSION } from '../version.js';
 import { esc } from '../domain/format.js';
 import { ask } from '../components/form.js';
 import { page } from '../components/page.js';
 import { icon } from '../components/icon.js';
 import { lang, setLang } from '../i18n.js';
+import { theme, setTheme } from '../core/theme.js';
 
+const FIELDS = {
+  company: { label: 'Nama perusahaan', glyph: 'gedung', req: true, wide: true },
+  address: { label: 'Alamat', glyph: 'alamat' },
+  phone: { label: 'Telepon', glyph: 'telepon' },
+  tax_pct: { label: 'Pajak (%)', glyph: 'persen', rule: 'money pct keep', mode: 'decimal' },
+  terms: { label: 'Syarat', glyph: 'quotation', area: true },
+};
+const THEMES = { light: 'Terang', dark: 'Gelap' }, LANGS = { id: 'Indonesia', en: 'English' };
+
+// Daftar berkelompok seperti pengaturan di HP: kartu profil, lalu baris yang diketuk untuk mengubah.
 export async function pengaturan() {
-  const s = await rpc('settings.get');
-  const body = page('Pengaturan', [['Ubah pengaturan', () => ask('Pengaturan quotation', [{ k: 'company', label: 'Nama perusahaan', value: s.company, req: true, wide: true }, { k: 'address', value: s.address }, { k: 'phone', value: s.phone }, { k: 'tax_pct', label: 'Pajak (%)', rule: 'money pct keep', mode: 'decimal', value: s.tax_pct }, { k: 'terms', label: 'Syarat', area: true, value: s.terms }], async data => { await rpc('settings.save', { data }); pengaturan(); }), true]]);
-  // satu baris per setelan: ikon, nama yang mudah dibaca, lalu isinya
-  const row = (k, glyph, label) => `<li><i>${icon(glyph)}</i><div><small>${label}</small><p>${esc(s[k] ?? '') || '<span class="kosong">Belum diisi</span>'}</p></div></li>`;
-  const card = (glyph, title, rows) => `<section class="card set"><h2>${icon(glyph)}${title}</h2><ul>${rows}</ul></section>`;
-  body.innerHTML = `<div class="settings">`
-    + card('gedung', 'Perusahaan', row('company', 'gedung', 'Nama perusahaan') + row('address', 'alamat', 'Alamat') + row('phone', 'telepon', 'Telepon'))
-    + card('quotation', 'Quotation', row('tax_pct', 'persen', 'Pajak (%)') + row('terms', 'quotation', 'Syarat'))
-    + `<section class="card set lang-card"><h2>${icon('bahasa')}Bahasa / Language</h2><div class="lang" role="group" aria-label="Bahasa / Language">${[['id', 'Indonesia'], ['en', 'English']].map(([k, name]) => `<button type="button" data-lang="${k}" aria-pressed="${k === lang}">${name}</button>`).join('')}</div></section></div>`;
+  const [s, me] = await Promise.all([rpc('settings.get'), rpc('me')]);
+  const body = page('Pengaturan');
+  const chevron = `<span class="go">${icon('chevron')}</span>`;
+  const row = (attrs, glyph, label, value = '', tag = 'button') => `<${tag} ${tag === 'button' ? 'type="button" ' : ''}class="row" ${attrs}>${icon(glyph)}<b>${label}</b><span class="val">${value}</span>${chevron}</${tag}>`;
+  const field = k => row(`data-field="${k}"`, FIELDS[k].glyph, FIELDS[k].label, esc(s[k] ?? '') || 'Belum diisi');
+  const group = (title, rows) => `<section><h2>${title}</h2><div class="rows">${rows}</div></section>`;
+  const info = (glyph, title, text) => `<div class="row info">${icon(glyph)}<div><b>${title}</b><small>${text}</small></div></div>`;
+  // dua pilihan langsung di barisnya, tanpa dialog
+  const pick = (glyph, label, attr, now, names) => `<div class="row">${icon(glyph)}<b>${label}</b><div class="seg" role="group" aria-label="${label}">${Object.entries(names).map(([k, n]) => `<button type="button" ${attr}="${k}" aria-pressed="${k === now}">${n}</button>`).join('')}</div></div>`;
+  const name = me.name || me.email;
+  body.innerHTML = `<div class="settings">
+    <div class="rows profile"><div class="cover" aria-hidden="true"></div><span class="avatar" aria-hidden="true">${esc(name.slice(0, 1).toUpperCase())}</span>
+      <div class="idn"><div><b>${esc(name)}${icon('centang')}</b><small>${esc(me.email)}</small><small class="role">${esc(me.role)}</small></div>
+      ${me.role === 'owner' ? `<button type="button" class="edit">${icon('ubah')}Ubah profil</button>` : ''}</div></div>`
+    + group('Perusahaan', field('company') + field('address') + field('phone'))
+    + group('Quotation', field('tax_pct') + field('terms'))
+    + group('Umum', row('href="#/team"', 'team', 'Team', '', 'a')
+      + pick('bahasa', 'Bahasa', 'data-lang', lang, LANGS)
+      + pick('tema', 'Mode terang / gelap', 'data-theme-pick', theme(), THEMES))
+    + `<section><h2>Tentang</h2><div class="rows about">
+      <header><b>Wirely</b><small>v${VERSION}</small><p>Aplikasi untuk mengelola stok, proyek smart home, dan quotation. Bisa dipakai lewat web ini atau lewat chat di Claude dan Codex.</p></header>
+      ${info('stok', 'Stok dan gudang', 'Barang masuk, keluar, mutasi, stok opname, dan purchase order.')}
+      ${info('denah', 'Proyek', 'Denah 2D dan 3D, quotation, dan papan tugas.')}
+      ${info('aktivitas', 'Catatan lengkap', 'Setiap perubahan tercatat di log aktivitas.')}
+      <footer>Powered by <img src="tatan.png" alt="" width="24" height="27"><b>tatan</b></footer></div></section></div>`;
+
   for (const b of body.querySelectorAll('[data-lang]')) b.onclick = () => b.dataset.lang !== lang && setLang(b.dataset.lang);
+  for (const b of body.querySelectorAll('[data-theme-pick]')) b.onclick = () => {
+    setTheme(b.dataset.themePick);
+    for (const x of body.querySelectorAll('[data-theme-pick]')) x.setAttribute('aria-pressed', x === b);
+  };
+  for (const b of body.querySelectorAll('[data-field]')) b.onclick = () => {
+    const k = b.dataset.field, { glyph, ...f } = FIELDS[k];
+    ask('Pengaturan quotation', [{ ...f, k, value: s[k] }], async data => { await rpc('settings.save', { data: { ...s, ...data } }); pengaturan(); });
+  };
+  const edit = body.querySelector('.edit');
+  if (edit) edit.onclick = () => ask('Ubah profil', [{ k: 'name', value: me.name, req: true }],
+    async data => { await rpc('master.save', { entity: 'members', data: { email: me.email, name: data.name, role: me.role, active: true } }); pengaturan(); });
 }

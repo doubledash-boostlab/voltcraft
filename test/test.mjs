@@ -312,7 +312,8 @@ test('pasang otomatis: tabel dibuat sekali, owner pertama terdaftar, proyek sala
   const cfg = { url: 'https://abc.supabase.co', email: 'a@b.co', db_url: 'postgresql://postgres.abc:x@pool:5432/postgres' };
   await migrate(cfg, async () => client);
   await migrate(cfg, async () => client);
-  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 11);
+  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 14);
+  assert.equal((await db.query("select count(*)::int as n from pg_proc where pronamespace = 'public'::regnamespace and proname like 'rc\\_%' and proconfig is null")).rows[0].n, 0);
   assert.deepEqual((await db.query('select email, role from members')).rows, [{ email: 'a@b.co', role: 'owner' }]);
   await assert.rejects(migrate({ ...cfg, db_url: 'postgresql://postgres.lain:x@pool:5432/postgres' }, async () => client), /bukan proyek/);
 });
@@ -331,7 +332,7 @@ test('sambung satu langkah: config tersimpan hanya kalau login berhasil', async 
   await new Promise(r => fake.listen(4393, '127.0.0.1', r));
   const home = await mkdtemp(path.join(tmpdir(), 'wirely-'));
   const run = password => new Promise(done => {
-    const proc = spawn('node', [fileURLToPath(new URL('../scripts/connect.mjs', import.meta.url))], { env: { ...process.env, WIRELY_HOME: home } });
+    const proc = spawn('node', [fileURLToPath(new URL('../scripts/connect.mjs', import.meta.url))], { env: { ...process.env, WIRELY_HOME: home, WIRELY_VAULT: 'off' } });
     proc.stdin.end(`http://127.0.0.1:4393\nanon\na@b.co\n${password}\n\n`);
     proc.on('exit', done);
   });
@@ -523,4 +524,31 @@ test('ikon tombol: label aksi dapat ikon yang ada, selain itu tidak', async () =
   const { icon } = await import('../web/components/icon.js');
   for (const label of ['Muat ulang', '+ Gudang', 'Ubah pengaturan', 'Export Excel', 'Stok keluar', 'Mutasi', 'Hapus']) assert.doesNotMatch(icon(iconFor(label, x => x)), /undefined/, label);
   assert.equal(iconFor('Indonesia', x => x), undefined);
+});
+
+test('daftar riwayat diambil per halaman di database; tanpa limit tetap semua', async () => {
+  const { rpc } = await localDb();
+  await rpc('master.save', { entity: 'items', data: { sku: 'HAL-1', name: 'Barang halaman', sell_price: 10 } });
+  await rpc('master.save', { entity: 'vendors', data: { name: 'Vendor Halaman' } });
+  for (let i = 0; i < 3; i++) {
+    await rpc('quote.save', { customer: 'Halaman', lines: [{ sku: 'HAL-1', qty: 1 }] });
+    await rpc('po.save', { vendor: 'Vendor Halaman', warehouse: 'UTAMA', lines: [{ sku: 'HAL-1', qty: 1 }] });
+    await rpc('opname.save', { warehouse: 'UTAMA' }).catch(() => {});
+  }
+  for (const action of ['quote.list', 'po.list', 'opname.list']) {
+    const all = await rpc(action), first = await rpc(action, { limit: 2 }), rest = await rpc(action, { limit: 2, offset: 2 });
+    assert.deepEqual([...first, ...rest], all.slice(0, 4), action);
+    assert.equal(first.length, Math.min(2, all.length), action);
+  }
+  assert.equal((await rpc('quote.list')).length, 3);
+});
+
+test('log terkunci: SQL langsung tercatat, truncate dan log palsu ditolak', async () => {
+  const { db } = await localDb();
+  await db.exec("insert into customers (name) values ('Langsung'); delete from customers where name = 'Langsung'; insert into brands (name) values ('Merek uji')");
+  const rows = (await db.query("select tbl, action, actor, via, ts from audit_log where via = 'sql langsung' and tbl in ('customers', 'brands') order by id")).rows;
+  assert.deepEqual(rows.map(r => `${r.tbl} ${r.action}`), ['customers insert', 'customers delete', 'brands insert']);
+  assert.ok(rows.every(r => r.actor && r.ts));
+  for (const sql of ['truncate audit_log', 'truncate movements cascade', 'truncate customers cascade', 'delete from audit_log', "update audit_log set actor = 'x'",
+    "insert into audit_log (tbl, action) values ('x', 'insert')"]) await assert.rejects(db.exec(sql), /tidak boleh/, sql);
 });

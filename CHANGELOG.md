@@ -1,0 +1,26 @@
+# Catatan perubahan
+
+Ringkasan semua versi ada di [docs/FITUR.md](docs/FITUR.md).
+
+## 0.3.14
+
+### Tampilan
+- Halaman Pengaturan baru: kartu profil dengan sampul, daftar berkelompok, dan bagian Tentang.
+- Tema terang dan gelap. Bahasa dan tema langsung ganti di barisnya.
+- Jarak kartu anggota di halaman Team diperlebar.
+
+### Kinerja
+- Quotation, PO, dan opname mengambil 200 data terbaru dari database, dengan tombol "Muat data lebih lama". Cari, filter, dan Export mencakup yang sudah dimuat.
+
+### Keamanan
+- Password dan connection string disimpan di brankas sistem (Keychain di macOS, DPAPI di Windows, secret-tool di Linux), bukan di `config.json`. Versi Windows dan Linux belum diuji.
+- Perubahan lewat SQL langsung tercatat di log dengan tanda "sql langsung".
+- Log tidak bisa diubah, dikosongkan, atau diisi manual lewat perintah SQL biasa. Pemilik database masih bisa mematikan pengunci dengan sengaja.
+- Skill HP dilarang menghapus data dan log atau mematikan pengunci.
+- Fungsi pembantu di database dikeraskan (`search_path`).
+
+### Cara memperbarui
+1. Perbarui plugin di **semua** Claude dan Codex yang berbagi komputer. Versi lama tidak bisa membaca password di brankas.
+2. Database: jalankan `supabase/setup.sql` di SQL Editor (migrasi 0012 sampai 0014). Komputer pemilik yang memakai connection string memasangnya sendiri.
+3. Jalankan `npm run connect` sekali untuk memindahkan password ke brankas.
+4. Skill HP: unggah ulang skill versi terbaru ke claude.ai.

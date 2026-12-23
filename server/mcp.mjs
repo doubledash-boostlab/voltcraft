@@ -148,7 +148,7 @@ createInterface({ input: process.stdin }).on('line', async line => {
   const { id, method, params = {} } = msg;
   if (id === undefined) return; // notifikasi
   if (method === 'initialize' && params.clientInfo?.name) via = `chat (${String(params.clientInfo.name).slice(0, 40)})`;
-  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'wirely', version: '0.3.13' } });
+  if (method === 'initialize') return reply(id, { protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'wirely', version: '0.3.14' } });
   if (method === 'ping') return reply(id, {});
   if (method === 'tools/list') return reply(id, { tools: TOOLS.map(([name, description, inputSchema, , writes]) => ({ name, description, inputSchema, annotations: { readOnlyHint: !writes && name !== 'export_excel' } })) });
   if (method !== 'tools/call') return reply(id, null, { code: -32601, message: 'method tidak dikenal' });
