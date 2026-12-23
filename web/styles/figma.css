@@ -12,7 +12,6 @@ nav a { font-size:13.5px; font-weight:400; color:var(--mut); padding:9px 12px; m
 nav a.on { background:var(--acc-soft); color:var(--mut); font-weight:400; border-radius:5px }
 nav .group > button { font:400 13.5px/1.55 var(--body); text-transform:none; color:var(--mut); padding:9px 12px; margin-bottom:2px; border-radius:0 }
 nav .group > button svg:last-child { width:16px; height:16px; color:var(--mut); stroke-width:1.5 }
-nav .version { font-size:11px }
 
 /* controls */
 button, input, select, textarea { font-size:13.5px; font-weight:400 }
@@ -80,3 +79,18 @@ dialog[open] { animation:pop .22s cubic-bezier(.22,1,.36,1) }
 dialog::backdrop { animation:fade .22s ease }
 @keyframes fade { from { opacity:0 } }
 @media (prefers-reduced-motion:reduce) { select::picker(select), select::picker-icon, details::details-content, dialog[open], dialog::backdrop { transition:none; animation:none } }
+
+/* tombol aksi berikon */
+button { border-radius:8px }
+button.act { display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap }
+button.act svg { width:16px; height:16px; flex:none; opacity:.85 }
+
+/* halaman Pengaturan */
+.settings { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px; align-items:start }
+.settings .set { border-radius:12px; margin:0 }
+.set h2 { display:flex; align-items:center; gap:9px } .set svg { width:18px; height:18px; flex:none }
+.set ul { list-style:none; margin:0; padding:0 }
+.set li { display:flex; gap:12px; padding:12px 0; border-top:1px solid var(--line) }
+.set li i { display:grid; place-items:center; width:34px; height:34px; flex:none; border-radius:9px; background:var(--muted-bg); color:var(--mut) }
+.set li small { font-size:12px; color:var(--mut) } .set li p { margin:2px 0 0; white-space:pre-line; overflow-wrap:anywhere }
+.set .kosong { color:var(--mut); opacity:.6 }

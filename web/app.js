@@ -1,5 +1,6 @@
 // Titik masuk web: daftar halaman dan navigasi. Peta folder: skills/kembangkan/SKILL.md.
 import './i18n.js';
+import './components/button-icons.js';
 import { cfg, rpc, login, needsLogin } from './core/api.js';
 import { $, main, dlg } from './core/dom.js';
 import { esc, rp } from './domain/format.js';

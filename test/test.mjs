@@ -502,3 +502,25 @@ test('nama lama: folder VoltCraft tetap dipakai sampai folder Wirely ada', async
   assert.equal(keep(ada, tidak), ada);
   assert.equal(keep(tidak, tidak + '2'), tidak);
 });
+
+test('maket gudang 3D: gudang kosong tanpa palet, truk tetap di jalan dan berjalan mulus', async () => {
+  const { warehouseScene, trucksAt, road } = await import('../web/components/warehouse-map.js');
+  const scene = unit => warehouseScene([{ code: 'A', unit, sku: 1, nilai: 10 }]);
+  const n = unit => scene(unit).batches.plain.length;
+  assert.ok(n(5) > n(0));
+  assert.ok(scene(5).batches.plain.every(Number.isFinite));
+  assert.ok(trucksAt(scene(5), 3).every(Number.isFinite));
+  const length = road(0, 40, 0).total;
+  for (let s = 0; s < length; s += .5) {
+    const a = road(0, 40, s), b = road(0, 40, s + .5);
+    assert.ok(Math.hypot(a.x - b.x, a.z - b.z) <= .51, 'truk melompat di ' + s);
+    assert.ok(a.z > 21 && a.z < 34, 'keluar jalan di ' + s);
+  }
+});
+
+test('ikon tombol: label aksi dapat ikon yang ada, selain itu tidak', async () => {
+  const { iconFor } = await import('../web/components/button-icons.js');
+  const { icon } = await import('../web/components/icon.js');
+  for (const label of ['Muat ulang', '+ Gudang', 'Ubah pengaturan', 'Export Excel', 'Stok keluar', 'Mutasi', 'Hapus']) assert.doesNotMatch(icon(iconFor(label, x => x)), /undefined/, label);
+  assert.equal(iconFor('Indonesia', x => x), undefined);
+});

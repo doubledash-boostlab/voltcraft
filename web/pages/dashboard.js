@@ -6,7 +6,7 @@ import { yearlySales, yearOptions } from '../domain/sales.js';
 import { page } from '../components/page.js';
 import { popup } from '../components/popup.js';
 import { monthly, omsetChart } from '../components/chart.js';
-import { gudangSvg } from '../components/warehouse-map.js';
+import { showWarehouses } from '../components/warehouse-map.js';
 import { projectBars } from '../components/project-bars.js';
 import { setProjectFilter } from './proyek.js';
 import { muatContoh } from './sample.js';
@@ -48,11 +48,12 @@ export async function dashboard() {
   const stok = `<table class="pipe"><thead><tr><th>Grup</th><th class="num">SKU</th><th class="num">Qty stok</th><th class="num">Nilai (harga jual)</th><th>Perlu order</th></tr></thead>
     <tbody>${groups.map(([g, rows]) => groupRow('td', g, rows)).join('')}</tbody><tfoot>${groupRow('th', 'Total', items)}</tfoot></table>`;
 
-  body.innerHTML = `<div class="card hero"><div class="hero-head"><h2>Isi gudang</h2><p>Total nilai barang (harga jual) <b>${rp(items.reduce((t, r) => t + Number(r.on_hand || 0) * Number(r.sell_price || 0), 0))}</b>${d.sku_tanpa_harga ? ` <small>${d.sku_tanpa_harga} SKU tanpa harga belum terhitung</small>` : ''}</p></div>${gudangSvg(whs, items)}</div>
+  body.innerHTML = `<div class="card hero"><div class="hero-head"><h2>Isi gudang</h2><p>Total nilai barang (harga jual) <b>${rp(items.reduce((t, r) => t + Number(r.on_hand || 0) * Number(r.sell_price || 0), 0))}</b>${d.sku_tanpa_harga ? ` <small>${d.sku_tanpa_harga} SKU tanpa harga belum terhitung</small>` : ''}</p></div><div id="gudang"></div></div>
     ${tasks.length ? `<div class="projects">${projectBars(tasks)}</div>` : ''}
     <div class="kpis">${card(`Omset ${dashYear} (deal + selesai)`, rp(omset), 'money')}${lihat ? card(`Profit bersih ${dashYear}`, rp(profit || 0), 'money') : ''}${card('Jumlah SKU', fmt(d.sku))}${card('Habis', d.habis, d.habis ? 'alert' : '')}${card('Menipis', d.menipis, d.menipis ? 'caution' : '')}${card('SKU tanpa harga', d.sku_tanpa_harga)}${card('Nilai stok (harga jual)', rp(d.nilai_stok_jual), 'money')}${d.nilai_stok_modal != null ? card('Nilai stok (modal)', rp(d.nilai_stok_modal), 'money') : ''}${card(`Piutang ${dashYear}`, rp(piutang), 'money')}</div>
     <div class="split">${box(`Quotation per status ${dashYear}`, pipe)}${box('Stok per grup', items.length ? stok : '<p class="empty">Belum ada barang.</p>')}</div>
     ${box(`Omset vs profit ${dashYear}`, '<div id="o"></div>')}`;
+  showWarehouses($('#gudang'), whs, items);
   main.onclick = e => {
     const project = e.target.closest('.proj')?.dataset.project;
     if (project) { setProjectFilter(project); location.hash = '#/proyek'; }

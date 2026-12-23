@@ -31,7 +31,7 @@ nav .group > button svg:last-child { width:18px; height:18px; color:var(--mut); 
 
 /* HP dan tablet tegak: menu satu baris yang digeser, tombol cukup besar untuk jari */
 @media (max-width:900px) {
-  nav .brand, nav .group > button, nav .version { display:none }
+  nav .brand, nav .group > button, nav .foot { display:none }
   nav .group, nav .group .items, nav .group .items[hidden] { display:contents }
   nav a { flex:none; white-space:nowrap; margin:0; min-height:42px; box-sizing:border-box }
   button, input, select { min-height:42px }

@@ -51,9 +51,12 @@ table.lines tr[hidden] { display:none }
 .chart .tip em { margin-left:auto; padding-left:16px; font-style:normal; font-weight:600 }
 .chart .note { margin:8px 0 0; font-size:12px; color:var(--mut) }
 .chart details { margin-top:10px } .chart summary { cursor:pointer; color:var(--mut) }
-nav .version { display:block; padding:12px 12px 0; font-size:11.5px; color:var(--mut) }
-@media (min-width:901px) { nav { display:flex; flex-direction:column } nav > * { flex:none } nav .version { margin-top:auto } }
-@media (max-width:900px) { nav .version { width:100% } }
+nav .foot { display:flex; flex-direction:column; gap:4px; padding:14px 12px 0; font-size:11px; color:var(--mut); border-top:1px solid var(--line) }
+nav .foot span { display:flex; align-items:center; gap:6px } nav .foot b { font-size:14px; letter-spacing:-.03em; color:var(--ink) }
+nav .foot img { clip-path:polygon(50% 4%,96% 28%,96% 72%,50% 96%,4% 72%,4% 28%) } /* hanya segi enam logo, tanpa latar putih */
+nav .foot small { opacity:.7 }
+@media (min-width:901px) { nav { display:flex; flex-direction:column } nav > * { flex:none } nav .foot { margin-top:auto } }
+@media (max-width:900px) { nav .foot { width:100% } }
 .hero-head { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:baseline; justify-content:space-between }
 .hero-head p { margin:0; color:var(--mut); text-align:right } .hero-head b { margin-left:6px; font:700 18px var(--head); color:var(--ink) } .hero-head small { display:block; font-size:11.5px }
 .yearpick { display:flex; align-items:center; gap:8px; margin-right:auto; color:var(--mut); font-weight:500 }
@@ -62,7 +65,7 @@ nav .version { display:block; padding:12px 12px 0; font-size:11.5px; color:var(-
 .lang button { padding:5px 14px; margin-left:-1px; color:var(--mut) } .lang-card { margin-top:14px }
 .lang button[aria-pressed=true] { background:#9aa5bb; border-color:#9aa5bb; color:#fff }
 
-nav .version { padding-top:8px }
+nav .foot { padding-top:8px }
 .viewswitch { display:flex; justify-content:flex-end; margin-bottom:8px }
 .viewswitch button { margin-left:-1px }
 .viewswitch button[aria-pressed=true] { background:var(--muted-bg); box-shadow:inset 0 -2px 0 #ff4d5e }

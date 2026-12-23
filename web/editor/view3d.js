@@ -227,7 +227,7 @@ export function createView(cam, onWheel, grab) {
     const tr = v => -dot(v, c.eye);
     gl.uniformMatrix4fv(loc.m, false, [0, 1, 2].flatMap(i => [sx * c.r[i], sy * c.u[i], A * c.f[i], c.f[i]]).concat([sx * tr(c.r), sy * tr(c.u), A * tr(c.f) + B, tr(c.f)]));
     gl.viewport(0, 0, cv.width, cv.height);
-    gl.clearColor(.945, .937, .918, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clearColor(...(data.sky || [.945, .937, .918]), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const draw = (name, texture, mode) => {
       const b = buffers[name]; if (!b?.n) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, b.id);
@@ -237,13 +237,34 @@ export function createView(cam, onWheel, grab) {
     gl.disable(gl.DEPTH_TEST); draw('grid', 'plain', gl.LINES);
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
     for (const name of ['plain', 'brick', 'wood', 'tile']) draw(name, name, gl.TRIANGLES);
+    draw('moving', 'plain', gl.TRIANGLES);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     draw('glass', 'plain', gl.TRIANGLES);
     gl.depthMask(true);
 
     const g = over.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, c.W, c.Hpx);
     g.font = '600 11px system-ui'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#ffffffcc'; g.fillStyle = '#222';
-    for (const l of data.labels) { const p = project(c, l.at); if (p) { g.strokeText(l.text, ...p); g.fillText(l.text, ...p); } }
+    for (const l of data.labels) {
+      const p = project(c, l.at);
+      if (!p) continue;
+      if (l.lines) card(g, l.lines, p, c.W); else { g.strokeText(l.text, ...p); g.fillText(l.text, ...p); }
+    }
+  }
+
+  // kartu keterangan di atas benda; di bidang sempit hanya judulnya
+  function card(g, lines, [x, y], width) {
+    const rows = width < 560 ? lines.slice(0, 1) : lines;
+    g.save();
+    g.font = '600 12px system-ui';
+    const w = Math.max(...rows.map(t => g.measureText(t).width)) + 20, h = rows.length * 16 + 10;
+    g.fillStyle = '#ffffffee'; g.strokeStyle = '#c9d0dc'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(x, y + 12); g.lineTo(x, y); g.stroke();
+    g.beginPath(); g.roundRect(x - w / 2, y - h, w, h, 8); g.fill(); g.stroke();
+    rows.forEach((t, i) => {
+      g.font = `${i ? 400 : 600} ${i ? 11 : 12}px system-ui`; g.fillStyle = ['#182033', '#5f6b80', '#12723a'][i] || '#182033';
+      g.fillText(t, x, y - h + 17 + i * 16);
+    });
+    g.restore();
   }
 
   cv.onpointerdown = ev => {
@@ -254,14 +275,16 @@ export function createView(cam, onWheel, grab) {
       cam.pitch = Math.min(1.5, Math.max(.25, cam.pitch + (mv.clientY - y) / 200));
       x = mv.clientX; y = mv.clientY; render();
     };
-    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); held?.up(); };
-    addEventListener('pointermove', move); addEventListener('pointerup', up);
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); held?.up(); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   };
   cv.onwheel = ev => { ev.preventDefault(); onWheel(ev.deltaY > 0 ? 1.1 : .9); };
 
   return {
     el,
     render,
+    // benda bergerak: hanya bagian ini yang dikirim ulang tiap bingkai
+    move(list) { if (data) { upload('moving', list); render(); } },
     show(next) {
       data = next;
       for (const [name, list] of Object.entries(data.batches)) upload(name, list);
