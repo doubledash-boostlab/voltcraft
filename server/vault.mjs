@@ -23,8 +23,15 @@ const VAULTS = {
     get(id) { const out = run(SECURITY, ['find-generic-password', '-s', 'wirely', '-a', id, '-w']); return out === null ? null : text(out); },
   },
   dpapi: {
-    put: (id, v) => powershell('ConvertTo-SecureString ([Console]::In.ReadToEnd().Trim()) -AsPlainText -Force | ConvertFrom-SecureString', b64(v)) || null,
-    get(blob) { const out = powershell("$s = ConvertTo-SecureString ([Console]::In.ReadToEnd().Trim()); [Net.NetworkCredential]::new('', $s).Password", blob); return out ? text(out) : null; },
+    // blob DPAPI hanya bisa dibuka akun Windows yang sama; diperiksa bisa dibuka lagi sebelum dipakai
+    put(_, v) {
+      const blob = powershell("$ErrorActionPreference='Stop'; ConvertTo-SecureString ([Console]::In.ReadToEnd().Trim()) -AsPlainText -Force | ConvertFrom-SecureString", b64(v))?.replace(/\s/g, '');
+      return blob && this.get(blob) === v ? blob : null;
+    },
+    get(blob) {
+      const out = powershell("$ErrorActionPreference='Stop'; $s = ConvertTo-SecureString ([Console]::In.ReadToEnd().Trim()); [Net.NetworkCredential]::new('', $s).Password", blob);
+      return out ? text(out) : null;
+    },
   },
   'secret-tool': {
     put(id, v) { run(SECRET_TOOL, ['store', '--label=wirely', 'service', 'wirely', 'account', id], b64(v)); return this.get(id) === v ? id : null; },

@@ -2,6 +2,11 @@
 
 Ringkasan semua versi ada di [docs/FITUR.md](docs/FITUR.md).
 
+## 0.3.16
+
+- Windows: password yang disimpan dicoba dibuka lagi sebelum dipakai.
+- Tes otomatis brankas sistem di Windows dan macOS (GitHub Actions), memakai nilai uji saja.
+
 ## 0.3.15
 
 - Program brankas sistem dipanggil lewat lokasi lengkapnya, supaya program palsu bernama sama tidak bisa menerima password.
