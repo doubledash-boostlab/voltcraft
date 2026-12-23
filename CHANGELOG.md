@@ -2,6 +2,11 @@
 
 Ringkasan semua versi ada di [docs/FITUR.md](docs/FITUR.md).
 
+## 0.3.15
+
+- Program brankas sistem dipanggil lewat lokasi lengkapnya, supaya program palsu bernama sama tidak bisa menerima password.
+- `npm run connect` memberi tahu setiap rahasia yang tidak masuk brankas, termasuk connection string.
+
 ## 0.3.14
 
 ### Tampilan

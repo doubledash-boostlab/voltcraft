@@ -2,28 +2,33 @@
 // Isi file hanya penunjuk "vault:...". Rahasia dikirim lewat stdin, tidak pernah lewat argumen perintah.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { homedir } from 'node:os';
+import path from 'node:path';
 
 export const SECRETS = ['password', 'db_url'];
+// lokasi lengkap dan cwd tetap: program bernama sama di folder proyek atau di PATH tidak boleh menerima rahasia
+const SECURITY = '/usr/bin/security', SECRET_TOOL = '/usr/bin/secret-tool';
+const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const run = (cmd, args, input) => {
-  const r = spawnSync(cmd, args, { input, encoding: 'utf8' });
+  const r = spawnSync(cmd, args, { input, encoding: 'utf8', cwd: homedir() });
   return r.status === 0 ? r.stdout.trim() : null;
 };
-const powershell = (script, input) => run('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], input);
+const powershell = (script, input) => run(POWERSHELL, ['-NoProfile', '-NonInteractive', '-Command', script], input);
 const b64 = v => Buffer.from(v, 'utf8').toString('base64');
 const text = v => Buffer.from(v, 'base64').toString('utf8');
 
 const VAULTS = {
   keychain: {
-    put(id, v) { run('security', ['-i'], `add-generic-password -U -s wirely -a ${id} -w ${b64(v)}\n`); return this.get(id) === v ? id : null; },
-    get(id) { const out = run('security', ['find-generic-password', '-s', 'wirely', '-a', id, '-w']); return out === null ? null : text(out); },
+    put(id, v) { run(SECURITY, ['-i'], `add-generic-password -U -s wirely -a ${id} -w ${b64(v)}\n`); return this.get(id) === v ? id : null; },
+    get(id) { const out = run(SECURITY, ['find-generic-password', '-s', 'wirely', '-a', id, '-w']); return out === null ? null : text(out); },
   },
   dpapi: {
     put: (id, v) => powershell('ConvertTo-SecureString ([Console]::In.ReadToEnd().Trim()) -AsPlainText -Force | ConvertFrom-SecureString', b64(v)) || null,
     get(blob) { const out = powershell("$s = ConvertTo-SecureString ([Console]::In.ReadToEnd().Trim()); [Net.NetworkCredential]::new('', $s).Password", blob); return out ? text(out) : null; },
   },
   'secret-tool': {
-    put(id, v) { run('secret-tool', ['store', '--label=wirely', 'service', 'wirely', 'account', id], b64(v)); return this.get(id) === v ? id : null; },
-    get(id) { const out = run('secret-tool', ['lookup', 'service', 'wirely', 'account', id]); return out ? text(out) : null; },
+    put(id, v) { run(SECRET_TOOL, ['store', '--label=wirely', 'service', 'wirely', 'account', id], b64(v)); return this.get(id) === v ? id : null; },
+    get(id) { const out = run(SECRET_TOOL, ['lookup', 'service', 'wirely', 'account', id]); return out ? text(out) : null; },
   },
 };
 const kind = { darwin: 'keychain', win32: 'dpapi' }[process.platform] || 'secret-tool';

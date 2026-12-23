@@ -30,6 +30,7 @@ Sebagian data (modal, fee, profit, log akun) hanya terlihat oleh owner/admin.
 
 | Versi | Perubahan |
 |---|---|
+| 0.3.15 | Perbaikan keamanan penyimpanan password ([rincian](../CHANGELOG.md)) |
 | 0.3.14 | Pengaturan baru, tema terang/gelap, data per halaman, password di brankas sistem, log terkunci ([rincian](../CHANGELOG.md)) |
 | 0.3.13 | Kawasan gudang 3D dengan truk bergerak, ikon tombol, halaman Pengaturan baru, footer, motif menu |
 | 0.3.12 | Nama baru Wirely (dulu VoltCraft), tampilan baru, ornamen menu |

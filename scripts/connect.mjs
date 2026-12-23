@@ -44,8 +44,9 @@ try {
   await mkdir(HOME, { recursive: true, mode: 0o700 });
   const saved = { ...cfg };
   for (const k of SECRETS) if (saved[k]) saved[k] = seal(saved[k], `${HOME}:${k}`);
-  if (saved.password === cfg.password) console.log('Perhatian: brankas sistem tidak tersedia, password disimpan apa adanya (hanya bisa dibaca akunmu).');
-  else console.log('Password disimpan di brankas sistem, bukan di file.');
+  const polos = SECRETS.filter(k => cfg[k] && saved[k] === cfg[k]);
+  if (polos.length) console.log(`Perhatian: ${polos.join(' dan ')} TIDAK masuk brankas sistem, jadi tersimpan apa adanya di file (hanya bisa dibaca akunmu).`);
+  else console.log('Rahasia disimpan di brankas sistem, bukan di file.');
   await writeFile(file, JSON.stringify(saved, null, 2), { mode: 0o600 });
   await chmod(file, 0o600);
   console.log(`Tersambung. Disimpan di ${file}. Mulai sesi baru Claude / Codex.`);
