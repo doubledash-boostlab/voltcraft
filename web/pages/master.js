@@ -7,6 +7,7 @@ import { grid } from '../components/grid.js';
 import { page } from '../components/page.js';
 import { browse } from '../components/browse.js';
 import { teamCards } from '../components/team-cards.js';
+import { avatarField } from '../components/avatars.js';
 
 // urutan pilihan: hak paling kecil dulu
 const ROLE_CHOICES = [...ROLES].reverse();
@@ -14,10 +15,11 @@ const HEADS = { name: 'Nama', country: 'Negara', contact: 'Kontak', email: 'Emai
 const cols = fields => columns(fields.map(k => `${k}:${HEADS[k] || k}`).join(','));
 
 export const master = (title, entity, fields) => async () => {
-  const edit = (r = {}) => ask(`Ubah ${entity === 'members' ? 'anggota' : title.toLowerCase()}`, fields.map(k => {
+  const edit = (r = {}) => ask(`Ubah ${entity === 'members' ? 'anggota' : title.toLowerCase()}`, [...fields.map(k => {
     const key = k === (entity === 'members' ? 'email' : 'name');
     return { k, value: r[k], req: key, readonly: key && !!r[k], ...(k === 'role' ? { options: ROLE_CHOICES, req: true } : {}) };
-  }),
+  // database yang belum dimigrasi tidak punya kolom avatar: pilihannya disembunyikan
+  }), ...('avatar' in r ? [avatarField(r.avatar)] : [])],
     async data => { await rpc('master.save', { entity, data: entity === 'members' ? { ...data, active: r.active } : data }); master(title, entity, fields)(); });
   const rules = { email: 'email', phone: 'phone' };
   const inline = { fields: fields.filter(k => k !== (entity === 'members' ? 'email' : 'name')), rules,

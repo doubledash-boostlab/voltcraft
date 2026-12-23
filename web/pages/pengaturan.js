@@ -1,4 +1,5 @@
 import { rpc } from '../core/api.js';
+import { avatar, avatarField } from '../components/avatars.js';
 import { VERSION } from '../version.js';
 import { esc } from '../domain/format.js';
 import { ask } from '../components/form.js';
@@ -29,7 +30,7 @@ export async function pengaturan() {
   const pick = (glyph, label, attr, now, names) => `<div class="row">${icon(glyph)}<b>${label}</b><div class="seg" role="group" aria-label="${label}">${Object.entries(names).map(([k, n]) => `<button type="button" ${attr}="${k}" aria-pressed="${k === now}">${n}</button>`).join('')}</div></div>`;
   const name = me.name || me.email;
   body.innerHTML = `<div class="settings">
-    <div class="rows profile"><div class="cover" aria-hidden="true"></div><span class="avatar" aria-hidden="true">${esc(name.slice(0, 1).toUpperCase())}</span>
+    <div class="rows profile"><div class="cover" aria-hidden="true"></div>${avatar(me.avatar, esc(name.slice(0, 1).toUpperCase()))}
       <div class="idn"><div><b>${esc(name)}${icon('centang')}</b><small>${esc(me.email)}</small><small class="role">${esc(me.role)}</small></div>
       ${me.role === 'owner' ? `<button type="button" class="edit">${icon('ubah')}Ubah profil</button>` : ''}</div></div>`
     + group('Perusahaan', field('company') + field('address') + field('phone'))
@@ -54,6 +55,6 @@ export async function pengaturan() {
     ask('Pengaturan quotation', [{ ...f, k, value: s[k] }], async data => { await rpc('settings.save', { data: { ...s, ...data } }); pengaturan(); });
   };
   const edit = body.querySelector('.edit');
-  if (edit) edit.onclick = () => ask('Ubah profil', [{ k: 'name', value: me.name, req: true }],
-    async data => { await rpc('master.save', { entity: 'members', data: { email: me.email, name: data.name, role: me.role, active: true } }); pengaturan(); });
+  if (edit) edit.onclick = () => ask('Ubah profil', [{ k: 'name', value: me.name, req: true }, ...('avatar' in me ? [avatarField(me.avatar)] : [])],
+    async data => { await rpc('master.save', { entity: 'members', data: { email: me.email, role: me.role, active: true, ...data, name: data.name ?? me.name } }); pengaturan(); });
 }

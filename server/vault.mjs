@@ -9,8 +9,11 @@ export const SECRETS = ['password', 'db_url'];
 // lokasi lengkap dan cwd tetap: program bernama sama di folder proyek atau di PATH tidak boleh menerima rahasia
 const SECURITY = '/usr/bin/security', SECRET_TOOL = '/usr/bin/secret-tool';
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+// PSModulePath warisan PowerShell 7 membuat Windows PowerShell gagal memuat modul enkripsinya
+const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== 'psmodulepath'));
 const run = (cmd, args, input) => {
-  const r = spawnSync(cmd, args, { input, encoding: 'utf8', cwd: homedir() });
+  const r = spawnSync(cmd, args, { input, encoding: 'utf8', cwd: homedir(), env });
+  if (r.status !== 0 && process.env.WIRELY_VAULT_DEBUG) process.stderr.write(`[wirely] brankas: ${r.error?.message || r.stderr}\n`);
   return r.status === 0 ? r.stdout.trim() : null;
 };
 const powershell = (script, input) => run(POWERSHELL, ['-NoProfile', '-NonInteractive', '-Command', script], input);

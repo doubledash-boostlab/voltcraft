@@ -2,6 +2,23 @@
 
 Ringkasan semua versi ada di [docs/FITUR.md](docs/FITUR.md).
 
+## 0.3.17
+
+### Baru
+- Avatar anggota: 20 pilihan sesuai peran kerja, atau huruf awal nama.
+  - Kantor: Pemilik, Admin, Manajer, Sales, Kasir, Keuangan, Pembelian.
+  - Gudang: Gudang, Stok, Opname, Pengiriman.
+  - Lapangan: Proyek, Teknisi, Listrik, Instalasi, Smart home, Testcom / QC.
+  - Desain dan bantuan: Desain, Arsitek, Support.
+- Diganti lewat Team (klik anggota) atau Pengaturan (Ubah profil). Mengubah anggota lain hanya bisa oleh owner atau admin sesuai hak akses Team.
+
+### Perbaikan
+- Windows: Windows PowerShell tidak lagi mewarisi `PSModulePath` dari PowerShell 7, yang membuat password gagal disimpan.
+
+### Cara memperbarui
+1. Perbarui plugin.
+2. Database: jalankan `supabase/setup.sql` di SQL Editor (migrasi 0015, menambah kolom `avatar`). Komputer pemilik yang memakai connection string memasangnya sendiri. Sebelum dipasang, pilihan avatar tidak muncul.
+
 ## 0.3.16
 
 - Windows: password yang disimpan dicoba dibuka lagi sebelum dipakai.

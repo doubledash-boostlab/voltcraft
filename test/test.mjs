@@ -312,7 +312,7 @@ test('pasang otomatis: tabel dibuat sekali, owner pertama terdaftar, proyek sala
   const cfg = { url: 'https://abc.supabase.co', email: 'a@b.co', db_url: 'postgresql://postgres.abc:x@pool:5432/postgres' };
   await migrate(cfg, async () => client);
   await migrate(cfg, async () => client);
-  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 14);
+  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 15);
   assert.equal((await db.query("select count(*)::int as n from pg_proc where pronamespace = 'public'::regnamespace and proname like 'rc\\_%' and proconfig is null")).rows[0].n, 0);
   assert.deepEqual((await db.query('select email, role from members')).rows, [{ email: 'a@b.co', role: 'owner' }]);
   await assert.rejects(migrate({ ...cfg, db_url: 'postgresql://postgres.lain:x@pool:5432/postgres' }, async () => client), /bukan proyek/);
@@ -551,4 +551,16 @@ test('log terkunci: SQL langsung tercatat, truncate dan log palsu ditolak', asyn
   assert.ok(rows.every(r => r.actor && r.ts));
   for (const sql of ['truncate audit_log', 'truncate movements cascade', 'truncate customers cascade', 'delete from audit_log', "update audit_log set actor = 'x'",
     "insert into audit_log (tbl, action) values ('x', 'insert')"]) await assert.rejects(db.exec(sql), /tidak boleh/, sql);
+});
+
+test('avatar anggota: tersimpan, muncul di "me" dan daftar, nama aneh ditolak', async () => {
+  const { rpc } = await localDb();
+  const data = { email: 'lokal@demo', role: 'owner', name: 'Pengguna Lokal' };
+  await rpc('master.save', { entity: 'members', data: { ...data, avatar: 'gudang' } });
+  assert.equal((await rpc('me')).avatar, 'gudang');
+  await rpc('master.save', { entity: 'members', data }); // tanpa avatar: tidak terhapus
+  assert.equal((await rpc('master.list', { entity: 'members' }))[0].avatar, 'gudang');
+  await assert.rejects(rpc('master.save', { entity: 'members', data: { ...data, avatar: '<img>' } }));
+  await rpc('master.save', { entity: 'members', data: { ...data, avatar: '' } });
+  assert.equal((await rpc('me')).avatar, null);
 });

@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 const ROOT = new URL('../supabase/', import.meta.url);
 // Tanda bahwa file lama sudah pernah dijalankan manual, sebelum ada setup.sql. File baru juga didaftarkan, untuk yang menjalankan isi migrations/ satu per satu.
 const SUDAH_ADA = {
+  '0015_avatar.sql': "exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'members' and column_name = 'avatar')",
   '0014_log_terkunci.sql': "exists (select 1 from pg_trigger where tgname = 'asli' and tgrelid = to_regclass('public.audit_log'))",
   '0013_halaman.sql': "exists (select 1 from pg_proc where proname = 'rc_core' and position('limit (p->>''limit'')::int' in prosrc) > 0)",
   '0012_keamanan.sql': "exists (select 1 from pg_proc where oid = to_regprocedure('public.rc_quote_number()') and not has_function_privilege('public', oid, 'execute'))",

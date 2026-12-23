@@ -19,3 +19,5 @@ jobs:
         with:
           node-version: 22
       - run: node --test test/vault.test.mjs
+        env:
+          WIRELY_VAULT_DEBUG: 1

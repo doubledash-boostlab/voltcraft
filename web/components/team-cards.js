@@ -1,6 +1,7 @@
 // Team sebagai kartu: avatar, nama, email, role. Bisa dicari dan disaring per role; klik kartu untuk mengubah.
 import { esc } from '../domain/format.js';
 import { ROLES } from '../domain/roles.js';
+import { avatar } from './avatars.js';
 const HUES = { owner: 42, admin: 265, gudang: 150, sales: 210, designer: 325, viewer: 220 };
 const initials = m => (m.name || m.email).split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
@@ -15,7 +16,7 @@ export function teamCards(el, rows, { onOpen }) {
   const draw = () => {
     const shown = rows.filter(m => (!role || m.role === role) && `${m.name || ''} ${m.email}`.toLowerCase().includes(query));
     box.innerHTML = shown.map((m, i) => `<button type="button" class="person${m.active === false ? ' off' : ''}" style="--h:${HUES[m.role] ?? 220};--i:${Math.min(i, 12)}" data-email="${esc(m.email)}">
-      <span class="avatar" aria-hidden="true">${esc(initials(m))}</span>
+      ${avatar(m.avatar, esc(initials(m)))}
       <span class="name">${esc(m.name || '(tanpa nama)')}</span>
       <span class="mail">${esc(m.email)}</span>
       <span class="badge">${esc(m.role)}</span>${m.active === false ? '<span class="state">nonaktif</span>' : ''}

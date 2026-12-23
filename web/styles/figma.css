@@ -89,6 +89,12 @@ button.act svg { width:16px; height:16px; flex:none; opacity:.85 }
 .settings { max-width:560px; margin:0 auto; display:flex; flex-direction:column; gap:18px }
 .settings h2 { font-size:13px; color:var(--mut); margin:0 0 8px 2px; font-weight:400 !important }
 .settings > * { flex:none }
+.avatars { display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); gap:8px }
+.avatars button { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; padding:10px 4px; border:1px solid transparent; border-radius:12px !important; background:none; color:var(--ink) }
+.avatars button:hover { background:var(--muted-bg) } .avatars button[aria-checked=true] { border-color:#4f7df7; background:var(--muted-bg) }
+.avatars i { display:grid; place-items:center; width:44px; height:44px; border-radius:50%; background:var(--muted-bg); color:#fff; font-style:normal } .avatars button[data-avatar=""] i { color:var(--ink); border:1px dashed var(--mut) }
+.avatars svg { width:22px; height:22px } .avatars small { font-size:11px; color:var(--mut); text-align:center; line-height:1.2 }
+.avatar.pic svg { width:52%; height:52% }
 .rows { background:var(--card); border-radius:16px; overflow:hidden }
 .seg { display:flex; gap:2px; margin-left:auto; padding:3px; border-radius:10px; background:var(--muted-bg) }
 .seg button { border:0; background:none; min-height:0; padding:5px 12px; color:var(--mut) }

@@ -1,6 +1,6 @@
 {
   "name": "wirely",
-  "version": "0.3.16",
+  "version": "0.3.17",
   "description": "Stok multi gudang, vendor, customer, team, quotation, dashboard, dan denah smart home 2D/3D.",
   "author": { "name": "BoostechLab" },
   "skills": "./skills/",
