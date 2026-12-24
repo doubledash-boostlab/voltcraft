@@ -18,6 +18,9 @@ const ICONS = {
   opname: 'M9 4h6v3H9zM9 5H5v16h14V5h-4M8.5 14l2.5 2.5 4.5-5',
   inventory: 'M3 8l9-5 9 5v13H3zM7 21v-9h10v9M7 16h10',
   chevron: 'M6 9l6 6 6-6',
+  sun: 'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon: 'M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z',
+  monitor: 'M3 4h18v12H3zM8 20h8M12 16v4',
   folder: 'M3 6h6l2 3h10v11H3z',
   pengaturan: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
 };

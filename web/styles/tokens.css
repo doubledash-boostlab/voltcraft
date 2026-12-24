@@ -7,8 +7,13 @@
   --radius:0; --radius-lg:0; --shadow:none;
   --body:"DM Sans", system-ui, sans-serif; --head:"DM Sans", system-ui, sans-serif;
 }
+/* Skala. Jarak: 4, 8, 12, 16, 24, 32. Huruf: 11, 12, 13.5, 15, 18, 24 (merek 28). */
 * { box-sizing:border-box }
+small { font-size:12px }
+/* margin bawaan elemen pertama/terakhir tidak menambah jarak dalam kotak */
+:is(.card, .doc, .warn, .logpick, .task, .panel) > :first-child { margin-top:0 }
+:is(.card, .doc, .warn, .logpick, .task, .panel) > :last-child { margin-bottom:0 }
 body { margin:0; font:13.5px/1.55 var(--body); background:var(--bg); color:var(--ink); display:grid; grid-template-columns:224px minmax(0,1fr); min-height:100vh }
 h1, h2 { font-family:var(--head); letter-spacing:-.01em; margin:0 }
-h1 { font-size:24px; font-weight:600; margin-bottom:14px } h2 { font-size:15px; font-weight:600 }
+h1 { font-size:24px; font-weight:600; margin-bottom:16px } h2 { font-size:15px; font-weight:600 }
 :focus-visible { outline:2px solid var(--acc); outline-offset:2px }

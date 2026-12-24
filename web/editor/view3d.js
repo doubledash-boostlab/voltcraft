@@ -160,7 +160,7 @@ export function scene(levels, { symbols, sizes, wireStyle, step }) {
   const center = [(ext[0] + ext[2]) / 2, top / 2, (ext[1] + ext[3]) / 2], radius = Math.hypot(ext[2] - ext[0], ext[3] - ext[1]) / 2 + .5 + top / 2;
 
   // kisi di tanah
-  const grid = [], reach = Math.ceil((radius * 3) / step), cx = Math.round(center[0] / step), cy = Math.round(center[2] / step), gray = rgb('#d6d2cb');
+  const grid = [], reach = Math.ceil((radius * 3) / step), cx = Math.round(center[0] / step), cy = Math.round(center[2] / step), gray = rgb(document.documentElement.dataset.theme === 'dark' ? '#303036' : '#d6d2cb');
   for (let n = -reach; n <= reach; n++) {
     const x = (cx + n) * step, y = (cy + n) * step;
     for (const p of [[x, (cy - reach) * step], [x, (cy + reach) * step], [(cx - reach) * step, y], [(cx + reach) * step, y]]) grid.push(p[0], 0, p[1], 0, 0, ...gray);
@@ -227,7 +227,7 @@ export function createView(cam, onWheel, grab) {
     const tr = v => -dot(v, c.eye);
     gl.uniformMatrix4fv(loc.m, false, [0, 1, 2].flatMap(i => [sx * c.r[i], sy * c.u[i], A * c.f[i], c.f[i]]).concat([sx * tr(c.r), sy * tr(c.u), A * tr(c.f) + B, tr(c.f)]));
     gl.viewport(0, 0, cv.width, cv.height);
-    gl.clearColor(.945, .937, .918, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clearColor(...(document.documentElement.dataset.theme === 'dark' ? [.082, .082, .09, 1] : [.945, .937, .918, 1])); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const draw = (name, texture, mode) => {
       const b = buffers[name]; if (!b?.n) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, b.id);

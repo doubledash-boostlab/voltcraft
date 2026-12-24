@@ -1,0 +1,31 @@
+/* Tema. Gelap = nilai dasar di tokens.css; terang menimpanya lewat <html data-theme="light"> (lihat theme.js). */
+:root { --fp-bg:#141416; --fp-stage:#151517; --warn-bg:#33270f; --warn-line:#6b4f1d; --warn-ink:#f5d9a0;
+  --wh-front:#2c2c31; --wh-side:#222226; --wh-roof:#38383d; --wh-edge:#4a4a50; --wh-strip:#e6eaf2; --wh-door:#9aa5bb }
+:root[data-theme=light] { color-scheme:light;
+  --bg:#f4f5f8; --card:#fff; --muted-bg:#eceef2; --ink:#182033; --mut:#5f6b80; --line:#dfe3ec;
+  --acc:#182033; --acc-soft:#e6e9f0; --ring:#18203333; --bad:#c2261d; --warn:#a35200; --ok:#17803f; --c1:#5f6b80;
+  --fp-bg:#e9e6e1; --fp-stage:#f4f2ef; --warn-bg:#fff4dc; --warn-line:#e0ae55; --warn-ink:#5c3d00;
+  --wh-front:#d3d8e2; --wh-side:#bcc3d1; --wh-roof:#e6e9ef; --wh-edge:#8b95a9; --wh-strip:#fff; --wh-door:#5f6b80;
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6b80' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") }
+:root[data-theme=light] .t0 { --tint:#eceef2; --deep:#454f63 }
+:root[data-theme=light] .t1 { --tint:#efe9fe; --deep:#5b3fc4 }
+:root[data-theme=light] .t2 { --tint:#fdf0da; --deep:#8a5200 }
+:root[data-theme=light] .t3 { --tint:#e3f5e9; --deep:#14663a }
+:root[data-theme=light] .t4 { --tint:#fce7f2; --deep:#a3245f }
+:root[data-theme=light] .disetujui { color:#6d28d9 }
+:root[data-theme=light] .deal { color:#be185d }
+
+/* kanvas denah di tema gelap. Hanya di layar: unduhan gambar dan cetakan tetap kertas terang. */
+[data-theme=dark] .fp .canvas svg[fill="#111"] { fill:#e6eaf2 }
+[data-theme=dark] .fp .canvas [fill="#f4f2ef"] { fill:#151517 }
+[data-theme=dark] .fp .canvas [fill="#faf7f0"] { fill:#222226 }
+[data-theme=dark] .fp .canvas [fill="#fff"] { fill:#1c1c1f }
+[data-theme=dark] .fp .canvas [fill="#efe6d6"] { fill:#36322a }
+[data-theme=dark] .fp .canvas [fill="#111"]:not(svg) { fill:#e6eaf2 }
+[data-theme=dark] .fp .canvas [fill="#666"] { fill:#9aa5bb }
+[data-theme=dark] .fp .canvas :is([stroke="#2b2b2b"], [stroke="#222"]) { stroke:#c9cfda }
+[data-theme=dark] .fp .canvas [stroke="#444"] { stroke:#9aa5bb }
+[data-theme=dark] .fp .canvas :is([stroke="#d9d5ce"], [stroke="#c2bdb4"]) { stroke:#303036 }
+[data-theme=dark] .fp :is([stroke="#555"], [stroke="#555555"]) { stroke:#b9c0cf; color:#b9c0cf }
+[data-theme=dark] .fp [stroke="#6d28d9"] { stroke:#a78bfa; color:#a78bfa }
+[data-theme=dark] .fp [stroke="#b91c1c"] { stroke:#ff6b61; color:#ff6b61 }

@@ -1,38 +1,40 @@
-# VoltCraft
+# Wirely
 
-**English** · [Bahasa Indonesia](README.id.md)
+**Bahasa Indonesia** · [English](README.en.md)
 
 *Design the home, check the stock, send the quote.*
 
-Inventory, quotations, and smart home floor plans in one plugin for Claude Code and Codex. Use it by chat or in the browser.
+Stok, quotation, dan denah smart home dalam satu plugin untuk Claude Code dan Codex. Dipakai lewat chat atau browser.
 
-> The web interface, chat skills, and messages are currently in **Indonesian**.
+> Bahasa utama Wirely adalah **Indonesia**. Web juga tersedia dalam **English** (**Pengaturan → Bahasa / Language**); skill dan contoh perintah chat ditulis dalam bahasa Indonesia. Tema web bisa terang, gelap, atau ikut sistem (**Pengaturan → Tema**).
+>
+> Wirely sebelumnya bernama VoltCraft. Nama teknis di perintah, folder, dan repo tetap `voltcraft`.
 
-## Features
+## Fungsi
 
-| Feature | What you can do |
+| Fungsi | Yang bisa dilakukan |
 |---|---|
-| Inventory | Check stock, record incoming and outgoing goods, move stock between warehouses, view history, get low-stock warnings |
-| Master data | Products, vendors, customers, team members and roles, import from Excel/CSV |
-| Quotations | Build a quote from a floor plan (one floor or all), see stock per warehouse, track status (draft, deal, hold, done, cancelled) and payments, print to PDF |
-| 2D/3D floor plans | Draw rooms, drag and drop lights, switches and smart devices, then turn the plan into a quote |
-| Sketch to plan | Send a photo of a hand drawing to turn it into a floor plan |
-| Project board | See how far each project is: task columns, checklists, assignees, and due dates |
-| Dashboard | Revenue, net profit, receivables, quotes by status, stock by group |
-| Fulfilment | A deal creates a project task; release goods from a chosen warehouse, with transfer or order when stock is short. Quote directly or from a floor plan, and release goods straight from the quote. |
-| Tables | Excel-style column filters and Excel export |
-| Purchasing | Purchase orders to vendors from chat or web, goods receipt, order data |
-| Stock count | Physical count per warehouse, differences, correction |
-| Export | Stock, order, stock count, vendor and customer reports to Excel, kept in `Documents/VoltCraft` |
-| Follow-up | Email drafts and installation schedules through your own Gmail and Calendar connectors |
+| Stok | Cek stok, barang masuk dan keluar, pindah antar gudang, riwayat, peringatan stok menipis |
+| Data master | Barang, vendor, customer, team dan hak akses, import dari Excel/CSV |
+| Quotation | Buat penawaran dari denah (satu lantai atau semua), lihat stok tiap gudang, status (draft, deal, hold, selesai, cancel), pembayaran, cetak PDF |
+| Denah 2D/3D | Gambar ruangan, drag and drop lampu, saklar, dan perangkat smart home, lalu jadikan quotation |
+| Sketsa ke denah | Kirim foto gambar tangan untuk diubah menjadi denah |
+| Papan proyek | Lihat tiap proyek sudah sampai mana: kolom tugas, checklist, penanggung jawab, tenggat |
+| Dashboard | Omset, profit bersih, piutang, quotation per status, stok per grup |
+| Pengerjaan | Deal otomatis jadi tugas proyek; keluarkan barang dari gudang pilihan, mutasi atau order bila stok kurang. Quotation bisa langsung atau dari denah, dan barang bisa keluar langsung dari quotation. |
+| Tabel | Filter kolom seperti Excel dan export Excel |
+| Order barang | Purchase order ke vendor dari chat atau web, terima barang, data order |
+| Stok opname | Hitung fisik gudang, lihat selisih, koreksi |
+| Export | Laporan stok, order, opname, vendor, customer ke Excel; tersimpan di `Documents/VoltCraft` |
+| Follow up | Draf email dan jadwal pasang lewat konektor Gmail dan Calendar milikmu |
 
-Full feature list and version history: [docs/FITUR.md](docs/FITUR.md). From chat you can also ask for daily stock reports, an audit of recording mistakes, best-selling items, and quotes based on a similar past project.
+Daftar fitur lengkap dan riwayat versi: [docs/FITUR.md](docs/FITUR.md). Dari chat juga bisa minta laporan stok harian, audit kesalahan pencatatan, barang paling laku, dan quotation dari proyek serupa.
 
-## Requirements
+## Kebutuhan
 
-- [Node.js](https://nodejs.org) 20 or newer
-- Claude Code or Codex
-- A [Supabase](https://supabase.com) account, only for team use
+- [Node.js](https://nodejs.org) 20 atau lebih baru
+- Claude Code atau Codex
+- Akun [Supabase](https://supabase.com), hanya bila dipakai bersama tim
 
 ## Install
 
@@ -54,62 +56,65 @@ codex plugin marketplace add doubledash-boostlab/voltcraft
 codex plugin add voltcraft@voltcraft
 ```
 
-## Set up Supabase first (once)
+## Siapkan Supabase dulu (sekali saja)
 
-The plugin works without this step, but data then stays on your computer only.
+Tanpa langkah ini plugin tetap jalan, tetapi data hanya tersimpan di komputermu.
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Authentication → Add user (email and password). **Required:** turn off *Allow new users to sign up*, because access rights are matched by email.
-3. In chat, type `sambungkan voltcraft ke supabase` (connect VoltCraft to Supabase), then run the command it gives you in a terminal. It asks for:
-   - Project URL and anon key (Project Settings → API; never `service_role`)
-   - that user's email and password
-   - the connection string from **Connect** → **Session pooler**, then the database password
-   - the SSL certificate file (Database Settings → SSL → Download); drag it into the terminal
-4. Start a new session.
+1. Buat project di [supabase.com](https://supabase.com).
+2. Authentication → Add user (email dan password). **Wajib:** matikan *Allow new users to sign up*, karena hak akses dicocokkan lewat email.
+3. Di chat ketik `sambungkan voltcraft ke supabase`, lalu jalankan perintah yang diberikan di terminal. Isi:
+   - Project URL dan anon key (Project Settings → API; jangan `service_role`)
+   - email dan password user tadi
+   - connection string dari tombol **Connect** → **Session pooler**, lalu password database
+   - file sertifikat SSL (Database Settings → SSL → Download); seret filenya ke terminal
+4. Mulai sesi baru.
 
-Done. Tables are created and updated automatically, no SQL Editor needed.
+Selesai. Tabel dipasang dan diperbarui otomatis, tanpa SQL Editor.
 
-**Second laptop, same account:** install the plugin and run step 3 with the same URL, key, email and password, leaving the connection string empty. Both laptops see the same data. Claude Code and Codex on one laptop only need to be connected once.
+**Laptop kedua, akun yang sama:** pasang plugin, jalankan langkah 3 dengan URL, key, email, dan password yang sama, connection string dikosongkan. Kedua laptop melihat data yang sama. Claude Code dan Codex di satu laptop cukup disambungkan sekali.
 
-Other teammates: add them on the **Team** page, create their Supabase user, then they run step 3 with their own account and no connection string. The connection string grants full database access, so it is for the project owner only.
+Anggota tim lain: tambah di halaman **Team**, buat user-nya di Supabase, lalu langkah 3 dengan akun mereka, tanpa connection string. Connection string memberi akses penuh ke database, jadi hanya untuk pemilik project.
 
-Details: [docs/PASANG.md](docs/PASANG.md).
+Rincian: [docs/PASANG.md](docs/PASANG.md).
 
-## Get started
+## Mulai
 
-1. Open a new session.
-2. Type `buka web voltcraft` ("open the VoltCraft web app"). The first run needs internet and about a minute.
-3. Open the full link you are given.
-4. On the Dashboard, click **Muat data contoh** (load sample data). Sample prices are made up.
+1. Buka sesi baru.
+2. Ketik `buka web voltcraft`. Pemakaian pertama perlu internet dan sekitar satu menit.
+3. Buka link lengkap yang diberikan.
+4. Di Dashboard, klik **Muat data contoh**. Harga contoh adalah karangan.
 
-Example chat prompts:
+Contoh perintah chat:
 
 ```text
-cek stok downlight                               (check downlight stock)
-masuk 10 pcs DEMO-DL9                            (10 units received)
-buatkan quotation 5 downlight untuk Pak Budi     (quote 5 downlights for Budi)
-buat denah kamar 3x4 dengan 4 downlight          (3x4 m room with 4 downlights)
-ringkasan hari ini                               (today's summary)
-progres proyek Rumah Budi                        (project progress)
-quotation dari denah Rumah Budi lantai 2         (quote floor 2 of a plan)
-stok proyek Q2601-001 cukup tidak?               (is stock enough for a project?)
-order kekurangan untuk Q2601-001                 (order what is missing)
-omset dan profit tahun ini                       (revenue and profit this year)
+cek stok downlight
+order 20 downlight ke vendor PT Contoh
+kasih data order dalam Excel
+mulai opname gudang UTAMA
+masuk 10 pcs DEMO-DL9
+buatkan quotation 5 downlight untuk Pak Budi
+buat denah kamar 3x4 dengan 4 downlight
+ringkasan hari ini
+progres proyek Rumah Budi
+quotation dari denah Rumah Budi lantai 2
+stok proyek Q2601-001 cukup tidak?
+order kekurangan untuk Q2601-001
+omset dan profit tahun ini
 ```
 
-## Use it together
+## Dipakai bersama
 
-Every computer and app connected to the same Supabase project sees the same data, whether it is Claude Code, Codex, or the web app.
+Semua komputer dan aplikasi yang tersambung ke project Supabase yang sama melihat data yang sama, baik Claude Code, Codex, maupun web.
 
-- **One account per person** (Team page plus a Supabase user), so the log shows who did what.
-- **Activity log** shows the account, the time, and the source: web, or chat with the app name.
-- **Latest data:** chat always reads live data. In the web app, click **Muat ulang** (Refresh).
-- **No silent overwrite:** if someone else revised a quotation first, your older version is rejected. Reload and apply your change again. Purchase order and task drafts keep the last save.
-- Keep the plugin on the same version on every computer.
+- **Satu orang satu akun** (halaman Team dan user Supabase), supaya log menyebut siapa yang mengubah.
+- **Log aktivitas** menampilkan akun, waktu, dan asalnya: web, atau chat beserta nama aplikasinya.
+- **Data terbaru:** chat selalu membaca data langsung. Di web, klik **Muat ulang**.
+- **Tidak saling menimpa diam-diam:** kalau orang lain sudah merevisi quotation lebih dulu, versi lamamu ditolak. Muat ulang, lalu ulangi perubahan. Draft purchase order dan tugas memakai simpanan terakhir.
+- Pakai versi plugin yang sama di semua komputer.
 
-## From your phone (owner only)
+## Dari HP (khusus pemilik)
 
-The plugin runs on a computer. To chat from the Claude mobile app, connect the **Supabase** connector in claude.ai and upload the skill in `hp/voltcraft-hp/` (replace `PROJECT_ID` and `EMAIL` first, then zip the folder). That connector has full access to your database, so use it for the owner's account only and check each permission request. Team members should use the web app or the plugin. Floor plans, Excel export, and file import need a computer.
+Plugin berjalan di komputer. Untuk chat dari aplikasi Claude di HP, sambungkan konektor **Supabase** di claude.ai lalu unggah skill di `hp/voltcraft-hp/` (ganti dulu `PROJECT_ID` dan `EMAIL`, lalu zip foldernya). Konektor itu punya akses penuh ke database, jadi pakai hanya untuk akun pemilik dan baca setiap permintaan izin. Anggota tim memakai web atau plugin. Denah, export Excel, dan import file butuh komputer.
 
 ## Update
 
@@ -131,8 +136,8 @@ codex plugin marketplace upgrade voltcraft
 codex plugin add voltcraft@voltcraft
 ```
 
-Supabase with `db_url` updates automatically. Without `db_url`, run [supabase/setup.sql](supabase/setup.sql) again in the SQL Editor; your data is kept.
+Supabase dengan `db_url` diperbarui otomatis. Tanpa `db_url`, jalankan lagi [supabase/setup.sql](supabase/setup.sql) di SQL Editor; data tidak dihapus.
 
-## Security
+## Keamanan
 
-Never commit `config.json`, passwords, or the `service_role` key. To customize the app for your organization, fork this repository and install from your fork.
+Jangan pernah mengunggah `config.json`, password, atau kunci `service_role`. Untuk menyesuaikan tampilan bagi organisasimu, fork repo ini lalu pasang dari fork tersebut.

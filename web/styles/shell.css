@@ -1,17 +1,17 @@
 /* sidebar */
-nav { background:var(--card); border-right:1px solid var(--line); padding:18px 12px }
-nav .brand { display:flex; align-items:center; gap:10px; font:800 17px var(--head); padding:0 8px 18px }
-nav .brand svg { width:32px; height:32px; padding:6px; border-radius:9px; background:linear-gradient(135deg,var(--c1),var(--c3)); color:#fff }
-nav a { display:flex; align-items:center; gap:11px; color:var(--mut); text-decoration:none; padding:9px 12px; border-radius:var(--radius); font-weight:500; margin-bottom:2px }
+nav { background:var(--card); border-right:1px solid var(--line); padding:16px 12px }
+nav .brand { display:flex; align-items:center; gap:12px; font:400 18px var(--head); padding:0 8px 16px }
+nav .brand svg { width:32px; height:32px; padding:8px; border-radius:9px; background:linear-gradient(135deg,var(--c1),var(--c3)); color:#fff }
+nav a { display:flex; align-items:center; gap:12px; color:var(--mut); text-decoration:none; padding:8px 12px; border-radius:var(--radius); font-weight:400; margin-bottom:2px }
 nav a svg { width:18px; height:18px; flex:none }
 nav a:hover { background:var(--muted-bg); color:var(--ink) }
-nav a.on { background:var(--acc-soft); color:var(--mut); font-weight:600 }
-main { padding:24px 28px; min-width:0 }
+nav a.on { background:var(--acc-soft); color:var(--mut); font-weight:400 }
+main { padding:24px 24px; min-width:0 }
 
 /* kontrol */
 .bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center } .bar:empty { display:none }
 .count { color:var(--mut) }
-button, input, select, textarea { font:inherit; padding:7px 12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); color:inherit }
-button { cursor:pointer; font-weight:500 } button:hover { background:var(--muted-bg) }
-button.primary { background:var(--mut); color:var(--bg); border-color:var(--mut) } button.primary:hover { background:#b4bdd0 }
+button, input, select, textarea { font:inherit; padding:8px 12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); color:inherit }
+button { cursor:pointer; font-weight:400 } button:hover { background:var(--muted-bg) }
+button.primary { background:var(--mut); color:var(--bg); border-color:var(--mut) } button.primary:hover { background:color-mix(in srgb, var(--mut) 80%, var(--ink)) }
 input:focus, select:focus, textarea:focus { outline:0; border-color:var(--acc); box-shadow:0 0 0 3px var(--ring) }

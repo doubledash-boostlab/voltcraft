@@ -14,16 +14,16 @@ export function gudangSvg(whs, items) {
   const blocks = data.map((d, i) => {
     const [cx, cy] = at(i), h = 26 + 74 * d.unit / max;
     const p = (x, y, z) => `${(cx + (x - y) * .866).toFixed(1)},${(cy + (x + y) * .5 - z).toFixed(1)}`;
-    const face = (pts, fill) => `<polygon points="${pts.map(v => p(...v)).join(' ')}" fill="${fill}" stroke="#4a4a50" stroke-width="1" stroke-linejoin="round"/>`;
-    const roof = [-40, -15, 10, 35].map(x => `<path d="M${p(x, -40, h)}L${p(x, 40, h)}" stroke="#4a4a50" fill="none"/>`).join('');
-    const doors = [-48, -16, 16].map(x => face([[x, 40, 0], [x + 20, 40, 0], [x + 20, 40, 17], [x, 40, 17]], '#9aa5bb')).join('');
-    const strip = face([[65, -30, h - 16], [65, 30, h - 16], [65, 30, h - 8], [65, -30, h - 8]], '#e6eaf2');
+    const face = (pts, fill) => `<polygon points="${pts.map(v => p(...v)).join(' ')}" style="fill:${fill}" stroke-opacity="1" stroke="var(--wh-edge)" stroke-width="1" stroke-linejoin="round"/>`;
+    const roof = [-40, -15, 10, 35].map(x => `<path d="M${p(x, -40, h)}L${p(x, 40, h)}" stroke="var(--wh-edge)" fill="none"/>`).join('');
+    const doors = [-48, -16, 16].map(x => face([[x, 40, 0], [x + 20, 40, 0], [x + 20, 40, 17], [x, 40, 17]], 'var(--wh-door)')).join('');
+    const strip = face([[65, -30, h - 16], [65, 30, h - 16], [65, 30, h - 8], [65, -30, h - 8]], 'var(--wh-strip)');
     const ty = cy - 52 - h - 56;
     return `<g><title>${esc(d.name)}: ${fmt(d.unit)} unit, ${d.sku} SKU, ${rp(d.nilai)}</title><ellipse cx="${cx}" cy="${cy + 14}" rx="112" ry="40" fill="#9aa5bb" opacity=".07"/>
-      ${face([[-65, 40, 0], [65, 40, 0], [65, 40, h], [-65, 40, h]], '#2c2c31')}${face([[65, -40, 0], [65, 40, 0], [65, 40, h], [65, -40, h]], '#222226')}
-      ${face([[-65, -40, h], [65, -40, h], [65, 40, h], [-65, 40, h]], '#38383d')}${roof}${doors}${strip}
+      ${face([[-65, 40, 0], [65, 40, 0], [65, 40, h], [-65, 40, h]], 'var(--wh-front)')}${face([[65, -40, 0], [65, 40, 0], [65, 40, h], [65, -40, h]], 'var(--wh-side)')}
+      ${face([[-65, -40, h], [65, -40, h], [65, 40, h], [-65, 40, h]], 'var(--wh-roof)')}${roof}${doors}${strip}
       <rect x="${cx - 82}" y="${ty}" width="164" height="56" rx="10" fill="var(--muted-bg)" stroke="var(--line)"/>
-      <text class="wname" x="${cx}" y="${ty + 17}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)">${esc(String(d.name || d.code).slice(0, 20))}</text>
+      <text class="wname" x="${cx}" y="${ty + 17}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">${esc(String(d.name || d.code).slice(0, 20))}</text>
       <text x="${cx}" y="${ty + 32}" text-anchor="middle" font-size="11" fill="var(--mut)">${fmt(d.unit)} unit, ${d.sku} SKU</text>
       <text x="${cx}" y="${ty + 48}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ok)">${rp(d.nilai)}</text></g>`;
   }).join('');

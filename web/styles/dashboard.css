@@ -1,30 +1,30 @@
 /* status: titik warna + teks, tidak hanya warna */
-td.aman, td.menipis, td.habis, td.draft, td.disetujui, td.terkirim, td.deal, td.selesai, td.batal, td.hold { font-weight:600 }
+td.aman, td.menipis, td.habis, td.draft, td.disetujui, td.terkirim, td.deal, td.selesai, td.batal, td.hold { font-weight:400 }
 td.aman::before, td.menipis::before, td.habis::before, td.draft::before, td.disetujui::before, td.terkirim::before, td.deal::before, td.selesai::before, td.batal::before, td.hold::before
-  { content:''; display:inline-block; width:8px; height:8px; border-radius:99px; margin-right:7px; background:currentColor }
+  { content:''; display:inline-block; width:8px; height:8px; border-radius:99px; margin-right:8px; background:currentColor }
 .aman, .selesai { color:var(--ok) } .habis, .batal { color:var(--bad) } .menipis { color:var(--warn) }
 .draft { color:var(--mut) } .disetujui { color:#a78bfa } .terkirim { color:var(--acc) } .deal { color:#f472b6 } .hold { color:var(--warn) }
 
 /* kartu dan dashboard */
-.card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius-lg); padding:18px; box-shadow:var(--shadow); min-width:0 }
-.card > h2 { margin-bottom:14px } .card small { color:var(--mut) }
+.card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius-lg); padding:16px; box-shadow:var(--shadow); min-width:0 }
+.card > h2 { margin-bottom:16px } .card small { color:var(--mut) }
 .card .scroll { max-height:320px }
-.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:14px }
-.kpi { padding:14px 16px } .kpi small { display:block } .kpi b { display:block; font:800 24px/1.35 var(--head); white-space:nowrap }
-.kpi.money b { font-size:19px; line-height:1.75 } .kpi.alert b { color:var(--bad) } .kpi.caution b { color:var(--warn) }
-.hero { position:relative; margin-bottom:14px; padding:18px 18px 6px; overflow:hidden;
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:16px }
+.kpi { padding:16px } .kpi small { display:block } .kpi b { display:block; font:400 24px/1.35 var(--head); white-space:nowrap }
+.kpi.money b { font-size:18px; line-height:1.75 } .kpi.alert b { color:var(--bad) } .kpi.caution b { color:var(--warn) }
+.hero { position:relative; margin-bottom:16px; padding:16px; overflow:hidden;
   background:linear-gradient(180deg,var(--card),var(--bg)) }
 .hero svg { display:block; width:100%; max-height:320px }
 .hero svg text { font-family:var(--body) }
-.split { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:14px; margin-bottom:14px }
+.split { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; margin-bottom:16px }
 .pipe td, .pipe th { height:40px; font-variant-numeric:tabular-nums } .pipe td:last-child:has(.track) { width:20% } .pipe .track i { background:currentColor }
 .track { height:18px; background:var(--muted-bg); border-radius:99px; overflow:hidden } .track i { display:block; height:100%; border-radius:99px }
-.bars { display:flex; align-items:flex-end; gap:14px; height:170px; overflow-x:auto }
-.bars div { flex:1; min-width:56px; max-width:90px; text-align:center; font-size:11.5px; color:var(--mut) }
+.bars { display:flex; align-items:flex-end; gap:16px; height:170px; overflow-x:auto }
+.bars div { flex:1; min-width:56px; max-width:90px; text-align:center; font-size:12px; color:var(--mut) }
 .bars i { display:block; margin:4px auto; width:28px; background:var(--c1); border-radius:4px 4px 0 0 }
 .empty { color:var(--mut); margin:0 }
 
-.need { margin-bottom:16px; padding:14px } .need h2 { margin-bottom:6px } .need .linescroll table { table-layout:auto; min-width:0 } .need .linescroll th, .need .linescroll td { width:auto; padding:6px 8px } .need .bar { margin:10px 0 0 }
+.need { margin-bottom:16px; padding:16px } .need h2 { margin-bottom:8px } .need .linescroll table { table-layout:auto; min-width:0 } .need .linescroll th, .need .linescroll td { width:auto; padding:8px 8px } .need .bar { margin:12px 0 0 }
 .pipe th.num { text-align:right }
 .card > table.pipe { white-space:normal }
 .pipe td.num, .pipe tfoot th.num { white-space:nowrap }
