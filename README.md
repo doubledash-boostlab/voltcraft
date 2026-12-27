@@ -39,7 +39,7 @@ Full feature list and version history: [docs/FITUR.md](docs/FITUR.md). From chat
 | Platform | State |
 |---|---|
 | Mac with an Apple chip (M1 or newer) | Built and tested |
-| Windows | Source builds there; not tested yet |
+| Windows | Built and tested automatically by GitHub Actions; not yet tried on a real PC |
 | Intel Mac | Build it on that Mac; not tested |
 
 ## Install
@@ -61,7 +61,7 @@ bin/wirely setup
 
 The first command also makes `publish/wirely-mac.zip`. Send that file to another Mac and run `bash pasang.command` inside the unzipped folder; no Rust needed there.
 
-**Windows.** Build, then install:
+**Windows.** Download `wirely-Windows` from the latest run on the Actions page and run `wirely.exe setup`, or build it yourself:
 
 ```bash
 cargo build --release --manifest-path rust/Cargo.toml

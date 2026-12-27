@@ -37,7 +37,7 @@ Daftar fitur lengkap dan riwayat versi: [docs/FITUR.md](docs/FITUR.md). Dari cha
 | Komputer | Keadaan |
 |---|---|
 | Mac chip Apple (M1 ke atas) | Sudah dibangun dan dites |
-| Windows | Dibangun dari kode di Windows; belum dites |
+| Windows | Dibangun dan dites otomatis oleh GitHub Actions; belum dicoba di PC sungguhan |
 | Mac Intel | Bangun di Mac itu; belum dites |
 
 ## Install
@@ -59,7 +59,7 @@ bin/wirely setup
 
 Perintah pertama juga membuat `publish/wirely-mac.zip`. Kirim file itu ke Mac lain lalu jalankan `bash pasang.command` di folder hasil ekstrak; di sana tidak perlu Rust.
 
-**Windows.** Bangun, lalu pasang:
+**Windows.** Unduh `wirely-Windows` dari hasil build terbaru di halaman Actions lalu jalankan `wirely.exe setup`, atau bangun sendiri:
 
 ```bash
 cargo build --release --manifest-path rust/Cargo.toml
