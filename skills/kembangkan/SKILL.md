@@ -32,4 +32,5 @@ Simbol atau perabot baru juga harus ditambahkan ke keterangan tool `simpan_denah
 3. Stok dan log tidak boleh diubah atau dihapus; koreksi lewat baris baru.
 4. Jalankan `npm test`, lalu cek di browser lewat `npm run web`.
 5. Naikkan `version` di `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, dan `package.json`.
-6. Jangan commit `config.json`, `data-saya/`, atau kunci apa pun. Commit dan push hanya bila diminta.
+6. Setiap perubahan yang terlihat pengguna ditulis dalam dua bahasa, Indonesia dulu lalu Inggris: `README.md` (Indonesia) dan `README.en.md` (English), riwayat versi di `docs/FITUR.md`, dan teks layar baru di `web/i18n.js`. Jangan lewatkan bahasa Inggrisnya.
+7. Jangan commit `config.json`, `data-saya/`, atau kunci apa pun. Commit dan push hanya bila diminta.

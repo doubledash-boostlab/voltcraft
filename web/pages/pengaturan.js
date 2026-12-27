@@ -6,7 +6,6 @@ import { ask } from '../components/form.js';
 import { page } from '../components/page.js';
 import { icon } from '../components/icon.js';
 import { lang, setLang } from '../i18n.js';
-import { theme, setTheme } from '../core/theme.js';
 
 const FIELDS = {
   company: { label: 'Nama perusahaan', glyph: 'gedung', req: true, wide: true },
@@ -15,7 +14,7 @@ const FIELDS = {
   tax_pct: { label: 'Pajak (%)', glyph: 'persen', rule: 'money pct keep', mode: 'decimal' },
   terms: { label: 'Syarat', glyph: 'quotation', area: true },
 };
-const THEMES = { light: 'Terang', dark: 'Gelap' }, LANGS = { id: 'Indonesia', en: 'English' };
+const THEMES = { light: 'Terang', dark: 'Gelap', system: 'Ikuti sistem' }, LANGS = { id: 'Indonesia', en: 'English' };
 
 // Daftar berkelompok seperti pengaturan di HP: kartu profil, lalu baris yang diketuk untuk mengubah.
 export async function pengaturan() {
@@ -37,7 +36,7 @@ export async function pengaturan() {
     + group('Quotation', field('tax_pct') + field('terms'))
     + group('Umum', row('href="#/team"', 'team', 'Team', '', 'a')
       + pick('bahasa', 'Bahasa', 'data-lang', lang, LANGS)
-      + pick('tema', 'Mode terang / gelap', 'data-theme-pick', theme(), THEMES))
+      + pick('tema', 'Mode terang / gelap', 'data-theme-pick', localStorage.getItem('vc_theme') || 'dark', THEMES))
     + `<section><h2>Tentang</h2><div class="rows about">
       <header><b>Wirely</b><small>v${VERSION}</small><p>Aplikasi untuk mengelola stok, proyek smart home, dan quotation. Bisa dipakai lewat web ini atau lewat chat di Claude dan Codex.</p></header>
       ${info('stok', 'Stok dan gudang', 'Barang masuk, keluar, mutasi, stok opname, dan purchase order.')}
@@ -47,7 +46,8 @@ export async function pengaturan() {
 
   for (const b of body.querySelectorAll('[data-lang]')) b.onclick = () => b.dataset.lang !== lang && setLang(b.dataset.lang);
   for (const b of body.querySelectorAll('[data-theme-pick]')) b.onclick = () => {
-    setTheme(b.dataset.themePick);
+    localStorage.setItem('vc_theme', b.dataset.themePick);
+    window.applyTheme();
     for (const x of body.querySelectorAll('[data-theme-pick]')) x.setAttribute('aria-pressed', x === b);
   };
   for (const b of body.querySelectorAll('[data-field]')) b.onclick = () => {

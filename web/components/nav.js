@@ -6,7 +6,7 @@ import { TITLES, PAIRS, MENU, NAV } from './menu.js';
 export function drawNav(name) {
   const here = k => k === name || PAIRS.some(p => p[0] === k && p[1] === name);
   const link = k => `<a href="#/${k}" class="${here(k) ? 'on' : ''}" ${here(k) ? 'aria-current="page"' : ''}>${icon(k === 'brand' ? 'brand_item' : k)}${MENU[k] || TITLES[k]}</a>`;
-  $('#nav').innerHTML = `<div class="brand">${icon('brand')}Wirely</div>` + NAV.map(item => {
+  $('#nav').innerHTML = `<div class="brand"><span class="name">Wirely</span><small>by <span class="logo" role="img" aria-label="tatan"></span></small></div>` + NAV.map(item => {
     if (typeof item === 'string') return link(item);
     const [title, glyph, keys] = item, shown = keys.some(here) || localStorage.getItem('vc_nav_' + glyph) !== 'tutup';
     return `<div class="group"><button type="button" data-group="${glyph}" class="${keys.some(here) ? 'in' : ''}" aria-expanded="${shown}">${icon(glyph)}<span>${title}</span>${icon('chevron')}</button><div class="items" ${shown ? '' : 'hidden'}>${keys.map(link).join('')}</div></div>`;

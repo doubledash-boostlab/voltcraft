@@ -85,7 +85,7 @@ Memindahkan data asli dari file CSV: lihat petunjuk di awal `supabase/impor-data
 
 Susunan folder: `skills/` (alur chat), `server/` (alat chat dan web lokal), `web/` (`pages`, `components`, `domain`, `styles`), `supabase/migrations/` (database), `test/`.
 
-Pemakaian bersama, log, dan muat ulang: lihat bagian **Dipakai bersama** di [README](../README.id.md).
+Pemakaian bersama, log, dan muat ulang: lihat bagian **Dipakai bersama** di [README](../README.md).
 
 ## 5. Email, Calendar, Drive
 
