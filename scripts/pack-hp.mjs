@@ -15,7 +15,7 @@ export function hpFiles(project = 'PROJECT_ID', email = 'EMAIL') {
   return [
     ['wirely-hp/SKILL.md', fill(read('hp/wirely-hp/SKILL.md'))],
     ['wirely-hp/halaman.html', read('hp/halaman-contoh.html').replace("PROJECT = 'PROJECT_ID', EMAIL = 'EMAIL'", () => `PROJECT = ${JSON.stringify(project)}, EMAIL = ${JSON.stringify(email)}`)],
-    ...['plan.js', 'symbols.js', 'design.js'].map(f => [`wirely-hp/denah/${f}`, read(`web/domain/${f}`)]),
+    ...['domain/plan.js', 'domain/symbols.js', 'domain/design.js', 'xlsx.js'].map(f => [`wirely-hp/denah/${f}`, read(`web/${f}`)]),
     ['wirely-hp/denah/package.json', '{"type":"module"}\n'],
   ];
 }

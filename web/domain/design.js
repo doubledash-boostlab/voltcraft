@@ -10,6 +10,6 @@ const clean = o => {
 export function cleanDesign(data = {}) {
   const out = { ...data, unit: data.unit === 'ft' ? 'ft' : 'm' };
   for (const k of ['rooms', 'items', 'furniture', 'openings']) if (Array.isArray(out[k])) out[k] = out[k].map(clean);
-  if (Array.isArray(out.wires)) out.wires = out.wires.map(w => ({ ...w, points: (w.points || []).map(p => [Number(p[0]) || 0, Number(p[1]) || 0]) }));
+  if (Array.isArray(out.wires)) out.wires = out.wires.map(w => ({ ...clean(w), points: (w.points || []).map(p => [Number(p[0]) || 0, Number(p[1]) || 0]) }));
   return out;
 }

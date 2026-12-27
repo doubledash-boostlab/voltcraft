@@ -567,7 +567,7 @@ test('avatar anggota: tersimpan, muncul di "me" dan daftar, nama aneh ditolak', 
 });
 
 test('denah untuk chat: SVG per lantai, teks dari data tidak jadi markup atau rumus', async () => {
-  const { planSvg, floorsOf, itemsCsv } = await import('../web/domain/plan.js');
+  const { planSvg, floorsOf, itemRows } = await import('../web/domain/plan.js');
   const design = { rooms: [{ name: '<script>x</script>', x: 0, y: 0, w: 4, h: 3 }, { name: 'Atas', x: 0, y: 0, w: 2, h: 2, floor: 2 }],
     items: [{ symbol: '__proto__', x: '"/><script>', y: 1, room: '=HYPERLINK(1)' }], openings: [{ kind: 'pintu', x: 2, y: 3, w: .9 }] };
   assert.deepEqual(floorsOf(design), [1, 2]);
@@ -575,7 +575,7 @@ test('denah untuk chat: SVG per lantai, teks dari data tidak jadi markup atau ru
   assert.match(svg, /^<svg /);
   assert.doesNotMatch(svg, /<script|<b>|NaN|undefined/);
   assert.match(svg, /Downlight: 1/);
-  assert.match(itemsCsv(design), /"'=HYPERLINK\(1\)"/);
+  assert.equal(itemRows(design)[0].ruang, '=HYPERLINK(1)'); // teks biasa di sel xlsx
 });
 
 test('denah untuk chat: titik kabel dan lantai berisi markup dipaksa jadi angka', async () => {
@@ -593,6 +593,13 @@ test('paket skill HP: nilai terisi, penggambar denah jalan dari isi zip', async 
   const dir = mkdtempSync(path.join(tmpdir(), 'hp-'));
   for (const [name, text] of Object.entries(files)) { mkdirSync(path.dirname(path.join(dir, name)), { recursive: true }); writeFileSync(path.join(dir, name), text); }
   writeFileSync(path.join(dir, 'denah.json'), JSON.stringify([{ rc: { name: 'Rumah Uji', data: { rooms: [{ name: 'Tamu', x: 0, y: 0, w: 4, h: 3 }], items: [] } } }]));
-  execFileSync(process.execPath, ['wirely-hp/denah/plan.js', 'denah.json', 'hasil'], { cwd: path.join(dir, 'wirely-hp', '..') });
+  execFileSync(process.execPath, ['wirely-hp/denah/domain/plan.js', 'denah.json', 'hasil'], { cwd: path.join(dir, 'wirely-hp', '..') });
   assert.match(readFileSync(path.join(dir, 'hasil', 'Rumah-Uji-lantai-1.svg'), 'utf8'), /TAMU/);
+});
+
+test('denah untuk chat: lantai pada kabel tidak bisa keluar folder atau menyisipkan markup', async () => {
+  const { planSvg, floorsOf } = await import('../web/domain/plan.js');
+  const design = { rooms: [], wires: [{ type: 'daya', floor: '/../../x<script>', points: [[0, 0], [1, 1]] }, { type: 'daya', floor: 99, points: [] }] };
+  assert.deepEqual(floorsOf(design), [1, 20]);
+  assert.doesNotMatch(planSvg(design, 1), /script|\.\./);
 });

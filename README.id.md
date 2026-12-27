@@ -110,7 +110,7 @@ Semua komputer dan aplikasi yang tersambung ke project Supabase yang sama meliha
 
 ## Dari HP (khusus pemilik)
 
-Plugin berjalan di komputer. Untuk chat dari aplikasi Claude di HP, sambungkan konektor **Supabase** di claude.ai lalu jalankan `npm run hp` di komputer dan unggah `data-saya/wirely-hp.zip` yang dihasilkan (URL project dan email terisi dari setelan; password tidak ikut). Dari HP denah bisa dilihat, dibuat (juga dari foto), dan diunduh sebagai gambar SVG dan daftar barang CSV; untuk mengunduh, eksekusi kode di claude.ai harus aktif. Konektor itu punya akses penuh ke database, jadi pakai hanya untuk akun pemilik dan baca setiap permintaan izin. Anggota tim memakai web atau plugin. Tampilan 3D, export Excel, dan import file butuh komputer.
+Plugin berjalan di komputer. Untuk chat dari aplikasi Claude di HP, sambungkan konektor **Supabase** di claude.ai lalu jalankan `npm run hp` di komputer dan unggah `data-saya/wirely-hp.zip` yang dihasilkan (URL project dan email terisi dari setelan; password tidak ikut). Dari HP denah bisa dilihat, dibuat (juga dari foto), dan diunduh sebagai gambar SVG dan daftar barang Excel; untuk mengunduh, eksekusi kode di claude.ai harus aktif. Konektor itu punya akses penuh ke database, jadi pakai hanya untuk akun pemilik dan baca setiap permintaan izin. Anggota tim memakai web atau plugin. Tampilan 3D, export Excel, dan import file butuh komputer.
 
 Pindah dari VoltCraft (nama lama): hapus plugin lama sekali, lalu pasang seperti di atas. Setelan di `~/.voltcraft` tetap dipakai.
 

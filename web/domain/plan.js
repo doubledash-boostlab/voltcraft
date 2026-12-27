@@ -1,5 +1,6 @@
 // Gambar denah 2D jadi SVG tanpa peramban, untuk chat: `node plan.js denah.json [folder]`.
 import { cleanDesign } from './design.js';
+import { xlsx } from '../xlsx.js';
 import { SYMBOLS, FURNITURE, WIRES } from './symbols.js';
 
 // isi denah berasal dari chat: semua teks dilewatkan sini sebelum masuk SVG
@@ -54,12 +55,8 @@ ${body}
 </svg>`;
 }
 
-// daftar benda untuk dibuka di Excel; awalan = + - @ diberi kutip supaya tidak dibaca sebagai rumus
-export function itemsCsv(design) {
-  const cell = v => `"${String(v ?? '').replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`;
-  const rows = cleanDesign(design).items || [];
-  return [['Lantai', 'Ruang', 'Benda', 'SKU'], ...rows.map(i => [i.floor || 1, i.room, own(SYMBOLS, i.symbol)?.name || i.symbol, i.sku])].map(r => r.map(cell).join(',')).join('\r\n');
-}
+// daftar benda untuk Excel; sel xlsx berupa teks, jadi isinya tidak pernah dibaca sebagai rumus
+export const itemRows = design => (cleanDesign(design).items || []).map(i => ({ lantai: i.floor || 1, ruang: i.room ?? '', benda: own(SYMBOLS, i.symbol)?.name || i.symbol, sku: i.sku ?? '' }));
 
 if (globalThis.process?.argv[1]?.endsWith('plan.js')) {
   const { readFile, writeFile, mkdir } = await import('node:fs/promises');
@@ -73,6 +70,6 @@ if (globalThis.process?.argv[1]?.endsWith('plan.js')) {
     await writeFile(`${out}/${file}-lantai-${f}.svg`, planSvg(data, f, name));
     console.log(`${out}/${file}-lantai-${f}.svg`);
   }
-  await writeFile(`${out}/${file}-barang.csv`, '\ufeff' + itemsCsv(data));
-  console.log(`${out}/${file}-barang.csv`);
+  await writeFile(`${out}/${file}-barang.xlsx`, xlsx(itemRows(data)));
+  console.log(`${out}/${file}-barang.xlsx`);
 }

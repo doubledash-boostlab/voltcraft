@@ -110,9 +110,9 @@ Diminta "buatkan halaman ...": buat artifact HTML memakai `halaman.html` di fold
 ## Denah
 **Lihat atau unduh:** `design.list`, lalu `design.get`. Simpan jawabannya (objek `design.get` apa adanya) ke `denah.json`, lalu jalankan dengan eksekusi kode:
 ```bash
-node denah/plan.js denah.json hasil
+node denah/domain/plan.js denah.json hasil
 ```
-Hasilnya satu gambar SVG per lantai (`hasil/…-lantai-1.svg`) dan daftar benda (`hasil/…-barang.csv`). Berikan file-nya untuk diunduh dan tampilkan gambarnya. Kalau eksekusi kode tidak aktif, minta pemakai menyalakannya; jangan mengarang gambar dari ingatan.
+Hasilnya satu gambar SVG per lantai (`hasil/…-lantai-1.svg`) dan daftar benda (`hasil/…-barang.xlsx`). Berikan file-nya untuk diunduh dan tampilkan gambarnya. Kalau eksekusi kode tidak aktif, minta pemakai menyalakannya; jangan mengarang gambar dari ingatan.
 
 **Buat atau ubah:** satuan meter, x ke kanan, y ke bawah. Pintu dan jendela ada di garis dinding (`rot` 0 dinding bawah, 90 kiri, 180 atas, 270 kanan). Lantai 2 dan seterusnya pakai `"floor": 2`. Ubah denah: `design.get` dulu, kirim `id`, `rev`, dan SELURUH isi `design` (yang tidak dikirim hilang). Sebelum menyimpan, gambar dulu drafnya dengan perintah di atas, tunjukkan, lalu tunggu "ya".
 Simbol: lampu, downlight, lampu_dinding, tube, kipas, exhaust, stopkontak6, stopkontak16, saklar, saklar2, saklar3, db, panel, gateway, relay, sensor, cctv, ap, ac. Perabot: sofa, kasur, meja_makan, meja, kursi, lemari, kompor, wastafel, kloset, mesin_cuci, tangga, lift.

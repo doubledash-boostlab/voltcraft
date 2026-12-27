@@ -4,7 +4,7 @@ Ringkasan semua versi ada di [docs/FITUR.md](docs/FITUR.md).
 
 ## Belum dirilis (branch dev.0.0.2-rust)
 
-- Skill HP: denah bisa dilihat, dibuat atau diubah (juga dari foto), dan diunduh sebagai gambar SVG per lantai plus daftar barang CSV. Tampilan 3D tetap di web.
+- Skill HP: denah bisa dilihat, dibuat atau diubah (juga dari foto), dan diunduh sebagai gambar SVG per lantai plus daftar barang Excel. Tampilan 3D tetap di web.
 - `npm run hp` membungkus skill HP menjadi `data-saya/wirely-hp.zip`. Pasang ulang zip itu di claude.ai untuk mendapat fitur denah.
 
 ## 0.3.17

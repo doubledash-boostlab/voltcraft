@@ -31,7 +31,7 @@ Sebagian data (modal, fee, profit, log akun) hanya terlihat oleh owner/admin.
 
 | Versi | Perubahan |
 |---|---|
-| Belum dirilis | Denah dari chat HP: lihat, buat dari foto, unduh SVG dan CSV; paket skill HP lewat `npm run hp` ([rincian](../CHANGELOG.md)) |
+| Belum dirilis | Denah dari chat HP: lihat, buat dari foto, unduh SVG dan Excel; paket skill HP lewat `npm run hp` ([rincian](../CHANGELOG.md)) |
 | 0.3.17 | 20 avatar anggota sesuai peran kerja, perbaikan penyimpanan password di Windows ([rincian](../CHANGELOG.md)) |
 | 0.3.16 | Penyimpanan password di Windows diperketat dan diuji otomatis ([rincian](../CHANGELOG.md)) |
 | 0.3.15 | Perbaikan keamanan penyimpanan password ([rincian](../CHANGELOG.md)) |
