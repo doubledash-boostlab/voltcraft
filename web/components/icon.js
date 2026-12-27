@@ -40,6 +40,7 @@ const ICONS = {
   persen: 'M19 5L5 19M7.5 10a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM16.5 19a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
   tema: 'M20 14.5A8 8 0 019.500 4 8 8 0 1020 14.500z',
   bahasa: 'M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  chat: 'M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5',
   pengaturan: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
 };
 export const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;

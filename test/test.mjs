@@ -1,15 +1,13 @@
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn, execFileSync } from 'node:child_process';
-import { createInterface } from 'node:readline';
+import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { sign } from '../server/web.mjs';
 import { buildSetup } from '../scripts/sql.mjs';
-import { localDb } from '../server/backend.mjs';
+import { localDb } from './localdb.mjs';
 
 test('stok, mutasi, quotation, log, hak akses', async () => {
   const { db, rpc } = await localDb();
@@ -101,80 +99,6 @@ test('kunci akses seperti di Supabase: hanya rc() untuk yang login', async () =>
   await db.exec('reset role; set role anon;');
   await assert.rejects(db.query("select rc('me')"), /permission denied/);
   await db.close();
-});
-
-test('MCP stdio: daftar tool, panggil tool, export Excel', async () => {
-  const home = await mkdtemp(path.join(tmpdir(), 'wirely-'));
-  const { HOME } = await import('../server/backend.mjs');
-  const { symlink } = await import('node:fs/promises');
-  await symlink(path.join(HOME, 'deps'), path.join(home, 'deps'));
-  const proc = spawn('node', [fileURLToPath(new URL('../server/mcp.mjs', import.meta.url))], {
-    env: { ...process.env, WIRELY_HOME: home, WIRELY_PORT: '4391' }, stdio: ['pipe', 'pipe', 'inherit'],
-  });
-  const waiting = new Map();
-  createInterface({ input: proc.stdout }).on('line', l => { const m = JSON.parse(l); waiting.get(m.id)?.(m.result); });
-  let id = 0;
-  const send = (method, params) => new Promise(r => { waiting.set(++id, r); proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n'); });
-  const tool = async (name, args = {}) => {
-    const r = await send('tools/call', { name, arguments: args });
-    return r.isError ? Promise.reject(new Error(r.content[0].text)) : JSON.parse(r.content[0].text);
-  };
-  try {
-    await send('initialize', { protocolVersion: '2025-06-18', clientInfo: { name: 'claude-code' } });
-    const names = (await send('tools/list')).tools.map(x => x.name);
-    assert.equal(names.length, 30);
-    assert.equal(new Set(names).size, names.length, 'nama tool tidak boleh dobel');
-    await tool('simpan_master', { entity: 'items', data: { sku: 'A1', name: '=HYPERLINK("x")' } });
-    await tool('catat_stok', { type: 'masuk', sku: 'A1', qty: 3, to: 'UTAMA' });
-    assert.equal((await tool('cek_stok', { q: 'A1' }))[0].on_hand, 3);
-    assert.equal((await tool('log_stok'))[0].via, 'chat (claude-code)', 'log menyebut aplikasi yang mengubah');
-    const out = path.join(home, 's.xlsx');
-    assert.equal((await tool('export_excel', { report: 'stok', out })).baris, 1);
-    await assert.rejects(tool('export_excel', { report: 'stok', out }), /EEXIST/);
-    // order dan opname dari chat
-    const po = await tool('simpan_order', { vendor: 'PT Uji', warehouse: 'UTAMA', lines: [{ sku: 'A1', qty: 2 }] });
-    assert.match(po.number, /^PO/);
-    await tool('status_order', { id: po.id, status: 'dipesan' });
-    assert.equal((await tool('lihat_order', { status: 'dipesan' }))[0].vendor, 'PT Uji');
-    const so = await tool('simpan_opname', { warehouse: 'UTAMA' });
-    await tool('simpan_opname', { id: so.id, lines: [{ sku: 'A1', counted: 7 }] });
-    await tool('simpan_opname', { id: so.id, lines: [] });
-    assert.equal((await tool('lihat_opname', { id: so.id }))[0].lines.find(l => l.sku === 'A1').counted, 7, 'hitungan lama tidak hilang');
-    for (const report of ['order', 'opname', 'stok', 'vendor']) {
-      const file = path.join(home, `${report}.xlsx`);
-      assert.ok((await tool('export_excel', { report, out: file })).baris >= 1, report);
-    }
-    assert.ok(Array.isArray(await tool('daftar_laporan')));
-    const web = await tool('buka_web');
-    const { origin, searchParams } = new URL(web.url);
-    const token = searchParams.get('k');
-    const body = '{"action":"me","p":{}}';
-    const rpc = headers => fetch(origin + '/rpc', { method: 'POST', headers: { 'x-wirely': '1', ...headers }, body });
-    assert.equal((await fetch(web.url)).status, 200);
-    assert.equal((await rpc({ 'x-wirely-token': token })).status, 200);
-    assert.equal((await rpc({})).status, 403, 'tanpa token ditolak');
-    assert.equal((await rpc({ 'x-wirely-token': 'salah' })).status, 403);
-    const ts = String(Date.now());
-    assert.equal((await rpc({ 'x-wirely-time': ts, 'x-wirely-sign': sign(token, 'rpc', ts + body) })).status, 200);
-    const { proof } = await (await fetch(origin + '/who?n=' + encodeURIComponent(ts + body))).json();
-    assert.equal((await rpc({ 'x-wirely-time': ts, 'x-wirely-sign': proof })).status, 403, 'jawaban /who tidak bisa dipakai');
-    assert.equal((await fetch(origin + '/../server/mcp.mjs')).status, 404);
-    await assert.rejects(tool('import_barang', { file: path.join(home, 'web-token'), commit: false }), /harus .json/);
-    await assert.rejects(tool('import_barang', { file: '/hosts.json', commit: false }), /tidak diizinkan/);
-    // quotation dari denah per lantai; revisi tidak memindahkan gudang atau menghapus fee
-    await tool('simpan_master', { entity: 'items', data: { sku: 'D1', name: 'lampu', sell_price: 100 } });
-    await tool('simpan_master', { entity: 'warehouses', data: { code: 'SBY', name: 'SBY' } });
-    const plan = await tool('simpan_denah', { name: 'Rumah Uji', customer: 'Bu Uji', design: { rooms: [], items: [{ symbol: 'lampu', sku: 'D1', room: 'Tamu', x: 1, y: 1 }, { symbol: 'lampu', sku: 'D1', room: 'Tidur', floor: 2, x: 1, y: 1 }] } });
-    const quo = await tool('simpan_quotation', { design_id: plan.id, floor: 2, wh: 'SBY', fee_design: 10 });
-    assert.deepEqual([quo.project, quo.customer, quo.lines.map(l => [l.room, Number(l.qty)])], ['Rumah Uji', 'Bu Uji', [['Lantai 2 - Tidur', 1]]]);
-    assert.equal((await tool('cek_kebutuhan', { design_id: plan.id })).lines.length, 2);
-    const rev = await tool('simpan_quotation', { number: quo.number, lines: [{ sku: 'D1', qty: 3 }] });
-    assert.deepEqual([rev.warehouse, Number(rev.fee_design), rev.project], ['SBY', 10, 'Rumah Uji'], 'revisi mempertahankan data');
-    assert.equal((await tool('cek_proyek', { number: quo.number })).warehouse, 'SBY');
-  } finally {
-    proc.kill();
-    await rm(home, { recursive: true, force: true });
-  }
 });
 
 test('tugas proyek: ubah sebagian, hak akses', async () => {
@@ -304,57 +228,6 @@ test('terjemahan Inggris stabil', async () => {
   assert.equal(t('Stok'), 'Stock');
 });
 
-test('pasang otomatis: tabel dibuat sekali, owner pertama terdaftar, proyek salah ditolak', async () => {
-  const { migrate } = await import('../server/backend.mjs');
-  const { db } = await localDb();
-  await db.exec('drop schema public cascade; create schema public');
-  const client = { query: async (sql, params) => params ? db.query(sql, params) : db.exec(sql), end: async () => {} };
-  const cfg = { url: 'https://abc.supabase.co', email: 'a@b.co', db_url: 'postgresql://postgres.abc:x@pool:5432/postgres' };
-  await migrate(cfg, async () => client);
-  await migrate(cfg, async () => client);
-  assert.equal((await db.query('select count(*)::int as n from rc_migrations')).rows[0].n, 15);
-  assert.equal((await db.query("select count(*)::int as n from pg_proc where pronamespace = 'public'::regnamespace and proname like 'rc\\_%' and proconfig is null")).rows[0].n, 0);
-  assert.deepEqual((await db.query('select email, role from members')).rows, [{ email: 'a@b.co', role: 'owner' }]);
-  await assert.rejects(migrate({ ...cfg, db_url: 'postgresql://postgres.lain:x@pool:5432/postgres' }, async () => client), /bukan proyek/);
-});
-
-test('sambung satu langkah: config tersimpan hanya kalau login berhasil', async () => {
-  const { createServer } = await import('node:http');
-  const { readFile, stat } = await import('node:fs/promises');
-  const fake = createServer((req, res) => {
-    let raw = '';
-    req.on('data', c => raw += c).on('end', () => {
-      const bad = req.url.startsWith('/auth') && JSON.parse(raw).password !== 'benar';
-      res.writeHead(bad ? 400 : 200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify(bad ? { msg: 'Invalid login' } : { access_token: 't' }));
-    });
-  });
-  await new Promise(r => fake.listen(4393, '127.0.0.1', r));
-  const home = await mkdtemp(path.join(tmpdir(), 'wirely-'));
-  const run = password => new Promise(done => {
-    const proc = spawn('node', [fileURLToPath(new URL('../scripts/connect.mjs', import.meta.url))], { env: { ...process.env, WIRELY_HOME: home, WIRELY_VAULT: 'off' } });
-    proc.stdin.end(`http://127.0.0.1:4393\nanon\na@b.co\n${password}\n\n`);
-    proc.on('exit', done);
-  });
-  try {
-    assert.equal(await run('salah'), 1);
-    await assert.rejects(stat(path.join(home, 'config.json')));
-    assert.equal(await run('benar'), 0);
-    assert.deepEqual(JSON.parse(await readFile(path.join(home, 'config.json'), 'utf8')), { url: 'http://127.0.0.1:4393', anon_key: 'anon', email: 'a@b.co', password: 'benar' });
-    if (process.platform !== 'win32') assert.equal((await stat(path.join(home, 'config.json'))).mode & 0o777, 0o600);
-  } finally { fake.close(); }
-});
-
-test('koneksi database selalu memeriksa sertifikat server', async () => {
-  const { pgOptions } = await import('../server/backend.mjs');
-  const ca = fileURLToPath(new URL('../package.json', import.meta.url));
-  const o = await pgOptions({ db_url: 'postgresql://postgres.abc:x@pool:5432/postgres?sslmode=no-verify', db_ca: ca });
-  assert.equal(o.ssl.rejectUnauthorized, true);
-  assert.match(o.ssl.ca, /wirely/);
-  assert.doesNotMatch(o.connectionString, /sslmode/);
-  await assert.rejects(pgOptions({ db_url: 'postgresql://x@pool/postgres' }), /sertifikat/);
-});
-
 test('master grup dan brand: bisa ditambah, terisi dari barang, ejaan disamakan', async () => {
   const { rpc } = await localDb();
   const names = async entity => (await rpc('master.list', { entity })).map(x => x.name);
@@ -446,8 +319,8 @@ test('skill: semua tool chat dibahas, tidak ada nama tool karangan', async () =>
   const { readdirSync } = await import('node:fs');
   const root = new URL('../', import.meta.url);
   const skills = readdirSync(new URL('skills/', root)).filter(n => !n.startsWith('.')).map(n => readFileSync(new URL(`skills/${n}/SKILL.md`, root), 'utf8')).join('\n');
-  const tools = [...readFileSync(new URL('server/mcp.mjs', root), 'utf8').matchAll(/^  \['([a-z_]+)', '/gm)].map(m => m[1]);
-  assert.equal(tools.length, 30);
+  const tools = JSON.parse(readFileSync(new URL('rust/tools.json', root), 'utf8')).map(x => x.name);
+  assert.equal(tools.length, 32);
   assert.deepEqual(tools.filter(t => !skills.includes('`' + t + '`')), [], 'tool belum ada di skill');
   const verbs = /`((?:cek|catat|batalkan|log|daftar|simpan|atur|import|lihat|status|export|buka)_[a-z]+)`/g;
   assert.deepEqual([...skills.matchAll(verbs)].map(m => m[1]).filter(t => !tools.includes(t)), []);
@@ -495,14 +368,6 @@ test('halaman contoh: hanya baca, dan SQL-nya jalan di database', async () => {
   const { db } = await localDb();
   for (const action of ['items.list', 'quote.list']) assert.ok(Array.isArray((await db.exec(sql(action))).at(-2).rows[0].data));
   await assert.rejects(db.exec(sql('master.save').replace('{"_via": "halaman"}', '{"entity":"customers","data":{"name":"x"}}')), /read-only/);
-});
-
-test('nama lama: folder VoltCraft tetap dipakai sampai folder Wirely ada', async () => {
-  const { keep } = await import('../server/backend.mjs');
-  const ada = fileURLToPath(new URL('.', import.meta.url)), tidak = ada + 'tidak-ada';
-  assert.equal(keep(tidak, ada), ada);
-  assert.equal(keep(ada, tidak), ada);
-  assert.equal(keep(tidak, tidak + '2'), tidak);
 });
 
 test('maket gudang 3D: gudang kosong tanpa palet, truk tetap di jalan dan berjalan mulus', async () => {

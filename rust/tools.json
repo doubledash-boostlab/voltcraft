@@ -1,0 +1,929 @@
+[
+ {
+  "name": "cek_stok",
+  "description": "Cari barang dan stoknya (total, per gudang, dipesan, tersedia, aksesoris wajib). low=true untuk yang habis/menipis.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "q": {
+     "type": "string"
+    },
+    "grp": {
+     "type": "string"
+    },
+    "wh": {
+     "type": "string"
+    },
+    "low": {
+     "type": "boolean"
+    }
+   },
+   "required": []
+  },
+  "action": "items.list",
+  "writes": false
+ },
+ {
+  "name": "catat_stok",
+  "description": "Catat stok masuk (to), keluar (from), mutasi antar gudang (from+to), atau koreksi (satu gudang + note). Konfirmasi ke pengguna dulu.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "enum": [
+      "masuk",
+      "keluar",
+      "mutasi",
+      "koreksi"
+     ]
+    },
+    "sku": {
+     "type": "string"
+    },
+    "qty": {
+     "type": "number"
+    },
+    "from": {
+     "type": "string"
+    },
+    "to": {
+     "type": "string"
+    },
+    "ref": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "type",
+    "sku",
+    "qty"
+   ]
+  },
+  "action": "stock.post",
+  "writes": true
+ },
+ {
+  "name": "batalkan_stok",
+  "description": "Batalkan satu transaksi stok yang salah (membuat transaksi kebalikan). Wajib ada alasan.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    },
+    "note": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "note"
+   ]
+  },
+  "action": "stock.reverse",
+  "writes": true
+ },
+ {
+  "name": "log_stok",
+  "description": "Riwayat keluar, masuk, mutasi: siapa, kapan, dari/ke gudang mana. Filter sku, type, wh, since, until (YYYY-MM-DD).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "sku": {
+     "type": "string"
+    },
+    "type": {
+     "type": "string"
+    },
+    "wh": {
+     "type": "string"
+    },
+    "since": {
+     "type": "string"
+    },
+    "until": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "number"
+    }
+   },
+   "required": []
+  },
+  "action": "log.movements",
+  "writes": false
+ },
+ {
+  "name": "log_aktivitas",
+  "description": "Audit perubahan data oleh tiap akun (sebelum dan sesudah). Hanya owner/admin.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "tbl": {
+     "type": "string"
+    },
+    "actor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "number"
+    }
+   },
+   "required": []
+  },
+  "action": "log.audit",
+  "writes": false
+ },
+ {
+  "name": "daftar_master",
+  "description": "Daftar vendors, customers, warehouses, members (team), groups (grup barang), atau brands.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "entity": {
+     "enum": [
+      "vendors",
+      "customers",
+      "warehouses",
+      "members",
+      "groups",
+      "brands"
+     ]
+    }
+   },
+   "required": [
+    "entity"
+   ]
+  },
+  "action": "master.list",
+  "writes": false
+ },
+ {
+  "name": "simpan_master",
+  "description": "Tambah/ubah data. items: data {sku,name,brand,grp,sub_grp,uom,vendor,sell_price,cost,min_stock}. vendors/customers: {name,...}. warehouses: {code,name}. groups/brands: {name}. members: {email,name,role}.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "entity": {
+     "enum": [
+      "items",
+      "vendors",
+      "customers",
+      "warehouses",
+      "members",
+      "groups",
+      "brands"
+     ]
+    },
+    "data": {
+     "type": "object"
+    }
+   },
+   "required": [
+    "entity",
+    "data"
+   ]
+  },
+  "action": "master.save",
+  "writes": true
+ },
+ {
+  "name": "atur_relasi",
+  "description": "Relasi aksesoris: sku butuh/cocok/pengganti related_sku.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "sku": {
+     "type": "string"
+    },
+    "related_sku": {
+     "type": "string"
+    },
+    "kind": {
+     "enum": [
+      "butuh",
+      "cocok",
+      "pengganti"
+     ]
+    },
+    "qty": {
+     "type": "number"
+    },
+    "remove": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "sku",
+    "related_sku",
+    "kind"
+   ]
+  },
+  "action": "relations.save",
+  "writes": true
+ },
+ {
+  "name": "import_barang",
+  "description": "Import banyak barang + stok awal. Beri rows[] atau file (path JSON {rows,relations}). commit=false menampilkan preview; commit=true hanya setelah pengguna setuju.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "rows": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     }
+    },
+    "relations": {
+     "type": "array",
+     "items": {
+      "type": "object"
+     }
+    },
+    "file": {
+     "type": "string"
+    },
+    "commit": {
+     "type": "boolean"
+    }
+   },
+   "required": []
+  },
+  "action": "import.items",
+  "writes": true
+ },
+ {
+  "name": "cek_kebutuhan",
+  "description": "Hitung daftar barang: stok cukup atau tidak, aksesoris yang kurang, subtotal, diskon, pajak, total. Tanpa lines, beri design_id (dan floor) untuk menghitung dari denah.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "lines": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "sku": {
+        "type": "string"
+       },
+       "qty": {
+        "type": "number"
+       },
+       "room": {
+        "type": "string"
+       },
+       "price": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "sku",
+       "qty"
+      ]
+     }
+    },
+    "design_id": {
+     "type": "number"
+    },
+    "floor": {
+     "type": "number"
+    },
+    "wh": {
+     "type": "string"
+    },
+    "discount_pct": {
+     "type": "number"
+    },
+    "tax_pct": {
+     "type": "number"
+    }
+   },
+   "required": []
+  },
+  "action": "quote.check",
+  "writes": false
+ },
+ {
+  "name": "simpan_quotation",
+  "description": "Buat quotation draft, atau revisi bila number diisi (semua baris diganti; isi rev dari lihat_quotation supaya perubahan orang lain tidak tertimpa; baris tanpa price memakai harga lama quotation itu; gudang, proyek, fee yang tidak dikirim tetap). Tanpa lines, design_id membuat baris dari denah: floor = satu lantai, kosong = semua, aksesoris wajib ikut. fee_design, fee_testcom (Rupiah) dan testcom_by bersifat INTERNAL (owner/admin), jangan pernah ditulis di teks, PDF, atau email untuk customer.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "number": {
+     "type": "string"
+    },
+    "rev": {
+     "type": "number"
+    },
+    "customer": {
+     "type": "string"
+    },
+    "project": {
+     "type": "string"
+    },
+    "designer": {
+     "type": "string"
+    },
+    "wh": {
+     "type": "string"
+    },
+    "discount_pct": {
+     "type": "number"
+    },
+    "tax_pct": {
+     "type": "number"
+    },
+    "notes": {
+     "type": "string"
+    },
+    "design_id": {
+     "type": "number"
+    },
+    "floor": {
+     "type": "number"
+    },
+    "fee_design": {
+     "type": "number"
+    },
+    "fee_testcom": {
+     "type": "number"
+    },
+    "testcom_by": {
+     "type": "string"
+    },
+    "lines": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "sku": {
+        "type": "string"
+       },
+       "qty": {
+        "type": "number"
+       },
+       "room": {
+        "type": "string"
+       },
+       "price": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "sku",
+       "qty"
+      ]
+     }
+    }
+   },
+   "required": []
+  },
+  "action": "quote.save",
+  "writes": true
+ },
+ {
+  "name": "lihat_quotation",
+  "description": "Satu quotation (number) atau daftar (opsional status).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "number": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    }
+   },
+   "required": []
+  },
+  "action": null,
+  "writes": false
+ },
+ {
+  "name": "status_quotation",
+  "description": "Ubah status: draft > disetujui > terkirim > deal (stok dipesan) > selesai (stok keluar dari gudang wh; ditolak kalau kurang). hold = ditunda (pesanan stok dilepas), lanjut = kembali ke status sebelum hold, atau batal. Konfirmasi dulu.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "number": {
+     "type": "string"
+    },
+    "status": {
+     "enum": [
+      "disetujui",
+      "terkirim",
+      "deal",
+      "selesai",
+      "batal",
+      "hold",
+      "lanjut"
+     ]
+    },
+    "wh": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "number",
+    "status"
+   ]
+  },
+  "action": "quote.status",
+  "writes": true
+ },
+ {
+  "name": "cek_proyek",
+  "description": "Kesiapan stok satu quotation/proyek: kebutuhan per barang, tersedia tiap gudang, kurang di gudang quotation, sedang di-order, dan daftar PO terkait.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "number": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "number"
+   ]
+  },
+  "action": "quote.stock",
+  "writes": false
+ },
+ {
+  "name": "catat_pembayaran",
+  "description": "Catat pembayaran yang sudah diterima.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "number": {
+     "type": "string"
+    },
+    "amount": {
+     "type": "number"
+    },
+    "date": {
+     "type": "string"
+    },
+    "ref": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "number",
+    "amount"
+   ]
+  },
+  "action": "payment.add",
+  "writes": true
+ },
+ {
+  "name": "batalkan_pembayaran",
+  "description": "Batalkan pembayaran yang salah input (membuat baris minus). id dari lihat_quotation → payments. Hanya owner/admin, wajib alasan. Konfirmasi dulu.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    },
+    "note": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "note"
+   ]
+  },
+  "action": "payment.reverse",
+  "writes": true
+ },
+ {
+  "name": "lihat_tugas",
+  "description": "Papan tugas proyek: status todo/doing/review/done, checklist, penanggung jawab, tenggat.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "project": {
+     "type": "string"
+    }
+   },
+   "required": []
+  },
+  "action": "task.list",
+  "writes": false
+ },
+ {
+  "name": "simpan_tugas",
+  "description": "Tambah tugas proyek (project, title) atau ubah (id + kolom yang berubah saja). checklist mengganti seluruh daftar. due format YYYY-MM-DD.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    },
+    "project": {
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    },
+    "status": {
+     "enum": [
+      "todo",
+      "doing",
+      "review",
+      "done"
+     ]
+    },
+    "checklist": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "t": {
+        "type": "string"
+       },
+       "done": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "t"
+      ]
+     }
+    },
+    "assignee": {
+     "type": "string"
+    },
+    "due": {
+     "type": "string"
+    },
+    "tags": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    }
+   },
+   "required": []
+  },
+  "action": "task.save",
+  "writes": true
+ },
+ {
+  "name": "dashboard",
+  "description": "Ringkasan stok, penjualan, piutang, barang yang perlu dipesan.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": []
+  },
+  "action": "dashboard",
+  "writes": false
+ },
+ {
+  "name": "lihat_denah",
+  "description": "Daftar denah, atau isi satu denah bila id diisi.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    }
+   },
+   "required": []
+  },
+  "action": null,
+  "writes": false
+ },
+ {
+  "name": "simpan_denah",
+  "description": "Buat/ubah denah listrik. Satuan meter, x ke kanan, y ke bawah. design={unit:\"m\"|\"ft\", rooms:[{name,x,y,w,h}], openings:[{kind:\"pintu\"|\"jendela\",x,y,w,rot}] (di garis dinding; rot 0=dinding bawah, 90=kiri, 180=atas, 270=kanan), items:[{symbol,sku?,x,y,room}], wires:[{type:\"lampu\"|\"daya\",points:[[x,y],...]}], furniture:[{type,x,y,rot}]}. symbol: lampu, downlight, lampu_dinding, tube, kipas, exhaust, stopkontak6, stopkontak16, saklar, saklar2, saklar3, db, panel, gateway, relay, sensor, cctv, ap, ac. furniture type: sofa, kasur, meja_makan, meja, kursi, lemari, kompor, wastafel, kloset, mesin_cuci, tangga, lift. Untuk ubah sertakan id, rev terbaru, dan SELURUH isi.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    },
+    "rev": {
+     "type": "number"
+    },
+    "name": {
+     "type": "string"
+    },
+    "customer": {
+     "type": "string"
+    },
+    "design": {
+     "type": "object",
+     "properties": {
+      "unit": {
+       "type": "string"
+      },
+      "rooms": {
+       "type": "array"
+      },
+      "openings": {
+       "type": "array"
+      },
+      "items": {
+       "type": "array"
+      },
+      "wires": {
+       "type": "array"
+      },
+      "furniture": {
+       "type": "array"
+      }
+     },
+     "required": [
+      "rooms",
+      "items"
+     ]
+    }
+   },
+   "required": [
+    "design"
+   ]
+  },
+  "action": "design.save",
+  "writes": true
+ },
+ {
+  "name": "lihat_order",
+  "description": "Daftar purchase order ke vendor (number, vendor, gudang, status, barang, serta quotation, project, customer, quotation_status bila untuk proyek). Filter id, vendor, status, atau quotation.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    },
+    "vendor": {
+     "type": "string"
+    },
+    "quotation": {
+     "type": "string"
+    },
+    "status": {
+     "enum": [
+      "draft",
+      "dipesan",
+      "diterima",
+      "batal"
+     ]
+    }
+   },
+   "required": []
+  },
+  "action": null,
+  "writes": false
+ },
+ {
+  "name": "simpan_order",
+  "description": "Buat draft purchase order (vendor, warehouse, lines), atau ubah draft (id; lines mengganti seluruh daftar). Isi quotation (nomor) bila order untuk proyek. Konfirmasi dulu.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    },
+    "vendor": {
+     "type": "string"
+    },
+    "warehouse": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "quotation": {
+     "type": "string"
+    },
+    "lines": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "sku": {
+        "type": "string"
+       },
+       "qty": {
+        "type": "number"
+       },
+       "cost": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "sku",
+       "qty"
+      ]
+     }
+    }
+   },
+   "required": []
+  },
+  "action": "po.save",
+  "writes": true
+ },
+ {
+  "name": "status_order",
+  "description": "Ubah status purchase order: draft > dipesan > diterima (stok masuk otomatis), atau batal. Konfirmasi dulu.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    },
+    "status": {
+     "enum": [
+      "dipesan",
+      "diterima",
+      "batal"
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "status"
+   ]
+  },
+  "action": "po.status",
+  "writes": true
+ },
+ {
+  "name": "lihat_opname",
+  "description": "Daftar stok opname dengan jumlah sistem dan fisik per barang. Filter id atau status.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    },
+    "status": {
+     "enum": [
+      "draft",
+      "selesai",
+      "batal"
+     ]
+    }
+   },
+   "required": []
+  },
+  "action": null,
+  "writes": false
+ },
+ {
+  "name": "simpan_opname",
+  "description": "Mulai stok opname satu gudang (warehouse), atau isi hasil hitung (id, lines sku + counted). Boleh sebagian; hitungan lain tidak hilang.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    },
+    "warehouse": {
+     "type": "string"
+    },
+    "note": {
+     "type": "string"
+    },
+    "lines": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "sku": {
+        "type": "string"
+       },
+       "counted": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "sku",
+       "counted"
+      ]
+     }
+    }
+   },
+   "required": []
+  },
+  "action": "opname.save",
+  "writes": true
+ },
+ {
+  "name": "status_opname",
+  "description": "Selesaikan stok opname (stok dikoreksi sesuai hitungan fisik) atau batalkan. Tampilkan selisih dan konfirmasi dulu.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    },
+    "status": {
+     "enum": [
+      "selesai",
+      "batal"
+     ]
+    }
+   },
+   "required": [
+    "id",
+    "status"
+   ]
+  },
+  "action": "opname.status",
+  "writes": true
+ },
+ {
+  "name": "export_excel",
+  "description": "Simpan laporan ke file .xlsx di Documents/Wirely. report: stok, order, opname, log, vendor, customer, atau quotation (isi number). order/opname bisa dibatasi dengan id.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "report": {
+     "enum": [
+      "stok",
+      "order",
+      "opname",
+      "log",
+      "vendor",
+      "customer",
+      "quotation"
+     ]
+    },
+    "number": {
+     "type": "string"
+    },
+    "id": {
+     "type": "number"
+    },
+    "out": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "report"
+   ]
+  },
+  "action": null,
+  "writes": false
+ },
+ {
+  "name": "daftar_laporan",
+  "description": "File laporan Excel yang pernah dibuat (Documents/Wirely), terbaru dulu.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": []
+  },
+  "action": null,
+  "writes": false
+ },
+ {
+  "name": "buka_web",
+  "description": "Alamat web Wirely (tabel, dashboard, quotation, denah 2D/3D, chat).",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": []
+  },
+  "action": null,
+  "writes": false
+ },
+ {
+  "name": "tunggu_chat",
+  "description": "Tunggu (maksimal 50 detik) pertanyaan yang diketik pemakai di halaman Chat web Wirely. Dipakai saat diminta \"jaga chat\". Hasilnya pertanyaan dan percakapan sebelumnya.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "required": []
+  },
+  "action": null,
+  "writes": false
+ },
+ {
+  "name": "jawab_chat",
+  "description": "Kirim jawaban untuk pertanyaan dari tunggu_chat ke halaman Chat web. Teks biasa, ringkas. Jangan pernah menulis fee atau profit untuk customer.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "id": {
+     "type": "number"
+    },
+    "text": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "text"
+   ]
+  },
+  "action": null,
+  "writes": false
+ }
+]

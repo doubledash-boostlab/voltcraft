@@ -2,7 +2,15 @@
 
 Ringkasan semua versi ada di [docs/FITUR.md](docs/FITUR.md).
 
-## Belum dirilis (branch dev.0.0.2-rust)
+## 0.4.0 (branch dev.0.0.2-rust)
+
+### Berubah
+- Server ditulis ulang dalam Rust: satu program (`wirely` / `wirely.exe`) berisi web, alat chat, dan skill. Server JavaScript dihapus di branch ini.
+- Hanya Supabase. Database lokal (PGlite) dan pasang tabel otomatis lewat `db_url` tidak ada lagi: jalankan `supabase/setup.sql` di SQL Editor.
+- Pasang lewat `npm run build` lalu `bin/wirely setup`. `npm run connect` diganti `wirely connect`. Setelan lama (`config.json`) tetap terbaca.
+
+### Baru
+- Menu **Chat** di web, dijawab sesi Claude Code yang diminta `jaga chat wirely` (tool `tunggu_chat` dan `jawab_chat`, skill `chat`).
 
 - Skill HP: denah bisa dilihat, dibuat atau diubah (juga dari foto), dan diunduh sebagai gambar SVG per lantai plus daftar barang Excel. Tampilan 3D tetap di web.
 - `npm run hp` membungkus skill HP menjadi `data-saya/wirely-hp.zip`. Pasang ulang zip itu di claude.ai untuk mendapat fitur denah.

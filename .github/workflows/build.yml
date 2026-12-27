@@ -1,0 +1,29 @@
+# Tes dan program jadi untuk Windows dan macOS. Tidak memakai rahasia apa pun.
+name: build
+on:
+  push:
+    paths: [rust/**, web/**, skills/**, test/**, supabase/**, .github/workflows/build.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      # brankas sistem sungguhan (Keychain / DPAPI), memakai nilai uji saja
+      - run: cargo test --release --manifest-path rust/Cargo.toml -- --ignored
+        env:
+          WIRELY_VAULT_DEBUG: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wirely-${{ runner.os }}
+          path: bin/

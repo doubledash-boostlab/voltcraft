@@ -21,10 +21,11 @@ import { quotation } from './pages/quotation.js';
 import { denah } from './pages/denah.js';
 import { pengaturan } from './pages/pengaturan.js';
 import { inventory } from './pages/inventory.js';
+import { chat } from './pages/chat.js';
 
 const inv = inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $ });
 const PAGES = {
-  dashboard, proyek, stok, log, denah, quotation, pengaturan, aktivitas: audit, po: inv.po, opname: inv.opname,
+  dashboard, proyek, stok, log, denah, quotation, pengaturan, aktivitas: audit, chat, po: inv.po, opname: inv.opname,
   vendor: master('Vendor', 'vendors', ['name', 'country', 'contact', 'email', 'phone', 'notes']),
   customer: master('Customer', 'customers', ['name', 'address', 'contact', 'email', 'phone', 'notes']),
   grup: master('Grup', 'groups', ['name']),

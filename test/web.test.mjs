@@ -1,13 +1,11 @@
-// Tes domain (logika murni), struktur modul web, dan keamanan server web.
+// Tes domain (logika murni), struktur modul web, (keamanan server web: rust.test.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { request } from 'node:http';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startWeb } from '../server/web.mjs';
 import { esc, rp, initials } from '../web/domain/format.js';
 import { progress, summarizeProjects, parseChecklist, formatChecklist, isLate } from '../web/domain/tasks.js';
 import { parseLines, formatLines, missingAccessories } from '../web/domain/quotation.js';
@@ -125,24 +123,6 @@ test('struktur: semua import ada, sintaks benar, domain bebas dari browser', asy
     if (rel.startsWith('domain')) assert.doesNotMatch(src, /\b(document|window|localStorage|fetch)\b/, rel);
   }
   for (const [, href] of (await readFile(path.join(WEB, 'index.html'), 'utf8')).matchAll(/(?:href|src)="(?!https:)([^"]+)"/g)) assert.ok(existsSync(path.join(WEB, href)), href);
-});
-
-test('server web: folder modul terlayani, path traversal ditolak, header keamanan', async () => {
-  const server = await startWeb(4392, async () => null, 'token');
-  const get = p => new Promise((resolve, reject) => request({ host: '127.0.0.1', port: 4392, path: p }, res => { res.resume(); resolve(res); }).on('error', reject).end());
-  try {
-    for (const p of ['/', '/app.js', '/domain/format.js', '/components/grid.js', '/styles/tokens.css']) assert.equal((await get(p)).statusCode, 200, p);
-    for (const p of ['/../server/mcp.mjs', '/..%2fserver%2fmcp.mjs', '/domain/../../package.json', '/%2e%2e/package.json', '/domain/.hidden.js', '//etc/hosts', '/domain', '/server/web.mjs']) {
-      assert.equal((await get(p)).statusCode, 404, p);
-    }
-    const { headers } = await get('/');
-    assert.match(headers['content-security-policy'], /script-src 'self';/);
-    assert.match(headers['content-security-policy'], /frame-ancestors 'none'/);
-    assert.equal(headers['x-content-type-options'], 'nosniff');
-    assert.equal(headers['referrer-policy'], 'no-referrer');
-  } finally {
-    server.close();
-  }
 });
 
 test('log jadi kejadian timeline', () => {

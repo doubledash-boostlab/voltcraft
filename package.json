@@ -2,8 +2,8 @@
   "name": "wirely",
   "private": true,
   "type": "module",
-  "version": "0.3.17",
+  "version": "0.4.0",
   "engines": { "node": ">=18" },
-  "scripts": { "web": "node scripts/web.mjs", "test": "node --test test/test.mjs test/web.test.mjs", "sql": "node scripts/sql.mjs",
-    "hp": "node scripts/pack-hp.mjs", "connect": "node scripts/connect.mjs" }
+  "scripts": { "build": "node scripts/build.mjs", "test": "cargo test --release --manifest-path rust/Cargo.toml && npm run build && node --test --test-timeout=90000 --test-force-exit test/test.mjs test/web.test.mjs test/rust.test.mjs",
+    "sql": "node scripts/sql.mjs", "hp": "node scripts/pack-hp.mjs" }
 }

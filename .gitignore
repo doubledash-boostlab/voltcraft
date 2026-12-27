@@ -13,3 +13,6 @@ docs/KONSEP-VOLTCRAFT.md
 *.pdf
 web-token
 docs/RINGKASAN-VOLTCRAFT.html
+# hasil kompilasi
+rust/target/
+bin/

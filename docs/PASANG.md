@@ -1,60 +1,59 @@
 # Pasang Wirely
 
-Butuh Node.js 20+ (`node -v`). Ganti `/path/ke/invetory-sigma` dengan folder repo, atau `user/repo` GitHub sesudah diunggah.
+Wirely adalah satu program (`wirely`, atau `wirely.exe` di Windows). Web, alat chat untuk Claude, dan skill ada di dalamnya. Tidak perlu Node.js di komputer pemakai.
 
-## 1. Claude Code
+## 1. Bangun programnya
 
-```bash
-claude plugin marketplace add /path/ke/invetory-sigma
-```
-```bash
-claude plugin install wirely@wirely
-```
-
-Buka sesi baru, ketik: `buka web wirely`. Pemasangan database lokal pertama butuh internet dan sekitar satu menit.
-
-## 2. Codex
+Sekali saja, di komputer pembuat (butuh [Rust](https://rustup.rs) dan Node.js):
 
 ```bash
-codex plugin marketplace add /path/ke/invetory-sigma
-```
-```bash
-codex plugin add wirely@wirely
+npm run build
 ```
 
-Mulai sesi baru, ketik: `buka web wirely`.
+Hasilnya `bin/wirely`. Untuk Windows, bangun di Windows atau ambil hasil GitHub Actions `build`. Program ini tidak ditandatangani, jadi macOS dan Windows akan memperingatkan saat file hasil unduhan dibuka.
+
+## 2. Pasang
+
+```bash
+bin/wirely setup
+```
+
+Program disalin ke `~/.wirely/bin`, skill dipasang, lalu didaftarkan ke Claude Code dan Claude Desktop. File setelan Claude Desktop yang lama disalin ke `.bak` lebih dulu. Tutup penuh Claude lalu buka lagi.
+
+Codex:
+
+```bash
+codex mcp add wirely -- ~/.wirely/bin/wirely mcp
+```
 
 ## 3. Coba
 
-1. Di Dashboard klik **Muat data contoh**.
+Sesudah Supabase tersambung (bagian 4):
+1. Di Dashboard klik **Muat data contoh** (hanya untuk database percobaan).
 2. Menu **Denah 2D/3D** → buka contoh → **Buat quotation**.
-3. Di chat: `cek stok downlight`, `masuk 10 pcs DEMO-DL9 dari Vendor Contoh`, `buatkan quo 5 downlight untuk Pak Budi`.
+3. Di chat: `cek stok downlight`, `buatkan quo 5 downlight untuk Pak Budi`.
 
-Stok milikmu sendiri: minta di chat `import <lokasi file Excel/CSV>`. Simpan file itu di folder `data-saya/` supaya tidak ikut ke GitHub. Periksa dulu hasil pratinjaunya; harga masih kosong. Data contoh dan data asli sebaiknya tidak dicampur: hapus folder `~/.wirely/db` untuk mulai dari kosong (semua data lokal hilang).
+Stok milikmu sendiri: minta di chat `import <lokasi file Excel/CSV>`. Simpan file itu di folder `data-saya/` supaya tidak ikut ke GitHub.
 
 ## 4. Supabase (dipakai tim)
 
-Cara termudah: di chat ketik `sambungkan wirely ke supabase` dan jalankan perintah yang diberikan (atau `npm run connect` di folder repo). Langkah 3 dan 4 di bawah dikerjakan perintah itu. Cukup sekali per komputer. Claude Code dan Codex membaca file yang sama (`~/.wirely/config.json`), jadi keduanya memakai satu database.
+Cukup sekali per komputer. Semua aplikasi di komputer itu memakai setelan yang sama.
 
 1. Buat project di supabase.com.
-2. Authentication → Add user: email dan password untuk dirimu.
+2. Tempel seluruh isi [`supabase/setup.sql`](../supabase/setup.sql) di SQL Editor, Run.
+3. Authentication → Add user: email dan password untuk dirimu.
    **Wajib:** matikan pendaftaran umum (Authentication → Sign In / Providers → *Allow new users to sign up*). Hak akses dicocokkan lewat email, jadi kalau pendaftaran terbuka, orang lain bisa mendaftar memakai email anggota yang belum punya akun.
-3. Buat sendiri file `~/.wirely/config.json`. Jangan kirim password lewat chat.
-   ```json
-   { "url": "https://xxxx.supabase.co", "anon_key": "...", "email": "email@kamu.com", "password": "...",
-     "db_url": "postgresql://postgres.xxxx:PASSWORD_DB@....pooler.supabase.com:5432/postgres" }
+4. Daftarkan dirimu sebagai owner di SQL Editor:
+   ```sql
+   insert into members(email, name, role) values ('email@kamu.com', 'Nama Kamu', 'owner');
    ```
-   `db_url`: tombol **Connect** di Supabase → **Session pooler**. Isi password database, bukan password akun.
-4. `chmod 600 ~/.wirely/config.json`, lalu mulai sesi baru. Tabel dipasang otomatis dan email di atas menjadi owner pertama.
+5. Di terminal, jalankan sendiri (jangan kirim password lewat chat):
+   ```bash
+   ~/.wirely/bin/wirely connect
+   ```
+   Isi Project URL, anon key, email, dan password. Password disimpan di Keychain (macOS) atau DPAPI (Windows).
 
-`db_url` memberi akses penuh ke database. Isi hanya di komputer pemilik project. Sertifikat server selalu diperiksa: unduh sertifikat SSL di Supabase (Database Settings → SSL) dan isi `"db_ca": "/lokasi/sertifikat.crt"`.
-
-Tanpa `db_url`: tempel seluruh isi [`supabase/setup.sql`](../supabase/setup.sql) di SQL Editor, Run, lalu daftarkan owner:
-```sql
-insert into members(email, name, role) values ('email@kamu.com', 'Nama Kamu', 'owner');
-```
-
-Anggota lain: tambah di halaman **Team** dan buat akunnya di Authentication. Masing-masing punya `config.json` sendiri, **tanpa** `db_url`.
+Anggota lain: tambah di halaman **Team** dan buat akunnya di Authentication.
 
 **Jangan pernah** menaruh kunci `service_role` di config, web, atau GitHub.
 
@@ -62,32 +61,18 @@ Web untuk tim tanpa plugin: unggah folder `web/` ke hosting statis, isi `url` da
 
 ### Update
 
-1. Perbarui plugin, lalu mulai sesi baru.
-
-   Claude Code:
-   ```bash
-   claude plugin marketplace update wirely
-   ```
-   ```bash
-   claude plugin update wirely@wirely
-   ```
-   Codex:
-   ```bash
-   codex plugin marketplace upgrade wirely
-   ```
-   ```bash
-   codex plugin add wirely@wirely
-   ```
-2. Pakai Supabase dengan `db_url`: selesai, database diperbarui otomatis saat dipakai pertama kali. Tanpa `db_url`: tempel lagi `supabase/setup.sql` di SQL Editor, Run. Data tidak dihapus.
-3. Data lokal (tanpa Supabase) diperbarui otomatis.
+1. Ambil kode terbaru, `npm run build`, tutup Claude, lalu `bin/wirely setup`.
+2. Jalankan lagi `supabase/setup.sql` di SQL Editor. Data tidak dihapus.
 
 Memindahkan data asli dari file CSV: lihat petunjuk di awal `supabase/impor-data-asli.sql`.
 
-Susunan folder: `skills/` (alur chat), `server/` (alat chat dan web lokal), `web/` (`pages`, `components`, `domain`, `styles`), `supabase/migrations/` (database), `test/`.
+Susunan folder: `rust/` (program: server web, alat chat, pemasang), `web/` (`pages`, `components`, `domain`, `styles`), `skills/` (alur chat), `hp/` (skill untuk HP), `supabase/migrations/` (database), `test/`.
 
-Pemakaian bersama, log, dan muat ulang: lihat bagian **Dipakai bersama** di [README](../README.id.md).
+## 5. Chat di dalam web
 
-## 5. Email, Calendar, Drive
+Buka menu **Chat** di web, lalu di sesi Claude Code ketik `jaga chat wirely`. Yang menjawab sesi itu, memakai akun Claude kamu. Sesi berhenti menunggu setelah 20 menit tanpa pertanyaan, dan percakapan hilang saat program ditutup.
+
+## 6. Email, Calendar, Drive
 
 Pakai connector di akun Claude / ChatGPT masing-masing. Plugin tidak menyimpan akses email.
 
@@ -95,6 +80,7 @@ Pakai connector di akun Claude / ChatGPT masing-masing. Plugin tidak menyimpan a
 
 | Gejala | Coba |
 |---|---|
-| Tool Wirely tidak muncul | Mulai sesi baru; cek `node -v` |
+| Tool Wirely tidak muncul | Tutup penuh Claude lalu buka lagi; jalankan `bin/wirely setup` |
 | Port 4173 dipakai | Set `WIRELY_PORT` |
 | Ditolak "belum terdaftar" | Email di `members` harus sama dengan akun login |
+| Lupa apakah sudah tersambung | Di chat ketik `cek koneksi wirely` |

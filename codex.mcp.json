@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "wirely": { "command": "node", "args": ["./server/mcp.mjs"], "cwd": "." }
+    "wirely": { "command": "./bin/wirely", "args": ["mcp"], "cwd": "." }
   }
 }

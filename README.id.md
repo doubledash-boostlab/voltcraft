@@ -28,55 +28,56 @@ Daftar fitur lengkap dan riwayat versi: [docs/FITUR.md](docs/FITUR.md). Dari cha
 
 ## Kebutuhan
 
-- [Node.js](https://nodejs.org) 20 atau lebih baru
-- Claude Code atau Codex
-- Akun [Supabase](https://supabase.com), hanya bila dipakai bersama tim
+- macOS atau Windows
+- Claude Code, Claude Desktop, atau Codex
+- Project [Supabase](https://supabase.com)
+- Untuk membangun dari kode: [Rust](https://rustup.rs) dan Node.js 20+
 
 ## Install
 
-### Claude Code
+Wirely adalah satu program. Web, alat untuk Claude, dan skill ada di dalamnya.
 
 ```bash
-claude plugin marketplace add doubledash-boostlab/voltcraft
+npm run build
 ```
 ```bash
-claude plugin install wirely@wirely
+bin/wirely setup
 ```
 
-### Codex
+`setup` menyalin program ke `~/.wirely/bin`, memasang skill, dan mendaftarkannya ke Claude Code serta Claude Desktop (setelan Desktop lama disimpan sebagai `.bak`). Sesudahnya tutup penuh lalu buka lagi Claude. Untuk Codex:
 
 ```bash
-codex plugin marketplace add doubledash-boostlab/voltcraft
+codex mcp add wirely -- ~/.wirely/bin/wirely mcp
 ```
+
+Lalu sambungkan ke database; password kamu ketik sendiri di terminal:
+
 ```bash
-codex plugin add wirely@wirely
+~/.wirely/bin/wirely connect
 ```
+
+Program belum ditandatangani, jadi macOS dan Windows memperingatkan saat membuka salinan hasil unduhan.
+
+**Chat di dalam app:** buka menu **Chat** di web, lalu di sesi Claude Code ketik `jaga chat wirely`. Sesi itu yang menjawab, memakai akun Claude kamu (tanpa API key).
 
 ## Siapkan Supabase dulu (sekali saja)
 
-Tanpa langkah ini plugin tetap jalan, tetapi data hanya tersimpan di komputermu.
-
 1. Buat project di [supabase.com](https://supabase.com).
-2. Authentication → Add user (email dan password). **Wajib:** matikan *Allow new users to sign up*, karena hak akses dicocokkan lewat email.
-3. Di chat ketik `sambungkan wirely ke supabase`, lalu jalankan perintah yang diberikan di terminal. Isi:
-   - Project URL dan anon key (Project Settings → API; jangan `service_role`)
-   - email dan password user tadi
-   - connection string dari tombol **Connect** → **Session pooler**, lalu password database
-   - file sertifikat SSL (Database Settings → SSL → Download); seret filenya ke terminal
-4. Mulai sesi baru.
+2. Tempel seluruh isi [supabase/setup.sql](supabase/setup.sql) di SQL Editor, lalu Run.
+3. Authentication → Add user (email dan password). **Wajib:** matikan *Allow new users to sign up*, karena hak akses dicocokkan lewat email.
+4. Daftarkan dirimu sebagai owner di SQL Editor: `insert into members(email, name, role) values ('email@kamu.com', 'Nama Kamu', 'owner');`
+5. Jalankan `~/.wirely/bin/wirely connect`, lalu isi Project URL dan anon key (Project Settings → API; jangan `service_role`), kemudian email dan password tadi.
 
-Selesai. Tabel dipasang dan diperbarui otomatis, tanpa SQL Editor.
+**Laptop kedua, akun yang sama:** pasang dan sambungkan dengan nilai yang sama. Kedua laptop melihat data yang sama.
 
-**Laptop kedua, akun yang sama:** pasang plugin, jalankan langkah 3 dengan URL, key, email, dan password yang sama, connection string dikosongkan. Kedua laptop melihat data yang sama. Claude Code dan Codex di satu laptop cukup disambungkan sekali.
-
-Anggota tim lain: tambah di halaman **Team**, buat user-nya di Supabase, lalu langkah 3 dengan akun mereka, tanpa connection string. Connection string memberi akses penuh ke database, jadi hanya untuk pemilik project.
+Anggota tim lain: tambah di halaman **Team** dan buat user-nya di Supabase; mereka menyambungkan dengan akun sendiri.
 
 Rincian: [docs/PASANG.md](docs/PASANG.md).
 
 ## Mulai
 
 1. Buka sesi baru.
-2. Ketik `buka web wirely`. Pemakaian pertama perlu internet dan sekitar satu menit.
+2. Ketik `buka web wirely`.
 3. Buka link lengkap yang diberikan.
 4. Di Dashboard, klik **Muat data contoh**. Harga contoh adalah karangan.
 
@@ -124,25 +125,7 @@ claude plugin marketplace remove voltcraft
 
 ## Update
 
-### Claude Code
-
-```bash
-claude plugin marketplace update wirely
-```
-```bash
-claude plugin update wirely@wirely
-```
-
-### Codex
-
-```bash
-codex plugin marketplace upgrade wirely
-```
-```bash
-codex plugin add wirely@wirely
-```
-
-Supabase dengan `db_url` diperbarui otomatis. Tanpa `db_url`, jalankan lagi [supabase/setup.sql](supabase/setup.sql) di SQL Editor; data tidak dihapus.
+Ambil kode baru, jalankan `npm run build`, tutup Claude, lalu `bin/wirely setup`. Jalankan lagi [supabase/setup.sql](supabase/setup.sql) di SQL Editor; data tidak dihapus.
 
 ## Keamanan
 

@@ -30,55 +30,56 @@ Full feature list and version history: [docs/FITUR.md](docs/FITUR.md). From chat
 
 ## Requirements
 
-- [Node.js](https://nodejs.org) 20 or newer
-- Claude Code or Codex
-- A [Supabase](https://supabase.com) account, only for team use
+- macOS or Windows
+- Claude Code, Claude Desktop, or Codex
+- A [Supabase](https://supabase.com) project
+- To build from source: [Rust](https://rustup.rs) and Node.js 20+
 
 ## Install
 
-### Claude Code
+Wirely is a single program. The web app, the Claude tools and the skills are inside it.
 
 ```bash
-claude plugin marketplace add doubledash-boostlab/voltcraft
+npm run build
 ```
 ```bash
-claude plugin install wirely@wirely
+bin/wirely setup
 ```
 
-### Codex
+`setup` copies the program to `~/.wirely/bin`, installs the skills and registers it with Claude Code and Claude Desktop (the old Desktop settings are kept as `.bak`). Quit and reopen Claude afterwards. For Codex:
 
 ```bash
-codex plugin marketplace add doubledash-boostlab/voltcraft
+codex mcp add wirely -- ~/.wirely/bin/wirely mcp
 ```
+
+Then connect to your database; you type the password yourself in the terminal:
+
 ```bash
-codex plugin add wirely@wirely
+~/.wirely/bin/wirely connect
 ```
+
+The builds are not signed, so macOS and Windows warn when you open a downloaded copy.
+
+**Chat inside the app:** open **Chat** in the web app and type `jaga chat wirely` in a Claude Code session. That session answers, using your own Claude account (no API key).
 
 ## Set up Supabase first (once)
 
-The plugin works without this step, but data then stays on your computer only.
-
 1. Create a project at [supabase.com](https://supabase.com).
-2. Authentication → Add user (email and password). **Required:** turn off *Allow new users to sign up*, because access rights are matched by email.
-3. In chat, type `sambungkan wirely ke supabase` (connect Wirely to Supabase), then run the command it gives you in a terminal. It asks for:
-   - Project URL and anon key (Project Settings → API; never `service_role`)
-   - that user's email and password
-   - the connection string from **Connect** → **Session pooler**, then the database password
-   - the SSL certificate file (Database Settings → SSL → Download); drag it into the terminal
-4. Start a new session.
+2. Paste all of [supabase/setup.sql](supabase/setup.sql) into the SQL Editor and run it.
+3. Authentication → Add user (email and password). **Required:** turn off *Allow new users to sign up*, because access rights are matched by email.
+4. Make yourself the owner in the SQL Editor: `insert into members(email, name, role) values ('you@example.com', 'Your Name', 'owner');`
+5. Run `~/.wirely/bin/wirely connect` and enter the Project URL and anon key (Project Settings → API; never `service_role`), then that email and password.
 
-Done. Tables are created and updated automatically, no SQL Editor needed.
+**Second laptop, same account:** install and connect with the same values. Both laptops see the same data.
 
-**Second laptop, same account:** install the plugin and run step 3 with the same URL, key, email and password, leaving the connection string empty. Both laptops see the same data. Claude Code and Codex on one laptop only need to be connected once.
+Other teammates: add them on the **Team** page and create their Supabase user; they connect with their own account.
 
-Other teammates: add them on the **Team** page, create their Supabase user, then they run step 3 with their own account and no connection string. The connection string grants full database access, so it is for the project owner only.
-
-Details: [docs/PASANG.md](docs/PASANG.md).
+Details: [docs/PASANG.md](docs/PASANG.md) (Indonesian).
 
 ## Get started
 
 1. Open a new session.
-2. Type `buka web wirely` ("open the Wirely web app"). The first run needs internet and about a minute.
+2. Type `buka web wirely` ("open the Wirely web app").
 3. Open the full link you are given.
 4. On the Dashboard, click **Muat data contoh** (load sample data). Sample prices are made up.
 
@@ -123,25 +124,7 @@ claude plugin marketplace remove voltcraft
 
 ## Update
 
-### Claude Code
-
-```bash
-claude plugin marketplace update wirely
-```
-```bash
-claude plugin update wirely@wirely
-```
-
-### Codex
-
-```bash
-codex plugin marketplace upgrade wirely
-```
-```bash
-codex plugin add wirely@wirely
-```
-
-Supabase with `db_url` updates automatically. Without `db_url`, run [supabase/setup.sql](supabase/setup.sql) again in the SQL Editor; your data is kept.
+Get the new code, run `npm run build`, quit Claude, then `bin/wirely setup`. Run [supabase/setup.sql](supabase/setup.sql) again in the SQL Editor; your data is kept.
 
 ## Security
 

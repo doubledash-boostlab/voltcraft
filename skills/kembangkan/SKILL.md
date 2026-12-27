@@ -20,16 +20,17 @@ Folder plugin adalah dua tingkat di atas file ini. Kerjakan di salinan repo mili
 | Koneksi server | `web/core/api.js` |
 | Tampilan | `web/styles/` (warna dan font di `tokens.css`) |
 | Aturan data, hak akses, hitungan | `supabase/migrations/` (fungsi `rc`) |
-| Tool chat | `server/mcp.mjs` → `TOOLS` |
+| Tool chat | `rust/tools.json` (daftar) dan `rust/src/mcp.rs` (tool gabungan) |
+| Server web, chat, login, pemasang | `rust/src/` |
 | Alur chat | `skills/<nama>/SKILL.md` |
 
-Simbol atau perabot baru juga harus ditambahkan ke keterangan tool `simpan_denah` di `server/mcp.mjs`.
+Simbol atau perabot baru juga harus ditambahkan ke keterangan tool `simpan_denah` di `rust/tools.json`.
 
 ## Aturan
 
-1. Perubahan database sesudah dipakai: JANGAN edit migrasi lama. Buat file baru `supabase/migrations/000N_nama.sql` (`alter table ...`, `create or replace function ...`). Lalu `npm run sql` untuk memperbarui `supabase/setup.sql`. Mode lokal menjalankan migrasi otomatis; di Supabase jalankan `setup.sql` di SQL Editor.
-2. Fitur data baru = aksi di `rc()` + tool di `TOOLS` + halaman bila perlu + skill. Cek peran dengan `rc_need`.
+1. Perubahan database sesudah dipakai: JANGAN edit migrasi lama. Buat file baru `supabase/migrations/000N_nama.sql` (`alter table ...`, `create or replace function ...`). Lalu `npm run sql` untuk memperbarui `supabase/setup.sql`. Di Supabase jalankan `setup.sql` di SQL Editor.
+2. Fitur data baru = aksi di `rc()` + tool di `rust/tools.json` + halaman bila perlu + skill. Cek peran dengan `rc_need`.
 3. Stok dan log tidak boleh diubah atau dihapus; koreksi lewat baris baru.
-4. Jalankan `npm test`, lalu cek di browser lewat `npm run web`.
-5. Naikkan `version` di `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, dan `package.json`.
+4. Jalankan `npm test`, lalu cek di browser lewat `bin/wirely web`. Web dibungkus di dalam program: sesudah mengubah `web/` atau `skills/`, jalankan `npm run build` lagi.
+5. Naikkan `version` di `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `package.json`, `rust/Cargo.toml`, dan `web/version.js`.
 6. Jangan commit `config.json`, `data-saya/`, atau kunci apa pun. Commit dan push hanya bila diminta.
