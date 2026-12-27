@@ -18,8 +18,13 @@ wirely connect    sambungkan ke Supabase
 wirely mcp        server MCP (dijalankan Claude)
 wirely --version";
 
-fn open_browser(url: &str) {
-    // url berisi huruf, angka, dan : / . ? = saja, jadi aman sebagai argumen
+/// Link berisi token tidak ditaruh di argumen perintah (terlihat di daftar proses):
+/// yang dibuka file lokal milik pengguna sendiri, lalu file itu yang mengarahkan ke web.
+fn open_browser(url: &str) -> Result<(), String> {
+    let page = util::data_dir().join("buka.html");
+    let _ = std::fs::remove_file(&page);
+    util::write_private(&page, &format!("<!doctype html><meta http-equiv=\"refresh\" content=\"0;url={url}\"><a href=\"{url}\">Buka Wirely</a>"), true)
+        .map_err(|e| e.to_string())?;
     let mut command = if cfg!(target_os = "macos") {
         std::process::Command::new("/usr/bin/open")
     } else if cfg!(windows) {
@@ -29,7 +34,7 @@ fn open_browser(url: &str) {
     } else {
         std::process::Command::new("xdg-open")
     };
-    let _ = command.arg(url).spawn();
+    command.arg(&page).spawn().map(drop).map_err(|e| e.to_string())
 }
 
 fn web(open: bool) -> Result<(), String> {
@@ -40,7 +45,7 @@ fn web(open: bool) -> Result<(), String> {
     let url = app.url()?;
     println!("Wirely: {url}\nTutup jendela ini untuk berhenti.");
     if open {
-        open_browser(&url);
+        open_browser(&url)?;
     }
     loop {
         std::thread::park();

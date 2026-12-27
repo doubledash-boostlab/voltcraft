@@ -131,7 +131,7 @@ test('MCP, web, dan chat dari program Rust', async () => {
     assert.equal((await call({ 'x-wirely-time': ts, 'x-wirely-sign': sign('rpc', ts + body) })).status, 200);
     const { proof } = await (await fetch(origin + '/who?n=' + encodeURIComponent(ts + body))).json();
     assert.equal((await call({ 'x-wirely-time': ts, 'x-wirely-sign': proof })).status, 403, 'jawaban /who tidak bisa dipakai');
-    for (const p of ['/', '/app.js', '/domain/format.js', '/components/grid.js', '/styles/tokens.css', '/pages/chat.js']) assert.equal((await get(4391, p)).statusCode, 200, p);
+    for (const p of ['/', '/app.js', '/domain/format.js', '/components/grid.js', '/styles/tokens.css', '/components/chat-panel.js']) assert.equal((await get(4391, p)).statusCode, 200, p);
     for (const p of ['/../rust/Cargo.toml', '/..%2fpackage.json', '/domain/../../package.json', '/%2e%2e/package.json', '/domain/.hidden.js', '//etc/hosts', '/domain']) assert.equal((await get(4391, p)).statusCode, 404, p);
     assert.equal((await get(4391, '/', { host: 'jahat.example' })).statusCode, 403, 'Host asing ditolak');
     const { headers } = await get(4391, '/');

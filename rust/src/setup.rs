@@ -90,7 +90,8 @@ fn register_desktop(program: &Path) -> Result<bool, String> {
     let file = dir.join("claude_desktop_config.json");
     let mut config: Value = match std::fs::read_to_string(&file) {
         Ok(text) => {
-            std::fs::write(dir.join("claude_desktop_config.json.bak"), &text).map_err(|e| e.to_string())?;
+            // copy membawa izin file aslinya: isinya bisa memuat token server MCP lain
+            std::fs::copy(&file, dir.join("claude_desktop_config.json.bak")).map_err(|e| e.to_string())?;
             serde_json::from_str(&text).map_err(|e| format!("{} rusak, tidak diubah: {e}", file.display()))?
         }
         Err(_) => json!({}),
@@ -99,7 +100,8 @@ fn register_desktop(program: &Path) -> Result<bool, String> {
         return Err(format!("{} tidak dikenali, tidak diubah.", file.display()));
     }
     config["mcpServers"]["wirely"] = json!({ "command": program.to_string_lossy(), "args": ["mcp"] });
-    std::fs::write(&file, serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    // file yang sudah ada mempertahankan izinnya; file baru hanya untuk pemiliknya
+    write_private(&file, &serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?, false).map_err(|e| e.to_string())?;
     Ok(true)
 }
 

@@ -58,7 +58,7 @@ Lalu sambungkan ke database; password kamu ketik sendiri di terminal:
 
 Program belum ditandatangani, jadi macOS dan Windows memperingatkan saat membuka salinan hasil unduhan.
 
-**Chat di dalam app:** buka menu **Chat** di web, lalu di sesi Claude Code ketik `jaga chat wirely`. Sesi itu yang menjawab, memakai akun Claude kamu (tanpa API key).
+**Chat di dalam app:** tekan tombol **Chat** di kanan bawah web, lalu di sesi Claude Code ketik `jaga chat wirely`. Sesi itu yang menjawab, memakai akun Claude kamu (tanpa API key).
 
 ## Siapkan Supabase dulu (sekali saja)
 

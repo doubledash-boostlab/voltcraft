@@ -6,7 +6,7 @@ description: Jawab pertanyaan yang diketik di halaman Chat web Wirely. Pakai unt
 
 Web tidak memanggil Claude sendiri. Sesi ini yang menunggu dan menjawab, jadi tidak perlu API key.
 
-1. Panggil `buka_web` dan berikan alamatnya utuh. Pengguna membuka menu **Chat**.
+1. Panggil `buka_web` dan berikan alamatnya utuh. Pengguna menekan tombol **Chat** di kanan bawah.
 2. Panggil `tunggu_chat`. Kalau `question` kosong, ikuti isi `next` tanpa menulis apa pun.
 3. Kerjakan pertanyaannya dengan tool Wirely lain, mengikuti skill topiknya.
 4. Kirim hasilnya lewat `jawab_chat` (id dari `question.id`). Teks biasa dan ringkas; jangan pakai tabel lebar.

@@ -10,7 +10,7 @@ Ringkasan semua versi ada di [docs/FITUR.md](docs/FITUR.md).
 - Pasang lewat `npm run build` lalu `bin/wirely setup`. `npm run connect` diganti `wirely connect`. Setelan lama (`config.json`) tetap terbaca.
 
 ### Baru
-- Menu **Chat** di web, dijawab sesi Claude Code yang diminta `jaga chat wirely` (tool `tunggu_chat` dan `jawab_chat`, skill `chat`).
+- Panel **Chat** yang meluncur dari kanan di web, dijawab sesi Claude Code yang diminta `jaga chat wirely` (tool `tunggu_chat` dan `jawab_chat`, skill `chat`).
 
 - Skill HP: denah bisa dilihat, dibuat atau diubah (juga dari foto), dan diunduh sebagai gambar SVG per lantai plus daftar barang Excel. Tampilan 3D tetap di web.
 - `npm run hp` membungkus skill HP menjadi `data-saya/wirely-hp.zip`. Pasang ulang zip itu di claude.ai untuk mendapat fitur denah.

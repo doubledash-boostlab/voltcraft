@@ -70,7 +70,7 @@ Susunan folder: `rust/` (program: server web, alat chat, pemasang), `web/` (`pag
 
 ## 5. Chat di dalam web
 
-Buka menu **Chat** di web, lalu di sesi Claude Code ketik `jaga chat wirely`. Yang menjawab sesi itu, memakai akun Claude kamu. Sesi berhenti menunggu setelah 20 menit tanpa pertanyaan, dan percakapan hilang saat program ditutup.
+Tekan tombol **Chat** di kanan bawah web, lalu di sesi Claude Code ketik `jaga chat wirely`. Yang menjawab sesi itu, memakai akun Claude kamu. Sesi berhenti menunggu setelah 20 menit tanpa pertanyaan, dan percakapan hilang saat program ditutup.
 
 ## 6. Email, Calendar, Drive
 

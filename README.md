@@ -60,7 +60,7 @@ Then connect to your database; you type the password yourself in the terminal:
 
 The builds are not signed, so macOS and Windows warn when you open a downloaded copy.
 
-**Chat inside the app:** open **Chat** in the web app and type `jaga chat wirely` in a Claude Code session. That session answers, using your own Claude account (no API key).
+**Chat inside the app:** press the **Chat** button at the bottom right of the web app and type `jaga chat wirely` in a Claude Code session. That session answers, using your own Claude account (no API key).
 
 ## Set up Supabase first (once)
 

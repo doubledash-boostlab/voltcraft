@@ -149,14 +149,21 @@ table.lines thead th { position:sticky; top:0; background:var(--muted-bg); z-ind
 /* Figma: table header = light slate fill, dark text */
 .sheet thead th, table.lines thead th, table thead th { background:var(--mut); color:var(--card) }
 
-/* halaman chat */
-.chat { display:flex; flex-direction:column; gap:10px; max-width:760px; height:calc(100vh - 190px); min-height:320px }
+/* panel chat: meluncur dari kanan */
+#chat-open { position:fixed; right:20px; bottom:20px; z-index:30; display:flex; align-items:center; gap:8px; padding:10px 16px; border-radius:999px; box-shadow:0 6px 20px #0006 }
+#chat-open svg, #chat-close svg { width:18px; height:18px }
+#chat-panel { position:fixed; top:0; right:0; bottom:0; z-index:40; width:min(400px, 100vw); display:flex; flex-direction:column; gap:10px; padding:16px; background:var(--card); border-left:1px solid var(--line); box-shadow:-16px 0 40px #0005; transform:translateX(105%); visibility:hidden; transition:transform .28s cubic-bezier(.22,1,.36,1), visibility .28s }
+#chat-panel.open { transform:none; visibility:visible }
+#chat-panel header { display:flex; align-items:center; gap:8px }
+#chat-panel header h2 { margin:0 auto 0 0 }
 #chat-status { margin:0; color:var(--mut) }
 #chat-status.on { color:var(--ok) }
 #chat-list { flex:1; overflow-y:auto; margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px }
-#chat-list li { align-self:flex-start; max-width:85%; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 12px }
+#chat-list li { align-self:flex-start; max-width:88%; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:8px 12px }
 #chat-list li.me { align-self:flex-end; background:var(--acc-soft) }
 #chat-list div { white-space:pre-wrap; overflow-wrap:anywhere }
 #chat-list small { color:var(--mut) }
 #chat-form { display:flex; gap:8px; align-items:flex-end }
-#chat-text { flex:1; min-width:0; resize:vertical; font:inherit; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 10px }
+#chat-text { flex:1; min-width:0; resize:none; font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px }
+@media (prefers-reduced-motion: reduce) { #chat-panel { transition:none } }
+@media print { #chat-open, #chat-panel { display:none } }
