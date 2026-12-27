@@ -2,7 +2,7 @@
 name: build
 on:
   push:
-    paths: [rust/**, web/**, skills/**, test/**, supabase/**, .github/workflows/build.yml]
+    paths: [rust/**, web/**, skills/**, hp/**, supabase/**, .github/workflows/build.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,15 +15,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm test
+      - run: cargo test --release --manifest-path rust/Cargo.toml
       # brankas sistem sungguhan (Keychain / DPAPI), memakai nilai uji saja
       - run: cargo test --release --manifest-path rust/Cargo.toml -- --ignored
         env:
           WIRELY_VAULT_DEBUG: 1
+      - run: cargo build --release --manifest-path rust/Cargo.toml
       - uses: actions/upload-artifact@v4
         with:
           name: wirely-${{ runner.os }}
-          path: bin/
+          path: rust/target/release/wirely*

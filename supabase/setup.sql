@@ -1,7 +1,7 @@
 -- Wirely: install baru DAN update. Tempel seluruh file ini di Supabase SQL Editor, lalu Run.
 -- Aman dijalankan berulang: hanya bagian yang belum terpasang yang dijalankan, data tidak dihapus.
 -- Gagal di tengah = tidak ada yang berubah.
--- File ini dibuat otomatis (npm run sql). Jangan diedit; ubah lewat supabase/migrations/.
+-- File ini dibuat otomatis (WRITE_SQL=1 cargo test setup_sql). Jangan diedit; ubah lewat supabase/migrations/.
 
 create table if not exists rc_migrations (name text primary key);
 alter table rc_migrations enable row level security;

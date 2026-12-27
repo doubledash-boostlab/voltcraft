@@ -16,3 +16,4 @@ docs/RINGKASAN-VOLTCRAFT.html
 # hasil kompilasi
 rust/target/
 bin/
+publish/

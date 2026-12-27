@@ -33,14 +33,14 @@ Full feature list and version history: [docs/FITUR.md](docs/FITUR.md). From chat
 - macOS or Windows
 - Claude Code, Claude Desktop, or Codex
 - A [Supabase](https://supabase.com) project
-- To build from source: [Rust](https://rustup.rs) and Node.js 20+
+- To build from source: [Rust](https://rustup.rs) (Docker too, only to build the Windows program on a Mac)
 
 ## Install
 
 Wirely is a single program. The web app, the Claude tools and the skills are inside it.
 
 ```bash
-npm run build
+bash scripts/publish.sh mac
 ```
 ```bash
 bin/wirely setup
@@ -110,7 +110,7 @@ Every computer and app connected to the same Supabase project sees the same data
 
 ## From your phone (owner only)
 
-The plugin runs on a computer. To chat from the Claude mobile app, connect the **Supabase** connector in claude.ai and run `npm run hp` on your computer and upload the resulting `data-saya/wirely-hp.zip` (project URL and email are filled in from your settings; the password is not included). On the phone you can view floor plans, create them (also from a photo), and download them as SVG drawings plus an Excel item list; downloads need code execution enabled in claude.ai. That connector has full access to your database, so use it for the owner's account only and check each permission request. Team members should use the web app or the plugin. The 3D view, Excel export, and file import need a computer.
+The plugin runs on a computer. To chat from the Claude mobile app, connect the **Supabase** connector in claude.ai and run `bin/wirely hp` on your computer and upload the resulting `Documents/Wirely/wirely-hp.zip` (project URL and email are filled in from your settings; the password is not included). On the phone you can view floor plans, create them (also from a photo), and download them as SVG drawings plus an Excel item list; downloads need code execution enabled in claude.ai. That connector has full access to your database, so use it for the owner's account only and check each permission request. Team members should use the web app or the plugin. The 3D view, Excel export, and file import need a computer.
 
 Upgrading from VoltCraft (the old name): remove the old plugin once, then install as above. Your settings in `~/.voltcraft` are still used.
 
@@ -124,7 +124,7 @@ claude plugin marketplace remove voltcraft
 
 ## Update
 
-Get the new code, run `npm run build`, quit Claude, then `bin/wirely setup`. Run [supabase/setup.sql](supabase/setup.sql) again in the SQL Editor; your data is kept.
+Get the new code, run `bash scripts/publish.sh mac`, quit Claude, then `bin/wirely setup`. Run [supabase/setup.sql](supabase/setup.sql) again in the SQL Editor; your data is kept.
 
 ## Security
 

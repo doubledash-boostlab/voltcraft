@@ -9,7 +9,10 @@ Ringkasan semua versi ada di [docs/FITUR.md](docs/FITUR.md).
 - Hanya Supabase. Database lokal (PGlite) dan pasang tabel otomatis lewat `db_url` tidak ada lagi: jalankan `supabase/setup.sql` di SQL Editor.
 - Pasang lewat `npm run build` lalu `bin/wirely setup`. `npm run connect` diganti `wirely connect`. Setelan lama (`config.json`) tetap terbaca.
 
+- Tidak ada Node.js lagi: tes, penyusun `setup.sql`, dan paket skill HP (`wirely hp`) ditulis dalam Rust; `bash scripts/publish.sh` membuat folder `publish/`. Tes aturan database (PGlite) ikut terhapus di branch ini.
+
 ### Baru
+- Tombol salin untuk perintah penjaga chat.
 - Panel **Chat** yang meluncur dari kanan di web, dijawab sesi Claude Code yang diminta `jaga chat wirely` (tool `tunggu_chat` dan `jawab_chat`, skill `chat`).
 
 - Skill HP: denah bisa dilihat, dibuat atau diubah (juga dari foto), dan diunduh sebagai gambar SVG per lantai plus daftar barang Excel. Tampilan 3D tetap di web.

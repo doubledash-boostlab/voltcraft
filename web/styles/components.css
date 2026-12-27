@@ -167,3 +167,4 @@ table.lines thead th { position:sticky; top:0; background:var(--muted-bg); z-ind
 #chat-text { flex:1; min-width:0; resize:none; font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px }
 @media (prefers-reduced-motion: reduce) { #chat-panel { transition:none } }
 @media print { #chat-open, #chat-panel { display:none } }
+#chat-status .copy { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px }

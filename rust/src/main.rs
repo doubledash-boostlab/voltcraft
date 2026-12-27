@@ -3,8 +3,11 @@ mod app;
 mod backend;
 mod chat;
 mod domain;
+mod hp;
 mod mcp;
 mod setup;
+#[cfg(test)]
+mod sql;
 mod util;
 mod vault;
 mod web;
@@ -16,6 +19,7 @@ const HELP: &str = "wirely            buka web (klik dua kali)
 wirely setup      pasang dan sambungkan ke Claude Code dan Claude Desktop
 wirely connect    sambungkan ke Supabase
 wirely mcp        server MCP (dijalankan Claude)
+wirely hp         bungkus skill HP menjadi zip untuk diunggah ke claude.ai
 wirely --version";
 
 /// Link berisi token tidak ditaruh di argumen perintah (terlihat di daftar proses):
@@ -59,6 +63,7 @@ fn main() {
         Some("mcp") => app::App::new(util::port()).map(mcp::serve),
         Some("connect") => setup::connect(),
         Some("setup") => setup::setup(),
+        Some("hp") => hp::pack().map(|file| println!("Dibuat: {}. Unggah di claude.ai > Settings > Capabilities > Skills.", file.display())),
         Some("--version") => {
             println!("wirely {}", env!("CARGO_PKG_VERSION"));
             Ok(())

@@ -1,0 +1,228 @@
+//! Program sungguhan lawan Supabase tiruan: connect, MCP, web, dan chat.
+use hmac::{Hmac, Mac};
+use serde_json::{json, Value};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::sync::{Arc, Mutex};
+
+const BIN: &str = env!("CARGO_BIN_EXE_wirely");
+
+/// Menjawab login dan rc(); setiap panggilan rc dicatat.
+fn supabase() -> (u16, Arc<Mutex<Vec<Value>>>) {
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let port = server.server_addr().to_ip().unwrap().port();
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let seen = calls.clone();
+    std::thread::spawn(move || {
+        for mut request in server.incoming_requests() {
+            let mut raw = String::new();
+            request.as_reader().read_to_string(&mut raw).unwrap();
+            let body: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+            let (code, answer) = if request.url().starts_with("/auth") {
+                if body["password"] == "benar" { (200, json!({ "access_token": "t" })) } else { (400, json!({ "msg": "Invalid login" })) }
+            } else {
+                seen.lock().unwrap().push(body.clone());
+                match body["action"].as_str().unwrap_or_default() {
+                    "stock.post" => (400, json!({ "message": "stok tidak cukup" })),
+                    "items.list" => (200, json!([{ "sku": "A1", "name": "=HYPERLINK(1)", "on_hand": 3, "butuh": [] }])),
+                    "design.get" => (200, json!({ "name": "Rumah Uji", "customer": "Bu Uji", "data": { "items": [{ "sku": "D1", "room": "Tamu" }, { "sku": "D1", "room": "Tidur", "floor": 2 }] } })),
+                    "quote.save" => (200, body["p"].clone()),
+                    _ => (200, json!([])),
+                }
+            };
+            let _ = request.respond(tiny_http::Response::from_string(answer.to_string()).with_status_code(code));
+        }
+    });
+    (port, calls)
+}
+
+struct Folder(PathBuf);
+impl Folder {
+    fn new(name: &str) -> Folder {
+        let path = std::env::temp_dir().join(format!("wirely-uji-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&path);
+        std::fs::create_dir_all(&path).unwrap();
+        Folder(path)
+    }
+}
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn program(args: &[&str], home: &Path, port: u16) -> Command {
+    let mut command = Command::new(BIN);
+    command.args(args).env("WIRELY_HOME", home).env("WIRELY_PORT", port.to_string()).env("WIRELY_VAULT", "off")
+        .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command
+}
+
+fn connect(home: &Path, supabase: u16, password: &str) -> bool {
+    let mut child = program(&["connect"], home, 1).spawn().unwrap();
+    child.stdin.take().unwrap().write_all(format!("http://127.0.0.1:{supabase}\nanon\na@b.co\n{password}\n").as_bytes()).unwrap();
+    child.wait_with_output().unwrap().status.success()
+}
+
+struct Mcp {
+    child: Child,
+    input: ChildStdin,
+    output: BufReader<ChildStdout>,
+    id: u64,
+}
+impl Mcp {
+    fn start(home: &Path, port: u16) -> Mcp {
+        let mut child = program(&["mcp"], home, port).spawn().unwrap();
+        let (input, output) = (child.stdin.take().unwrap(), BufReader::new(child.stdout.take().unwrap()));
+        Mcp { child, input, output, id: 0 }
+    }
+    fn send(&mut self, method: &str, params: Value) -> Value {
+        self.id += 1;
+        writeln!(self.input, "{}", json!({ "jsonrpc": "2.0", "id": self.id, "method": method, "params": params })).unwrap();
+        let mut line = String::new();
+        self.output.read_line(&mut line).unwrap();
+        serde_json::from_str::<Value>(&line).unwrap()["result"].clone()
+    }
+    fn tool(&mut self, name: &str, args: Value) -> Result<Value, String> {
+        let result = self.send("tools/call", json!({ "name": name, "arguments": args }));
+        let text = result["content"][0]["text"].as_str().unwrap().to_string();
+        if result["isError"] == true { Err(text) } else { Ok(serde_json::from_str(&text).unwrap()) }
+    }
+}
+impl Drop for Mcp {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+fn free_port() -> u16 {
+    std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port()
+}
+
+/// Permintaan HTTP mentah: tes butuh memalsukan Host dan mengirim alamat apa adanya (../).
+fn raw(port: u16, request: &str) -> (u16, String) {
+    let mut stream = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream.write_all(request.as_bytes()).unwrap();
+    let mut answer = Vec::new();
+    stream.read_to_end(&mut answer).unwrap();
+    let text = String::from_utf8_lossy(&answer).into_owned();
+    (text.split(' ').nth(1).unwrap().parse().unwrap(), text)
+}
+
+fn get(port: u16, path: &str, host: &str) -> (u16, String) {
+    raw(port, &format!("GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n"))
+}
+
+fn sign(token: &str, purpose: &str, data: &str) -> String {
+    let mut mac = Hmac::<sha2::Sha256>::new_from_slice(token.as_bytes()).unwrap();
+    mac.update(format!("{purpose}:{data}").as_bytes());
+    mac.finalize().into_bytes().iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[test]
+fn config_is_saved_only_after_login_works() {
+    let (server, _) = supabase();
+    let home = Folder::new("connect");
+    let config = home.0.join("config.json");
+    assert!(!connect(&home.0, server, "salah"));
+    assert!(!config.exists());
+    assert!(connect(&home.0, server, "benar"));
+    let saved: Value = serde_json::from_str(&std::fs::read_to_string(&config).unwrap()).unwrap();
+    assert_eq!(saved, json!({ "url": format!("http://127.0.0.1:{server}"), "anon_key": "anon", "email": "a@b.co", "password": "benar" }));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(std::fs::metadata(&config).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+}
+
+#[test]
+fn mcp_web_and_chat() {
+    let (server, calls) = supabase();
+    let home = Folder::new("mcp");
+    assert!(connect(&home.0, server, "benar"));
+    let port = free_port();
+    let mut a = Mcp::start(&home.0, port);
+    a.send("initialize", json!({ "protocolVersion": "2025-06-18", "clientInfo": { "name": "claude-code" } }));
+    let tools = a.send("tools/list", json!({}))["tools"].as_array().unwrap().clone();
+    assert_eq!(tools.len(), 32);
+
+    // setiap panggilan menyebut aplikasi yang mengubah; pesan database diteruskan apa adanya
+    assert!(a.tool("catat_stok", json!({ "type": "keluar", "sku": "A1", "qty": 9 })).unwrap_err().contains("tidak cukup"));
+    assert_eq!(calls.lock().unwrap().last().unwrap()["p"]["_via"], "chat (claude-code)");
+
+    // export: teks tetap teks, tidak menimpa, hanya di lokasi yang diizinkan
+    let out = home.0.join("s.xlsx");
+    assert_eq!(a.tool("export_excel", json!({ "report": "stok", "out": out })).unwrap()["baris"], 1);
+    assert!(a.tool("export_excel", json!({ "report": "stok", "out": out })).unwrap_err().contains("sudah ada"));
+    assert!(String::from_utf8_lossy(&std::fs::read(&out).unwrap()).contains("<t xml:space=\"preserve\">=HYPERLINK(1)</t>"));
+    assert!(a.tool("import_barang", json!({ "file": home.0.join("web-token") })).unwrap_err().contains("harus .json"));
+    assert!(a.tool("import_barang", json!({ "file": "/hosts.json" })).unwrap_err().contains("tidak diizinkan"));
+
+    // quotation dari denah: baris per lantai, proyek dan customer ikut denah
+    let quote = a.tool("simpan_quotation", json!({ "design_id": 1, "floor": 2 })).unwrap();
+    assert_eq!(quote["lines"], json!([{ "sku": "D1", "room": "Lantai 2 - Tidur", "qty": 1 }]));
+    assert_eq!((&quote["project"], &quote["customer"]), (&json!("Rumah Uji"), &json!("Bu Uji")));
+
+    // web
+    let url = a.tool("buka_web", json!({})).unwrap()["url"].as_str().unwrap().to_string();
+    let token = url.split("?k=").nth(1).unwrap().to_string();
+    let host = format!("127.0.0.1:{port}");
+    let body = r#"{"action":"me","p":{}}"#;
+    let post = |headers: &str, body: &str| raw(port, &format!("POST /rpc HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nContent-Length: {}\r\n{headers}\r\n{body}", body.len())).0;
+    assert_eq!(post(&format!("x-wirely: 1\r\nx-wirely-token: {token}\r\n"), body), 200);
+    assert_eq!(post("x-wirely: 1\r\n", body), 403, "tanpa token");
+    assert_eq!(post("x-wirely: 1\r\nx-wirely-token: salah\r\n", body), 403);
+    assert_eq!(post(&format!("x-wirely-token: {token}\r\n"), body), 403, "tanpa header khusus (lintas situs)");
+    let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis().to_string();
+    let signed = format!("x-wirely: 1\r\nx-wirely-time: {ts}\r\nx-wirely-sign: {}\r\n", sign(&token, "rpc", &format!("{ts}{body}")));
+    assert_eq!(post(&signed, body), 200);
+    let who = format!("x-wirely: 1\r\nx-wirely-time: {ts}\r\nx-wirely-sign: {}\r\n", sign(&token, "who", &format!("{ts}{body}")));
+    assert_eq!(post(&who, body), 403, "jawaban /who tidak bisa dipakai");
+    for p in ["/", "/app.js", "/domain/format.js", "/components/chat-panel.js", "/styles/tokens.css"] {
+        assert_eq!(get(port, p, &host).0, 200, "{p}");
+    }
+    for p in ["/../rust/Cargo.toml", "/..%2fCargo.toml", "/%2e%2e/Cargo.toml", "/domain/.hidden.js", "//etc/hosts", "/domain"] {
+        assert_eq!(get(port, p, &host).0, 404, "{p}");
+    }
+    assert_eq!(get(port, "/", "jahat.example").0, 403, "Host asing ditolak");
+    let page = get(port, "/", &host).1.to_lowercase();
+    for header in ["script-src 'self';", "frame-ancestors 'none'", "x-content-type-options: nosniff", "referrer-policy: no-referrer"] {
+        assert!(page.contains(header), "{header}");
+    }
+
+    // chat: pertanyaan dari web, dijawab sesi MCP; sesi kedua meneruskan ke pemilik port
+    let web = |action: &str, p: Value| -> Value {
+        ureq::post(&format!("http://{host}/rpc")).set("x-wirely", "1").set("x-wirely-token", &token)
+            .send_json(json!({ "action": action, "p": p })).unwrap().into_json::<Value>().unwrap()["data"].clone()
+    };
+    let mut b = Mcp::start(&home.0, port);
+    for session in [&mut a, &mut b] {
+        web("chat.ask", json!({ "text": "stok A1?" }));
+        let question = session.tool("tunggu_chat", json!({})).unwrap()["question"].clone();
+        assert_eq!(question["text"], "stok A1?");
+        session.tool("jawab_chat", json!({ "id": question["id"], "text": "ada 3" })).unwrap();
+        let chat = web("chat.list", json!({}));
+        let last = chat["messages"].as_array().unwrap().last().unwrap().clone();
+        assert_eq!((&last["role"], &last["text"], &chat["online"]), (&json!("claude"), &json!("ada 3"), &json!(true)));
+        assert!(chat["command"].as_str().unwrap().starts_with("claude \"jaga chat wirely\""));
+    }
+}
+
+#[test]
+fn web_version_and_skills_match_the_program() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let version = std::fs::read_to_string(root.join("web/version.js")).unwrap();
+    assert!(version.contains(&format!("'{}'", env!("CARGO_PKG_VERSION"))), "web/version.js beda dengan Cargo.toml");
+    for manifest in [".claude-plugin/plugin.json", ".codex-plugin/plugin.json"] {
+        let data: Value = serde_json::from_str(&std::fs::read_to_string(root.join(manifest)).unwrap()).unwrap();
+        assert_eq!(data["version"], env!("CARGO_PKG_VERSION"), "{manifest}");
+    }
+    let skills: String = std::fs::read_dir(root.join("skills")).unwrap().flatten()
+        .filter_map(|d| std::fs::read_to_string(d.path().join("SKILL.md")).ok()).collect();
+    let tools: Vec<Value> = serde_json::from_str(include_str!("../tools.json")).unwrap();
+    let missing: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).filter(|n| !skills.contains(&format!("`{n}`"))).collect();
+    assert!(missing.is_empty(), "tool belum ada di skill: {missing:?}");
+}

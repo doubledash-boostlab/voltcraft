@@ -15,7 +15,7 @@ fn tools() -> Vec<Value> {
 }
 
 /// "rak" laporan: semua export tanpa out tersimpan di sini supaya bisa dibuka lagi.
-fn library() -> PathBuf {
+pub fn library() -> PathBuf {
     keep(home_dir().join("Documents").join("Wirely"), home_dir().join("Documents").join("VoltCraft"))
 }
 

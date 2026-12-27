@@ -10,6 +10,17 @@ const WAIT: Duration = Duration::from_secs(50);
 /// Menunggu juga memakan token, jadi Claude diminta berhenti setelah selama ini tanpa pertanyaan.
 const IDLE: Duration = Duration::from_secs(20 * 60);
 
+/// Perintah Terminal yang menjalankan penjaga chat, juga sebelum "wirely setup" dijalankan.
+fn command() -> String {
+    let exe = std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    // cmd dan PowerShell tidak bisa membawa JSON di argumen dengan aman: di Windows pakai pemasang
+    if cfg!(windows) || exe.is_empty() {
+        return "claude \"jaga chat wirely\"".into();
+    }
+    let config = json!({ "mcpServers": { "wirely": { "command": exe, "args": ["mcp"] } } }).to_string();
+    format!("claude \"jaga chat wirely\" --mcp-config '{}'", config.replace('\'', "'\\''"))
+}
+
 #[derive(Default)]
 struct State {
     next: u64,
@@ -60,7 +71,7 @@ impl Chat {
                 let s = self.state.lock().unwrap();
                 let busy = s.messages.iter().any(|m| m["status"] == "dikerjakan");
                 let online = busy || s.seen.is_some_and(|t| t.elapsed() < WAIT + Duration::from_secs(20));
-                Ok(json!({ "messages": s.messages, "online": online }))
+                Ok(json!({ "messages": s.messages, "online": online, "command": command() }))
             }
             "chat.ask" => {
                 let text = p["text"].as_str().unwrap_or_default().trim();

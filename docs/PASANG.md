@@ -4,13 +4,13 @@ Wirely adalah satu program (`wirely`, atau `wirely.exe` di Windows). Web, alat c
 
 ## 1. Bangun programnya
 
-Sekali saja, di komputer pembuat (butuh [Rust](https://rustup.rs) dan Node.js):
+Sekali saja, di komputer pembuat (butuh [Rust](https://rustup.rs)):
 
 ```bash
-npm run build
+bash scripts/publish.sh mac
 ```
 
-Hasilnya `bin/wirely`. Untuk Windows, bangun di Windows atau ambil hasil GitHub Actions `build`. Program ini tidak ditandatangani, jadi macOS dan Windows akan memperingatkan saat file hasil unduhan dibuka.
+Hasilnya `bin/wirely`. Paket siap kirim ada di `publish/`. Untuk ikut membuat paket Windows, jalankan `bash scripts/publish.sh` tanpa `mac` (perlu Docker). Program ini tidak ditandatangani, jadi macOS dan Windows akan memperingatkan saat file hasil unduhan dibuka.
 
 ## 2. Pasang
 
@@ -61,7 +61,7 @@ Web untuk tim tanpa plugin: unggah folder `web/` ke hosting statis, isi `url` da
 
 ### Update
 
-1. Ambil kode terbaru, `npm run build`, tutup Claude, lalu `bin/wirely setup`.
+1. Ambil kode terbaru, `bash scripts/publish.sh mac`, tutup Claude, lalu `bin/wirely setup`.
 2. Jalankan lagi `supabase/setup.sql` di SQL Editor. Data tidak dihapus.
 
 Memindahkan data asli dari file CSV: lihat petunjuk di awal `supabase/impor-data-asli.sql`.

@@ -18,7 +18,7 @@ fn push(out: &mut Vec<u8>, fields: &[(u8, u32)]) {
     }
 }
 
-fn zip(files: &[(&str, String)]) -> Vec<u8> {
+pub fn zip(files: &[(&str, String)]) -> Vec<u8> {
     let (mut local, mut central) = (Vec::new(), Vec::new());
     for (name, text) in files {
         let (data, offset) = (text.as_bytes(), local.len() as u32);

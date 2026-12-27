@@ -1,0 +1,13 @@
+WIRELY
+
+Mac
+  1. Buka folder wirely-mac.
+  2. Di Terminal: bash "lokasi folder/pasang.command"
+     (klik dua kali diblokir macOS karena program belum ditandatangani)
+
+Windows
+  1. Buka folder wirely-windows.
+  2. Klik dua kali pasang.cmd. Kalau SmartScreen muncul: More info, Run anyway.
+
+Saat pertama kali, isi Project URL, anon key, email, dan password Supabase.
+Jangan pakai service_role key. Database disiapkan dengan supabase/setup.sql.

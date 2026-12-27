@@ -19,13 +19,19 @@ if (cfg.chat) document.body.insertAdjacentHTML('beforeend', `
 
 if (cfg.chat) {
   const open = $('#chat-open'), panel = $('#chat-panel'), status = $('#chat-status'), list = $('#chat-list'), form = $('#chat-form'), input = $('#chat-text');
-  let shown = '', timer;
+  let shown = '', run = '', timer;
   const fail = e => popup(e.message, { title: 'Gagal' });
 
   async function draw() {
-    const { messages, online } = await rpc('chat.list');
-    status.innerHTML = online ? 'Claude tersambung.' : 'Claude belum menunggu. Buka sesi Claude Code, lalu ketik <code>jaga chat wirely</code>.';
-    status.className = online ? 'on' : '';
+    const { messages, online, command } = await rpc('chat.list');
+    run = command;
+    // digambar hanya saat berubah, supaya tombol salin tidak diganti selagi diklik
+    if (status.dataset.online !== String(online)) {
+      status.dataset.online = online;
+      status.className = online ? 'on' : '';
+      status.innerHTML = online ? 'Claude tersambung.' : `Claude belum menunggu. Buka sesi Claude Code, lalu ketik <code>jaga chat wirely</code>.
+        <span class="copy"><button type="button" data-copy="text">Salin</button><button type="button" data-copy="command">Salin perintah Terminal</button></span>`;
+    }
     const next = JSON.stringify(messages);
     if (next === shown) return;
     shown = next;
@@ -34,7 +40,7 @@ if (cfg.chat) {
   }
   // hanya bertanya ke server selama panel terbuka
   const tick = async () => {
-    await draw().catch(e => { status.textContent = e.message; });
+    await draw().catch(e => { status.textContent = e.message; delete status.dataset.online; });
     clearTimeout(timer);
     if (!panel.inert) timer = setTimeout(tick, 1500);
   };
@@ -46,6 +52,13 @@ if (cfg.chat) {
     if (on) { input.focus({ preventScroll: true }); tick(); } else open.focus({ preventScroll: true });
   }
 
+  status.onclick = e => {
+    const button = e.target.closest('[data-copy]');
+    if (!button) return;
+    const label = button.textContent;
+    navigator.clipboard.writeText(button.dataset.copy === 'command' ? run : 'jaga chat wirely')
+      .then(() => { button.textContent = 'Tersalin'; setTimeout(() => { button.textContent = label; }, 1500); }).catch(fail);
+  };
   open.onclick = () => show(true);
   $('#chat-close').onclick = () => show(false);
   panel.onkeydown = e => { if (e.key === 'Escape') show(false); };
