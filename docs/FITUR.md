@@ -22,6 +22,7 @@
 | Log siapa mengubah apa, dengan detail | Ya | `siapa yang mengubah harga?` |
 | Export Excel | Ya | `export stok ke Excel` |
 | Chat dari HP (pemilik, lewat konektor Supabase) | – | `wirely cek stok` |
+| Denah dari HP: lihat, buat, unduh (pemilik) | – | `lihat denah Rumah Budi` |
 | Halaman buatan sendiri di library Claude (pemilik, baca saja) | contoh: stok dan quotation | `buatkan halaman stok yang menipis` |
 
 Sebagian data (modal, fee, profit, log akun) hanya terlihat oleh owner/admin.
@@ -30,6 +31,7 @@ Sebagian data (modal, fee, profit, log akun) hanya terlihat oleh owner/admin.
 
 | Versi | Perubahan |
 |---|---|
+| Belum dirilis | Denah dari chat HP: lihat, buat dari foto, unduh SVG dan CSV; paket skill HP lewat `npm run hp` ([rincian](../CHANGELOG.md)) |
 | 0.3.17 | 20 avatar anggota sesuai peran kerja, perbaikan penyimpanan password di Windows ([rincian](../CHANGELOG.md)) |
 | 0.3.16 | Penyimpanan password di Windows diperketat dan diuji otomatis ([rincian](../CHANGELOG.md)) |
 | 0.3.15 | Perbaikan keamanan penyimpanan password ([rincian](../CHANGELOG.md)) |

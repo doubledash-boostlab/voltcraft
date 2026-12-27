@@ -109,7 +109,7 @@ Every computer and app connected to the same Supabase project sees the same data
 
 ## From your phone (owner only)
 
-The plugin runs on a computer. To chat from the Claude mobile app, connect the **Supabase** connector in claude.ai and upload the skill in `hp/wirely-hp/` (replace `PROJECT_ID` and `EMAIL` first, then zip the folder). That connector has full access to your database, so use it for the owner's account only and check each permission request. Team members should use the web app or the plugin. Floor plans, Excel export, and file import need a computer.
+The plugin runs on a computer. To chat from the Claude mobile app, connect the **Supabase** connector in claude.ai and run `npm run hp` on your computer and upload the resulting `data-saya/wirely-hp.zip` (project URL and email are filled in from your settings; the password is not included). On the phone you can view floor plans, create them (also from a photo), and download them as SVG drawings plus a CSV item list; downloads need code execution enabled in claude.ai. That connector has full access to your database, so use it for the owner's account only and check each permission request. Team members should use the web app or the plugin. The 3D view, Excel export, and file import need a computer.
 
 Upgrading from VoltCraft (the old name): remove the old plugin once, then install as above. Your settings in `~/.voltcraft` are still used.
 

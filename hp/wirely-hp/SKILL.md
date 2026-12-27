@@ -1,6 +1,6 @@
 ---
 name: wirely-hp
-description: Wirely dari HP atau claude.ai lewat konektor Supabase - cek stok, catat stok, quotation, deal, keluarkan barang, pembayaran, order, opname, tugas, rekap. Pakai untuk "cek stok", "buatkan quo", "barang masuk", "sudah bayar", "ada yang kelewat?".
+description: Wirely dari HP atau claude.ai lewat konektor Supabase - cek stok, catat stok, quotation, deal, keluarkan barang, pembayaran, order, opname, tugas, denah (lihat, buat, unduh), rekap. Pakai untuk "cek stok", "lihat denah", "buatkan denah", "buatkan quo", "barang masuk", "sudah bayar", "ada yang kelewat?".
 ---
 # Wirely dari HP
 
@@ -74,6 +74,9 @@ opname.save {"warehouse": "SBY"}
 opname.save {"id": "<ID_OPNAME>", "lines": [{"sku": "A1", "counted": 9}]}
 opname.status {"id": "<ID_OPNAME>", "status": "selesai"}
 task.save {"project": "Rumah Budi", "title": "Survei lokasi"}
+design.save {"name": "Rumah Budi", "customer": "Pak Budi", "design": {"unit": "m", "rooms": [{"name": "Ruang tamu", "x": 0, "y": 0, "w": 4, "h": 3}], "openings": [{"kind": "pintu", "x": 2, "y": 3, "w": 0.9, "rot": 0}], "items": [{"symbol": "downlight", "x": 2, "y": 1.5, "room": "Ruang tamu"}], "furniture": [], "wires": []}}
+design.get {"id": "<ID_DENAH>"}
+design.save {"id": "<ID_DENAH>", "rev": "<REV_DENAH>", "design": {"unit": "m", "rooms": [{"name": "Ruang tamu", "x": 0, "y": 0, "w": 4, "h": 3}], "openings": [{"kind": "pintu", "x": 2, "y": 3, "w": 0.9, "rot": 0}], "items": [{"symbol": "downlight", "x": 2, "y": 1.5, "room": "Ruang tamu"}], "furniture": [], "wires": []}}
 ```
 
 ## Aturan yang harus dijaga sendiri
@@ -104,5 +107,15 @@ Baca `quote.list`, `po.list`, `opname.list`, `task.list`, `dashboard`. Laporkan:
 ## Halaman di library
 Diminta "buatkan halaman ...": buat artifact HTML memakai `halaman.html` di folder skill ini sebagai pola. Baca saja (`begin read only`, hanya `rc`), data ditulis dengan `textContent`, tampilan satu kolom. Konektor yang dideklarasikan: `Supabase` → `execute_sql`. Halaman privat, jangan dibagikan.
 
+## Denah
+**Lihat atau unduh:** `design.list`, lalu `design.get`. Simpan jawabannya (objek `design.get` apa adanya) ke `denah.json`, lalu jalankan dengan eksekusi kode:
+```bash
+node denah/plan.js denah.json hasil
+```
+Hasilnya satu gambar SVG per lantai (`hasil/…-lantai-1.svg`) dan daftar benda (`hasil/…-barang.csv`). Berikan file-nya untuk diunduh dan tampilkan gambarnya. Kalau eksekusi kode tidak aktif, minta pemakai menyalakannya; jangan mengarang gambar dari ingatan.
+
+**Buat atau ubah:** satuan meter, x ke kanan, y ke bawah. Pintu dan jendela ada di garis dinding (`rot` 0 dinding bawah, 90 kiri, 180 atas, 270 kanan). Lantai 2 dan seterusnya pakai `"floor": 2`. Ubah denah: `design.get` dulu, kirim `id`, `rev`, dan SELURUH isi `design` (yang tidak dikirim hilang). Sebelum menyimpan, gambar dulu drafnya dengan perintah di atas, tunjukkan, lalu tunggu "ya".
+Simbol: lampu, downlight, lampu_dinding, tube, kipas, exhaust, stopkontak6, stopkontak16, saklar, saklar2, saklar3, db, panel, gateway, relay, sensor, cctv, ap, ac. Perabot: sofa, kasur, meja_makan, meja, kursi, lemari, kompor, wastafel, kloset, mesin_cuci, tangga, lift.
+
 ## Tidak bisa dari HP
-Membuat atau mengubah denah, export Excel, dan import file: pakai laptop atau web.
+Tampilan 3D, export Excel, dan import file: pakai laptop atau web.

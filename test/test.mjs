@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -465,7 +465,7 @@ test('skill HP: semua contoh aksi jalan di database, dengan bentuk SQL yang sama
   assert.ok(calls.length > 25);
   for (const line of calls) {
     const [, action, json] = line.match(/^(\S+) (.*)$/);
-    const filled = json.replace(/"<(ID_\w+|REV)>"/g, (_, k) => vars[k]).replace('<NOMOR>', vars.NOMOR);
+    const filled = json.replace(/"<(ID_\w+|REV\w*)>"/g, (_, k) => vars[k]).replace('<NOMOR>', vars.NOMOR);
     const body = JSON.stringify({ ...JSON.parse(filled), _via: 'chat (hp)' });
     const sql = template.replace("'EMAIL'", `'${email}'`).replace("'AKSI'", `'${action}'`).replace('{"_via": "chat (hp)"}', () => body);
     const out = (await db.exec(sql).catch(e => assert.fail(`${line}: ${e.message}`))).at(-2).rows[0].rc;
@@ -473,6 +473,7 @@ test('skill HP: semua contoh aksi jalan di database, dengan bentuk SQL yang sama
     if (action === 'quote.save') { vars.NOMOR = out.number; vars.REV = out.rev; }
     if (action === 'payment.add') vars.ID_BAYAR = out.payments.at(-1).id;
     if (action === 'po.save') vars.ID_PO = out.id;
+    if (action === 'design.save') { vars.ID_DENAH = out.id; vars.REV_DENAH = out.rev; }
     if (action === 'opname.save') vars.ID_OPNAME = out.id;
   }
   assert.equal((await db.query("select count(*)::int n from audit_log where via = 'chat (hp)'")).rows[0].n > 0, true);
@@ -563,4 +564,35 @@ test('avatar anggota: tersimpan, muncul di "me" dan daftar, nama aneh ditolak', 
   await assert.rejects(rpc('master.save', { entity: 'members', data: { ...data, avatar: '<img>' } }));
   await rpc('master.save', { entity: 'members', data: { ...data, avatar: '' } });
   assert.equal((await rpc('me')).avatar, null);
+});
+
+test('denah untuk chat: SVG per lantai, teks dari data tidak jadi markup atau rumus', async () => {
+  const { planSvg, floorsOf, itemsCsv } = await import('../web/domain/plan.js');
+  const design = { rooms: [{ name: '<script>x</script>', x: 0, y: 0, w: 4, h: 3 }, { name: 'Atas', x: 0, y: 0, w: 2, h: 2, floor: 2 }],
+    items: [{ symbol: '__proto__', x: '"/><script>', y: 1, room: '=HYPERLINK(1)' }], openings: [{ kind: 'pintu', x: 2, y: 3, w: .9 }] };
+  assert.deepEqual(floorsOf(design), [1, 2]);
+  const svg = planSvg(design, 1, 'Rumah <b>');
+  assert.match(svg, /^<svg /);
+  assert.doesNotMatch(svg, /<script|<b>|NaN|undefined/);
+  assert.match(svg, /Downlight: 1/);
+  assert.match(itemsCsv(design), /"'=HYPERLINK\(1\)"/);
+});
+
+test('denah untuk chat: titik kabel dan lantai berisi markup dipaksa jadi angka', async () => {
+  const { planSvg, floorsOf } = await import('../web/domain/plan.js');
+  const design = { rooms: [{ x: 0, y: 0, w: 3, h: 3, floor: '"><script>' }], wires: [{ type: 'daya', points: [['"/><script>', 1], [2, '<b>']] }] };
+  assert.deepEqual(floorsOf(design), [1]);
+  assert.doesNotMatch(planSvg(design, 1), /<script|<b>|NaN/);
+});
+
+test('paket skill HP: nilai terisi, penggambar denah jalan dari isi zip', async () => {
+  const { hpFiles } = await import('../scripts/pack-hp.mjs');
+  const files = Object.fromEntries(hpFiles('abc123', 'a@b.co'));
+  assert.match(files['wirely-hp/SKILL.md'], /rc\.email', 'a@b\.co'/);
+  assert.doesNotMatch(files['wirely-hp/SKILL.md'] + files['wirely-hp/halaman.html'], /'(PROJECT_ID|EMAIL)'/);
+  const dir = mkdtempSync(path.join(tmpdir(), 'hp-'));
+  for (const [name, text] of Object.entries(files)) { mkdirSync(path.dirname(path.join(dir, name)), { recursive: true }); writeFileSync(path.join(dir, name), text); }
+  writeFileSync(path.join(dir, 'denah.json'), JSON.stringify([{ rc: { name: 'Rumah Uji', data: { rooms: [{ name: 'Tamu', x: 0, y: 0, w: 4, h: 3 }], items: [] } } }]));
+  execFileSync(process.execPath, ['wirely-hp/denah/plan.js', 'denah.json', 'hasil'], { cwd: path.join(dir, 'wirely-hp', '..') });
+  assert.match(readFileSync(path.join(dir, 'hasil', 'Rumah-Uji-lantai-1.svg'), 'utf8'), /TAMU/);
 });
