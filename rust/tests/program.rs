@@ -379,6 +379,14 @@ fn the_automatic_chat_cannot_change_data_without_approval() {
     assert!(calls.lock().unwrap().is_empty(), "database belum disentuh");
     assert!(guard.tool("export_excel", json!({ "report": "stok" })).unwrap_err().contains("tidak bisa"));
 
+    assert!(guard.tool("catat_stok", json!({ "sku": "A1", "x\nqty: 1": 1 })).unwrap_err().contains("tidak dikenal"));
+    // quotation dari denah sudah berisi barisnya di kartu, sebelum disetujui
+    guard.tool("simpan_quotation", json!({ "design_id": 1, "floor": 2 })).unwrap();
+    let shown = rpc("chat.list", json!({}))["messages"][1]["text"].as_str().unwrap().to_string();
+    assert!(shown.contains("\"sku\":\"D1\"") && shown.contains("customer: \"Bu Uji\""), "{shown}");
+    assert!(!calls.lock().unwrap().iter().any(|c| c["action"] == "quote.save"));
+    calls.lock().unwrap().clear();
+
     // sesi chat tidak bisa menyetujui sendiri
     let body = r#"{"action":"chat.approve","p":{"id":1}}"#;
     let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis().to_string();

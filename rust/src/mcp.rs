@@ -161,6 +161,14 @@ impl Session {
                 return Err("Di chat web, file tidak bisa dibaca atau dibuat. Arahkan pengguna ke tombol Export Excel di halamannya.".into());
             }
             if tool["writes"] == true {
+                // hanya parameter yang memang dimiliki alat itu yang boleh sampai ke kartu dan dijalankan
+                if let Some(key) = args.as_object().into_iter().flatten().map(|(k, _)| k).find(|k| tool["inputSchema"]["properties"].get(k.as_str()).is_none()) {
+                    return Err(format!("Parameter tidak dikenal: {key:?}"));
+                }
+                // yang dihitung dari denah dihitung sekarang, supaya yang disetujui sama persis dengan yang dijalankan
+                if name == "simpan_quotation" {
+                    args = self.quote_args(&args)?;
+                }
                 return self.app.chat_call("chat.propose", &json!({ "tool": name, "args": args }));
             }
         }

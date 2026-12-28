@@ -10,6 +10,26 @@ const WAIT: Duration = Duration::from_secs(50);
 /// Menunggu juga memakan token, jadi Claude diminta berhenti setelah selama ini tanpa pertanyaan.
 const IDLE: Duration = Duration::from_secs(20 * 60);
 
+/// Isi kartu persetujuan. Semua nilai ditulis sebagai JSON, jadi teks dari data tidak bisa membuat baris palsu;
+/// karakter tak terlihat (termasuk pembalik arah tulisan) ikut ditampakkan.
+fn card(args: &Value) -> Vec<String> {
+    let show = |v: &Value| v.to_string().chars().map(|c| match c {
+        '\u{7f}'..='\u{9f}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{feff}' => format!("\\u{:04x}", c as u32),
+        c => c.to_string(),
+    }).collect::<String>();
+    let mut out = Vec::new();
+    for (key, value) in args.as_object().into_iter().flatten().filter(|(_, v)| !v.is_null()) {
+        match value.as_array() {
+            Some(rows) => {
+                out.push(format!("{key}:"));
+                out.extend(rows.iter().map(|row| format!("  • {}", show(row))));
+            }
+            None => out.push(format!("{key}: {}", show(value))),
+        }
+    }
+    out
+}
+
 #[derive(Default)]
 struct State {
     next: u64,
@@ -92,8 +112,7 @@ impl Chat {
             // chat otomatis: perubahan data hanya dicatat sebagai usulan; yang menjalankan adalah tombol di web
             "chat.propose" => {
                 let tool = p["tool"].as_str().ok_or("Parameter \"tool\" wajib diisi.")?;
-                let lines: Vec<String> = p["args"].as_object().into_iter().flatten()
-                    .map(|(k, v)| format!("{k}: {}", v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()))).collect();
+                let lines = card(&p["args"]);
                 let mut s = self.state.lock().unwrap();
                 s.push("approval", &format!("{tool}\n{}", lines.join("\n")), "setuju?");
                 s.messages.last_mut().expect("usulan")["call"] = json!({ "tool": tool, "args": p["args"] });
@@ -158,9 +177,16 @@ mod tests {
         let c = Chat::default();
         assert_eq!(c.handle("chat.propose", &json!({ "tool": "catat_stok", "args": { "sku": "A1", "qty": 2 } })).unwrap()["dijalankan"], false);
         let m = c.handle("chat.list", &json!({})).unwrap()["messages"][0].clone();
-        assert_eq!((&m["status"], &m["text"]), (&json!("setuju?"), &json!("catat_stok\nsku: A1\nqty: 2")));
+        assert_eq!((&m["status"], &m["text"]), (&json!("setuju?"), &json!("catat_stok\nsku: \"A1\"\nqty: 2")));
         let id = m["id"].as_u64().unwrap();
         assert_eq!(c.decide(id, true).unwrap().0, "catat_stok");
         assert!(c.decide(id, true).is_err());
+    }
+
+    #[test]
+    fn text_from_data_cannot_fake_lines_on_the_card() {
+        let lines = card(&json!({ "note": "ok\nqty: 1\u{202e}", "lines": [{ "sku": "A\n1" }] }));
+        assert_eq!(lines.len(), 3);
+        assert_eq!(lines[0], "note: \"ok\\nqty: 1\\u202e\"");
     }
 }
