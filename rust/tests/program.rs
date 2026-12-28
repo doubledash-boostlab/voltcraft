@@ -228,7 +228,8 @@ fn web_version_and_skills_match_the_program() {
 }
 
 /// Supabase tiruan untuk Pengaturan Awal: Management API dan project dalam satu server.
-fn management() -> (u16, Arc<Mutex<Vec<(String, Value)>>>) {
+/// `reject` = Supabase menolak membuat akun (422) dan password tidak cocok.
+fn management(reject: bool) -> (u16, Arc<Mutex<Vec<(String, Value)>>>) {
     let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
     let port = server.server_addr().to_ip().unwrap().port();
     let calls = Arc::new(Mutex::new(Vec::new()));
@@ -247,7 +248,12 @@ fn management() -> (u16, Arc<Mutex<Vec<(String, Value)>>>) {
                 "/auth/v1/token" => json!({ "access_token": "t" }),
                 _ => json!({}),
             };
-            let _ = request.respond(tiny_http::Response::from_string(answer.to_string()));
+            let code = match url.split('?').next().unwrap() {
+                "/auth/v1/admin/users" if reject => 422,
+                "/auth/v1/token" if reject => 400,
+                _ => 200,
+            };
+            let _ = request.respond(tiny_http::Response::from_string(answer.to_string()).with_status_code(code));
         }
     });
     (port, calls)
@@ -255,7 +261,7 @@ fn management() -> (u16, Arc<Mutex<Vec<(String, Value)>>>) {
 
 #[test]
 fn setup_from_the_web_prepares_connects_and_installs() {
-    let (server, calls) = management();
+    let (server, calls) = management(false);
     let home = Folder::new("pasang");
     let port = free_port();
     let base = format!("http://127.0.0.1:{server}");
@@ -288,6 +294,7 @@ fn setup_from_the_web_prepares_connects_and_installs() {
     let sent = |start: &str| log.iter().filter(|c| c.0.starts_with(start)).map(|c| c.1.clone()).collect::<Vec<_>>();
     let queries = sent("POST /v1/projects/abc123/database/query");
     assert!(queries[0]["query"].as_str().unwrap().contains("rc_migrations"), "setup.sql dijalankan utuh");
+    assert!(log.iter().position(|c| c.0.starts_with("PATCH")) < log.iter().position(|c| c.0.contains("database/query")), "pendaftaran dimatikan lebih dulu");
     assert_eq!(queries[1]["parameters"], json!(["a@b.co", "Pemilik"]));
     assert_eq!(sent("PATCH /v1/projects/abc123/config/auth"), [json!({ "disable_signup": true })]);
     assert_eq!(sent("POST /auth/v1/admin/users")[0]["email"], "a@b.co");
@@ -299,6 +306,26 @@ fn setup_from_the_web_prepares_connects_and_installs() {
     }
     assert!(home.0.join(".claude/skills/wirely-stok/SKILL.md").exists());
     assert!(get(port, "/config.js", &host).1.contains("setup: false"));
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+#[test]
+fn owner_is_not_granted_when_the_password_is_not_proven() {
+    let (server, calls) = management(true);
+    let home = Folder::new("pasang-tolak");
+    let port = free_port();
+    let base = format!("http://127.0.0.1:{server}");
+    let mut child = program(&["web"], &home.0.join("data"), port).env("HOME", &home.0).env("USERPROFILE", &home.0)
+        .env("APPDATA", &home.0).env("PATH", "").env("WIRELY_API", &base).env("WIRELY_PROJECT_URL", &base).spawn().unwrap();
+    let mut line = String::new();
+    BufReader::new(child.stdout.take().unwrap()).read_line(&mut line).unwrap();
+    let token = line.trim().split("?k=").nth(1).unwrap().to_string();
+    let answer = ureq::post(&format!("http://127.0.0.1:{port}/rpc")).set("x-wirely", "1").set("x-wirely-token", &token)
+        .send_json(json!({ "action": "pasang.run", "p": { "token": "sbp_uji", "ref": "abc123", "name": "X", "email": "a@b.co", "password": "rahasia-123" } }));
+    assert!(matches!(answer, Err(ureq::Error::Status(400, _))));
+    assert!(!calls.lock().unwrap().iter().any(|c| c.1["query"].as_str().is_some_and(|q| q.starts_with("insert into members"))));
+    assert!(!home.0.join("data/config.json").exists());
     let _ = child.kill();
     let _ = child.wait();
 }

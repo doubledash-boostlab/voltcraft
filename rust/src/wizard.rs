@@ -93,37 +93,39 @@ fn run(p: &Value) -> Result<Value, String> {
     }
     let mut steps = vec![];
 
+    // paling dulu: hak akses dicocokkan lewat email, jadi pendaftaran bebas harus mati sebelum apa pun dibuat
+    api(token, "PATCH", &format!("/v1/projects/{id}/config/auth"), Some(&json!({ "disable_signup": true })))?;
+    steps.push("Pendaftaran bebas dimatikan.".to_string());
+
     api(token, "POST", &format!("/v1/projects/{id}/database/query"), Some(&json!({ "query": SQL })))?;
     steps.push("Database siap.".to_string());
 
     let keys = api(token, "GET", &format!("/v1/projects/{id}/api-keys?reveal=true"), None)?;
-    let key = |names: [&str; 2], kind: &str| keys.as_array().into_iter().flatten()
-        .find(|k| names.contains(&k["name"].as_str().unwrap_or_default()) || k["type"] == kind)
+    let key = |name: &str, kind: &str| keys.as_array().into_iter().flatten()
+        .find(|k| k["name"] == name || k["type"] == kind)
         .and_then(|k| k["api_key"].as_str()).map(str::to_string);
-    let public = key(["anon", "anon"], "publishable").ok_or("Kunci publik project tidak ditemukan.")?;
-    let admin = key(["service_role", "service_role"], "secret").ok_or("Kunci admin project tidak ditemukan.")?;
+    let public = key("anon", "publishable").ok_or("Kunci publik project tidak ditemukan.")?;
+    let admin = key("service_role", "secret").ok_or("Kunci admin project tidak ditemukan.")?;
     let url = base("WIRELY_PROJECT_URL", format!("https://{id}.supabase.co"));
 
-    // akun yang sudah ada tidak diubah password-nya
+    // 422 bisa berarti akun sudah ada, bisa juga password ditolak; yang menentukan adalah login di bawah
     let body = json!({ "email": email, "password": password, "email_confirm": true });
-    let existed = match call("POST", &format!("{url}/auth/v1/admin/users"), &[("apikey", &admin), ("authorization", &format!("Bearer {admin}"))], Some(&body)) {
-        Ok(_) => false,
-        Err((422, _)) => true,
+    let refused = match call("POST", &format!("{url}/auth/v1/admin/users"), &[("apikey", &admin), ("authorization", &format!("Bearer {admin}"))], Some(&body)) {
+        Ok(_) => None,
+        Err((422, e)) => Some(e),
         Err((_, e)) => return Err(format!("Akun tidak bisa dibuat: {e}")),
     };
+    // owner baru dicatat sesudah password terbukti cocok; akun lama tidak diubah password-nya
+    let login = json!({ "email": email, "password": password });
+    call("POST", &format!("{url}/auth/v1/token?grant_type=password"), &[("apikey", &public)], Some(&login)).map_err(|(_, e)| match &refused {
+        Some(why) => format!("Akun tidak bisa dipakai. Kalau email ini sudah punya akun, isi password lamanya. ({why})"),
+        None => format!("Akun dibuat tetapi tidak bisa masuk: {e}"),
+    })?;
     query(token, id, "insert into members (email, name, role) select $1, $2, 'owner' where not exists (select 1 from members where lower(email) = $1)", json!([email, name]))?;
     steps.push("Akun owner siap.".to_string());
 
-    // hak akses dicocokkan lewat email, jadi pendaftaran bebas harus mati
-    api(token, "PATCH", &format!("/v1/projects/{id}/config/auth"), Some(&json!({ "disable_signup": true })))?;
-    steps.push("Pendaftaran bebas dimatikan.".to_string());
-
     let cfg = json!({ "url": url, "anon_key": public, "email": email, "password": password });
-    Supabase::new(cfg.clone())?.rpc("settings.get", &json!({})).map_err(|e| if existed {
-        format!("Email ini sudah punya akun di database itu. Isi password lamanya. ({e})")
-    } else {
-        e
-    })?;
+    Supabase::new(cfg.clone())?.rpc("settings.get", &json!({}))?;
     if !setup::save_config(cfg)? {
         steps.push("Perhatian: password tidak masuk brankas sistem, tersimpan di file yang hanya bisa dibaca akunmu.".to_string());
     }
