@@ -182,6 +182,10 @@ table.lines thead th { position:sticky; top:0; background:var(--muted-bg); z-ind
 #chat-text { flex:1; min-width:0; resize:none; font:inherit; color:var(--ink); background:none; border:0; box-shadow:none; padding:4px 0 }
 #chat-text:focus { box-shadow:none }
 #chat-form button { border-radius:999px; padding:8px 18px }
-@media (prefers-reduced-motion: reduce) { #chat-panel, #chat-open span { transition:none } }
+#chat-form #chat-mic { padding:8px; border-color:transparent; background:none; color:var(--mut); line-height:0 }
+#chat-mic svg { width:18px; height:18px }
+#chat-form #chat-mic[aria-pressed="true"] { background:var(--bad); color:#fff; animation:mic 1.2s ease-in-out infinite }
+@keyframes mic { 50% { opacity:.55 } }
+@media (prefers-reduced-motion: reduce) { #chat-panel, #chat-open span { transition:none } #chat-mic { animation:none !important } }
 @media print { #chat-open, #chat-panel { display:none } }
 #chat-status .copy { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px }

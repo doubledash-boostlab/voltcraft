@@ -5,6 +5,10 @@ import { $ } from '../core/dom.js';
 import { esc } from '../domain/format.js';
 import { icon } from './icon.js';
 import { popup } from './popup.js';
+import { LOCALE } from '../i18n.js';
+
+// pengenal suara bawaan browser; tidak ada (mis. Firefox) = tombolnya tidak ditampilkan
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 const NOTE = { menunggu: 'Menunggu Claude…', dikerjakan: 'Claude sedang menjawab…' };
 const MARK = '<img src="icon.svg" alt="" width="30" height="30">';
@@ -17,12 +21,12 @@ if (cfg.chat) document.body.insertAdjacentHTML('beforeend', `
   <aside id="chat-panel" aria-label="Chat" inert>
     <header>${MARK}<h2>Chat</h2><button type="button" id="chat-clear">Hapus percakapan</button><button type="button" id="chat-close" aria-label="Tutup" title="Tutup">${icon('silang')}</button></header>
     <p id="chat-status" role="status"></p><ol id="chat-list" aria-live="polite"></ol>
-    <form id="chat-form"><textarea id="chat-text" rows="1" required aria-label="Pertanyaan" placeholder="Tanya stok, quotation, order…"></textarea><button class="primary">Kirim</button></form>
+    <form id="chat-form"><textarea id="chat-text" rows="1" required aria-label="Pertanyaan" placeholder="Tanya stok, quotation, order…"></textarea>${Speech ? `<button type="button" id="chat-mic" aria-label="Bicara" title="Bicara" aria-pressed="false">${icon('mik')}</button>` : ''}<button class="primary">Kirim</button></form>
   </aside>`);
 
 if (cfg.chat) {
   const open = $('#chat-open'), panel = $('#chat-panel'), status = $('#chat-status'), list = $('#chat-list'), form = $('#chat-form'), input = $('#chat-text');
-  let shown = '', run = '', timer;
+  let shown = '', run = '', timer, heard;
   const fail = e => popup(e.message, { title: 'Gagal' });
 
   async function draw() {
@@ -48,6 +52,7 @@ if (cfg.chat) {
     if (!panel.inert) timer = setTimeout(tick, 1500);
   };
   function show(on) {
+    if (!on) heard?.abort();
     panel.inert = !on;
     panel.classList.toggle('open', on);
     open.setAttribute('aria-expanded', on);
@@ -55,6 +60,20 @@ if (cfg.chat) {
     if (on) { input.focus({ preventScroll: true }); tick(); } else open.focus({ preventScroll: true });
   }
 
+  // bicara mengisi kotak ketik saja; dikirim sesudah dibaca, karena chat bisa mengubah data
+  const mic = $('#chat-mic');
+  if (mic) mic.onclick = () => {
+    if (heard) return heard.stop();
+    const before = input.value.trim();
+    heard = new Speech();
+    heard.lang = LOCALE;
+    heard.interimResults = true;
+    heard.onresult = e => { input.value = [before, [...e.results].map(r => r[0].transcript).join('')].filter(Boolean).join(' '); };
+    heard.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') popup('Mikrofon tidak diizinkan. Izinkan di setelan browser.', { title: 'Gagal' }); else if (e.error !== 'aborted' && e.error !== 'no-speech') popup('Suara tidak bisa dikenali di browser ini.', { title: 'Gagal' }); };
+    heard.onend = () => { heard = null; mic.setAttribute('aria-pressed', false); input.focus(); };
+    heard.start();
+    mic.setAttribute('aria-pressed', true);
+  };
   status.onclick = e => {
     const button = e.target.closest('[data-copy]');
     if (!button) return;
