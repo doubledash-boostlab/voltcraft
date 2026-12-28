@@ -1,40 +1,38 @@
-# Wirely
+<p align="center"><img src="web/icon.svg" alt="Wirely logo" width="120"></p>
+<h1 align="center">Wirely</h1>
+<p align="center"><em>Design the home, check the stock, send the quote.</em></p>
+<p align="center"><b>English</b> · <a href="README.id.md">Bahasa Indonesia</a></p>
 
-**English** · [Bahasa Indonesia](README.id.md)
+Inventory, quotations, and smart home floor plans in one program, written in Rust. Use it in the browser, or by chat in Claude Code, Claude Desktop, and Codex. Your data lives in your own Supabase project.
 
-*Design the home, check the stock, send the quote.*
+> The web interface can be switched to English. Chat skills and program messages are in **Indonesian**.
 
-Inventory, quotations, and smart home floor plans in one program, written in Rust. Use it in the browser, or by chat in Claude Code, Claude Desktop, and Codex.
-
-> The web interface, chat skills, and messages are currently in **Indonesian**.
+**Contents:** [Features](#features) · [Install](#install) · [Using it](#using-it) · [Update](#update) · [Folder structure](#folder-structure) · [Security](#security)
 
 ## Features
 
-| Feature | What you can do |
+| Area | What you can do |
 |---|---|
-| Inventory | Check stock, record incoming and outgoing goods, move stock between warehouses, view history, get low-stock warnings |
-| Master data | Products, vendors, customers, team members and roles, import from Excel/CSV |
-| Quotations | Build a quote from a floor plan (one floor or all), see stock per warehouse, track status (draft, deal, hold, done, cancelled) and payments, print to PDF |
-| 2D/3D floor plans | Draw rooms, drag and drop lights, switches and smart devices, then turn the plan into a quote |
-| Sketch to plan | Send a photo of a hand drawing to turn it into a floor plan |
-| Project board | See how far each project is: task columns, checklists, assignees, and due dates |
-| Dashboard | Revenue, net profit, receivables, quotes by status, stock by group |
-| Fulfilment | A deal creates a project task; release goods from a chosen warehouse, with transfer or order when stock is short. Quote directly or from a floor plan, and release goods straight from the quote. |
-| Tables | Excel-style column filters and Excel export |
-| Purchasing | Purchase orders to vendors from chat or web, goods receipt, order data |
-| Stock count | Physical count per warehouse, differences, correction |
-| Export | Stock, order, stock count, vendor and customer reports to Excel, kept in `Documents/Wirely` |
-| Chat in the app | A panel that slides in from the right; a Claude Code session on your computer answers it |
-| Follow-up | Email drafts and installation schedules through your own Gmail and Calendar connectors |
+| Inventory | Stock per warehouse, goods in and out, transfers, history, low-stock warnings |
+| Master data | Products, vendors, customers, team and roles, import from Excel/CSV |
+| Quotations | Directly or from a floor plan, warehouse stock, status (draft, deal, hold, done, cancelled), payments, print to PDF, release goods |
+| Floor plans | 2D and 3D, drag and drop lights, switches and smart devices; turn a sketch photo into a plan |
+| Projects | Task board with checklists, assignees, and due dates |
+| Purchasing and counting | Purchase orders, goods receipt, stock count and correction |
+| Reports | Dashboard (revenue, profit, receivables, stock), Excel export, activity log |
+| Chat in the app | A side panel that answers through your Claude Code session; type or speak (Indonesian or English) |
+| Getting started | Setup page in the browser and a menu tutorial on first open |
+| Follow-up | Email drafts and schedules through your own Gmail and Calendar connectors |
 
-Full feature list and version history: [docs/FITUR.md](docs/FITUR.md). From chat you can also ask for daily stock reports, an audit of recording mistakes, best-selling items, and quotes based on a similar past project.
+Full list and version history: [docs/FITUR.md](docs/FITUR.md) · [CHANGELOG.md](CHANGELOG.md)
 
-## Requirements
+## Install
+
+### What you need
 
 - macOS or Windows
-- Claude Code, Claude Desktop, or Codex
-- A [Supabase](https://supabase.com) project
-- To build: [Rust](https://rustup.rs). Node.js is not needed.
+- A free [Supabase](https://supabase.com) account
+- Claude Code, Claude Desktop, or Codex (optional if you only use the web)
 
 | Platform | State |
 |---|---|
@@ -42,141 +40,100 @@ Full feature list and version history: [docs/FITUR.md](docs/FITUR.md). From chat
 | Windows | Built and tested automatically by GitHub Actions; not yet tried on a real PC |
 | Intel Mac | Build it on that Mac; not tested |
 
-## Install
+### Get the program
 
-Get the code:
+There is no public download page yet. Someone builds it once and shares the file:
 
 ```bash
 git clone -b dev.0.0.2-rust https://github.com/doubledash-boostlab/voltcraft.git
 ```
 
-**Mac.** Build, then install:
+- **Mac:** run `bash scripts/publish.sh mac` (needs [Rust](https://rustup.rs)). Share `publish/wirely-mac.zip`.
+- **Windows:** download `wirely-Windows` from the latest run on the Actions page, or build with `cargo build --release --manifest-path rust/Cargo.toml`.
 
-```bash
-bash scripts/publish.sh mac
-```
-```bash
-bin/wirely setup
-```
+Node.js is not needed. The builds are not signed, so macOS and Windows show a warning the first time.
 
-The first command also makes `publish/wirely-mac.zip`. Send that file to another Mac and run `bash pasang.command` inside the unzipped folder; no Rust needed there.
+### Set up (no terminal)
 
-**Windows.** Download `wirely-Windows` from the latest run on the Actions page and run `wirely.exe setup`, or build it yourself:
-
-```bash
-cargo build --release --manifest-path rust/Cargo.toml
-```
-```bash
-rust\target\release\wirely.exe setup
-```
-
-`setup` copies the program to `~/.wirely/bin`, installs the skills for Claude Code, and registers the tools with Claude Code and Claude Desktop (the old Desktop settings are kept as `.bak`). Quit and reopen Claude afterwards. For Codex (tools only, without the skills):
-
-```bash
-codex mcp add wirely -- ~/.wirely/bin/wirely mcp
-```
-
-The builds are not signed, so macOS and Windows warn when you open a downloaded copy.
-
-## Easiest way: no terminal
-
-1. Create a free account at [supabase.com](https://supabase.com).
-2. Open the Wirely program (Mac: `pasang.command`, Windows: `pasang.cmd`). The browser opens **Initial setup**.
-3. Click **Create a token**, copy it from Supabase, and paste it on the page.
+1. Open the program. Mac: double-click `pasang.command` (if blocked: System Settings → Privacy & Security → Open Anyway). Windows: double-click `pasang.cmd` (More info → Run anyway).
+2. The browser opens **Initial setup**.
+3. Create a Supabase access token with the link on that page, and paste it.
 4. Choose a database, or create a new one.
 5. Enter your name, email, and password, then click **Install**.
+6. Quit and reopen Claude, then type `cek stok` (check stock).
 
-The database is created or updated, the owner account is made, open sign-up is turned off, and Wirely is added to Claude and Codex. The token is used once and not saved. It controls your whole Supabase account, so you can delete it in Supabase afterwards. To update the database later: Settings > Database connection.
+This creates or updates the database, makes the owner account, turns off open sign-up, and adds Wirely to Claude and Codex. The token is used once and not saved; it controls your whole Supabase account, so delete it in Supabase afterwards. The setup page is tested against a stand-in for Supabase, not yet against a real account.
 
-This setup is tested against a stand-in for Supabase, not yet against a real account.
+<details>
+<summary><b>Set up by hand instead (no token)</b></summary>
 
-## Set up Supabase by hand (alternative)
-
-1. Create a project at [supabase.com](https://supabase.com).
+1. Create a project at supabase.com.
 2. Paste all of [supabase/setup.sql](supabase/setup.sql) into the SQL Editor and run it.
-3. Authentication → Add user (email and password). **Required:** turn off *Allow new users to sign up*, because access rights are matched by email.
-4. Make yourself the owner in the SQL Editor: `insert into members(email, name, role) values ('you@example.com', 'Your Name', 'owner');`
-5. Run `~/.wirely/bin/wirely connect` and enter the Project URL and anon key (Project Settings → API; never `service_role`), then that email and password.
+3. Authentication → Add user. **Required:** turn off *Allow new users to sign up*, because access rights are matched by email.
+4. Make yourself the owner: `insert into members(email, name, role) values ('you@example.com', 'Your Name', 'owner');`
+5. Run `bin/wirely setup`, then `bin/wirely connect` with the Project URL and anon key (never `service_role`).
 
-**Second laptop, same account:** install and connect with the same values. Both laptops see the same data.
+For Codex only: `codex mcp add wirely -- ~/.wirely/bin/wirely mcp`
+</details>
 
-Other teammates: add them on the **Team** page and create their Supabase user; they connect with their own account.
+Step-by-step guide (Indonesian): [docs/PASANG.md](docs/PASANG.md).
 
-Details: [docs/PASANG.md](docs/PASANG.md) (Indonesian).
+## Using it
 
-## Get started
+**Web:** open the program, or ask Claude `buka web wirely`.
 
-1. Connect to your database (once); you type the password yourself:
-   ```bash
-   ~/.wirely/bin/wirely connect
-   ```
-2. Open the web app: double-click the program, or type `buka web wirely` in a new Claude session.
-3. On an empty trial database you can click **Muat data contoh** (load sample data) on the Dashboard. Sample prices are made up; do not load it into real data.
-
-Example chat prompts:
+**Chat in Claude or Codex:**
 
 ```text
 cek stok downlight                               (check downlight stock)
 masuk 10 pcs DEMO-DL9                            (10 units received)
 buatkan quotation 5 downlight untuk Pak Budi     (quote 5 downlights for Budi)
 buat denah kamar 3x4 dengan 4 downlight          (3x4 m room with 4 downlights)
-ringkasan hari ini                               (today's summary)
 progres proyek Rumah Budi                        (project progress)
-quotation dari denah Rumah Budi lantai 2         (quote floor 2 of a plan)
-order kekurangan untuk Q2601-001                 (order what is missing)
 omset dan profit tahun ini                       (revenue and profit this year)
 ```
 
-## Chat inside the app
+**Chat inside the web app:** tap the Wirely tab on the right edge, then type `jaga chat wirely` in a Claude Code session. That session answers with your own account (no API key). The microphone button turns speech into text using your browser's speech service (Chrome sends audio to Google); check the text, then send. The session stops waiting after 20 minutes without a question.
 
-Press **Chat** at the bottom right of the web app. The web app does not call Claude itself: a Claude Code session waits for your question and answers it with your own account, so no API key is needed.
+**Several computers and people:** everyone connected to the same Supabase project sees the same data. Give each person their own account (Team page plus a Supabase user) so the activity log shows who did what. Keep the same version everywhere.
 
-- After `setup`: open a Claude Code session and type `jaga chat wirely`.
-- Without `setup` (Mac): click **Salin perintah Terminal** in the panel and paste it into a terminal.
-
-The session stops waiting after 20 minutes without a question. The conversation is gone when the program closes.
-
-## Use it together
-
-Every computer and app connected to the same Supabase project sees the same data, whether it is Claude Code, Codex, or the web app.
-
-- **One account per person** (Team page plus a Supabase user), so the log shows who did what.
-- **Activity log** shows the account, the time, and the source: web, or chat with the app name.
-- **Latest data:** chat always reads live data. In the web app, click **Muat ulang** (Refresh).
-- **No silent overwrite:** if someone else revised a quotation first, your older version is rejected. Reload and apply your change again. Purchase order and task drafts keep the last save.
-- Keep the plugin on the same version on every computer.
-
-## From your phone (owner only)
-
-The plugin runs on a computer. To chat from the Claude mobile app, connect the **Supabase** connector in claude.ai and run `bin/wirely hp` on your computer and upload the resulting `Documents/Wirely/wirely-hp.zip` (project URL and email are filled in from your settings; the password is not included). On the phone you can view floor plans, create them (also from a photo), and download them as SVG drawings plus an Excel item list; downloads need code execution enabled in claude.ai. That connector has full access to your database, so use it for the owner's account only and check each permission request. Team members should use the web app or the plugin. The 3D view, Excel export, and file import need a computer.
-
-Upgrading from VoltCraft (the old name): remove the old plugin if you still have it, then install as above. Your settings in `~/.voltcraft` are still used.
-
-```bash
-claude plugin uninstall voltcraft@voltcraft
-```
-
-```bash
-claude plugin marketplace remove voltcraft
-```
+**From a phone (owner only):** connect the Supabase connector in claude.ai, run `bin/wirely hp`, and upload `Documents/Wirely/wirely-hp.zip` as a skill. That connector has full access to your database, so use it only for the owner.
 
 ## Update
 
-Get the new code, build again, quit Claude, then run `setup` again (Claude uses the copy in `~/.wirely/bin`). Run [supabase/setup.sql](supabase/setup.sql) again in the SQL Editor; your data is kept.
+Get the new code, build again, quit Claude, and run `bin/wirely setup`. For the database, open **Settings → Database connection** (or run `setup.sql` again). Your data is kept.
 
-## Folders
+## Folder structure
 
-| Folder | Contents |
-|---|---|
-| `rust/` | The program: web server, Claude tools, login, installer |
-| `web/` | The web app, built into the program |
-| `skills/` | How Claude handles each task |
-| `hp/` | The skill for phones |
-| `supabase/` | Database setup |
-| `scripts/` | Packaging |
+```text
+voltcraft/
+├── rust/              the program (one binary)
+│   ├── src/           web server, Claude tools, setup page logic, login, Excel
+│   ├── tests/         tests against a stand-in Supabase
+│   └── tools.json     the 32 chat tools
+├── web/               web app, built into the program
+│   ├── pages/         one file per page
+│   ├── components/    table, form, menu, chat, tutorial
+│   ├── domain/        calculations and rules (no screen code)
+│   ├── editor/        2D and 3D floor plan
+│   ├── core/          server calls, theme
+│   └── styles/        CSS
+├── skills/            17 instructions that tell Claude how to do each task
+├── supabase/
+│   ├── migrations/    database changes, in order
+│   └── setup.sql      all of them in one file, safe to run again
+├── hp/                skill for phones
+├── scripts/           build and packaging
+├── docs/              install guide and feature history
+└── .claude-plugin/, .codex-plugin/    plugin manifests
+```
 
-Run the tests with `cargo test` inside `rust/`. They cover the program; the database rules are not tested on this branch.
+For developers: run `cargo test` inside `rust/`. After changing a migration, rebuild `setup.sql` with `WRITE_SQL=1 cargo test setup_sql`. The tests cover the program; database rules are not tested on this branch.
 
 ## Security
 
-Never commit `config.json`, passwords, or the `service_role` key. To customize the app for your organization, fork this repository and install from your fork.
+- Never commit `config.json`, passwords, tokens, or the `service_role` key.
+- The web app listens only on your own computer and needs the link given by the program.
+- To customize Wirely for your organization, fork this repository.
+
+Upgrading from VoltCraft (the old name): remove the old plugin if you still have it, then install as above. Settings in `~/.voltcraft` are still used.

@@ -1,38 +1,36 @@
-# Wirely
+<p align="center"><img src="web/icon.svg" alt="Logo Wirely" width="120"></p>
+<h1 align="center">Wirely</h1>
+<p align="center"><em>Design the home, check the stock, send the quote.</em></p>
+<p align="center"><a href="README.md">English</a> · <b>Bahasa Indonesia</b></p>
 
-[English](README.md) · **Bahasa Indonesia**
+Stok, quotation, dan denah smart home dalam satu program yang ditulis dengan Rust. Dipakai lewat browser, atau lewat chat di Claude Code, Claude Desktop, dan Codex. Datanya ada di project Supabase milikmu sendiri.
 
-*Design the home, check the stock, send the quote.*
-
-Stok, quotation, dan denah smart home dalam satu program yang ditulis dengan Rust. Dipakai lewat browser, atau lewat chat di Claude Code, Claude Desktop, dan Codex.
+**Isi:** [Fungsi](#fungsi) · [Pasang](#pasang) · [Cara pakai](#cara-pakai) · [Update](#update) · [Susunan folder](#susunan-folder) · [Keamanan](#keamanan)
 
 ## Fungsi
 
-| Fungsi | Yang bisa dilakukan |
+| Bagian | Yang bisa dilakukan |
 |---|---|
-| Stok | Cek stok, barang masuk dan keluar, pindah antar gudang, riwayat, peringatan stok menipis |
+| Stok | Stok tiap gudang, barang masuk dan keluar, mutasi, riwayat, peringatan stok menipis |
 | Data master | Barang, vendor, customer, team dan hak akses, import dari Excel/CSV |
-| Quotation | Buat penawaran dari denah (satu lantai atau semua), lihat stok tiap gudang, status (draft, deal, hold, selesai, cancel), pembayaran, cetak PDF |
-| Denah 2D/3D | Gambar ruangan, drag and drop lampu, saklar, dan perangkat smart home, lalu jadikan quotation |
-| Sketsa ke denah | Kirim foto gambar tangan untuk diubah menjadi denah |
-| Papan proyek | Lihat tiap proyek sudah sampai mana: kolom tugas, checklist, penanggung jawab, tenggat |
-| Dashboard | Omset, profit bersih, piutang, quotation per status, stok per grup |
-| Pengerjaan | Deal otomatis jadi tugas proyek; keluarkan barang dari gudang pilihan, mutasi atau order bila stok kurang. Quotation bisa langsung atau dari denah, dan barang bisa keluar langsung dari quotation. |
-| Tabel | Filter kolom seperti Excel dan export Excel |
-| Order barang | Purchase order ke vendor dari chat atau web, terima barang, data order |
-| Stok opname | Hitung fisik gudang, lihat selisih, koreksi |
-| Export | Laporan stok, order, opname, vendor, customer ke Excel; tersimpan di `Documents/Wirely` |
-| Chat di app | Panel yang meluncur dari kanan; dijawab sesi Claude Code di komputermu |
-| Follow up | Draf email dan jadwal pasang lewat konektor Gmail dan Calendar milikmu |
+| Quotation | Langsung atau dari denah, lihat stok gudang, status (draft, deal, hold, selesai, cancel), pembayaran, cetak PDF, keluarkan barang |
+| Denah | 2D dan 3D, drag and drop lampu, saklar, dan perangkat smart home; foto sketsa jadi denah |
+| Proyek | Papan tugas dengan checklist, penanggung jawab, dan tenggat |
+| Order dan opname | Purchase order, terima barang, hitung fisik dan koreksi |
+| Laporan | Dashboard (omset, profit, piutang, stok), export Excel, log aktivitas |
+| Chat di web | Panel samping yang dijawab sesi Claude Code; ketik atau bicara (Indonesia atau Inggris) |
+| Mulai cepat | Pengaturan Awal di browser dan tutorial menu saat pertama dibuka |
+| Follow up | Draf email dan jadwal lewat konektor Gmail dan Calendar milikmu |
 
-Daftar fitur lengkap dan riwayat versi: [docs/FITUR.md](docs/FITUR.md). Dari chat juga bisa minta laporan stok harian, audit kesalahan pencatatan, barang paling laku, dan quotation dari proyek serupa.
+Daftar lengkap dan riwayat versi: [docs/FITUR.md](docs/FITUR.md) · [CHANGELOG.md](CHANGELOG.md)
 
-## Kebutuhan
+## Pasang
+
+### Yang dibutuhkan
 
 - macOS atau Windows
-- Claude Code, Claude Desktop, atau Codex
-- Project [Supabase](https://supabase.com)
-- Untuk membangun: [Rust](https://rustup.rs). Node.js tidak dibutuhkan.
+- Akun [Supabase](https://supabase.com) (gratis)
+- Claude Code, Claude Desktop, atau Codex (tidak wajib kalau hanya memakai web)
 
 | Komputer | Keadaan |
 |---|---|
@@ -40,144 +38,100 @@ Daftar fitur lengkap dan riwayat versi: [docs/FITUR.md](docs/FITUR.md). Dari cha
 | Windows | Dibangun dan dites otomatis oleh GitHub Actions; belum dicoba di PC sungguhan |
 | Mac Intel | Bangun di Mac itu; belum dites |
 
-## Install
+### Ambil programnya
 
-Ambil kodenya:
+Halaman unduh umum belum ada. Satu orang membangun sekali, lalu membagikan filenya:
 
 ```bash
 git clone -b dev.0.0.2-rust https://github.com/doubledash-boostlab/voltcraft.git
 ```
 
-**Mac.** Bangun, lalu pasang:
+- **Mac:** jalankan `bash scripts/publish.sh mac` (butuh [Rust](https://rustup.rs)). Bagikan `publish/wirely-mac.zip`.
+- **Windows:** unduh `wirely-Windows` dari hasil build terbaru di halaman Actions, atau bangun dengan `cargo build --release --manifest-path rust/Cargo.toml`.
 
-```bash
-bash scripts/publish.sh mac
-```
-```bash
-bin/wirely setup
-```
+Node.js tidak dibutuhkan. Program belum ditandatangani, jadi Mac dan Windows memperingatkan saat pertama dibuka.
 
-Perintah pertama juga membuat `publish/wirely-mac.zip`. Kirim file itu ke Mac lain lalu jalankan `bash pasang.command` di folder hasil ekstrak; di sana tidak perlu Rust.
+### Pengaturan (tanpa terminal)
 
-**Windows.** Unduh `wirely-Windows` dari hasil build terbaru di halaman Actions lalu jalankan `wirely.exe setup`, atau bangun sendiri:
-
-```bash
-cargo build --release --manifest-path rust/Cargo.toml
-```
-```bash
-rust\target\release\wirely.exe setup
-```
-
-`setup` menyalin program ke `~/.wirely/bin`, memasang skill untuk Claude Code, dan mendaftarkan alatnya ke Claude Code serta Claude Desktop (setelan Desktop lama disimpan sebagai `.bak`). Sesudahnya tutup penuh lalu buka lagi Claude. Untuk Codex (alatnya saja, tanpa skill):
-
-```bash
-codex mcp add wirely -- ~/.wirely/bin/wirely mcp
-```
-
-Program belum ditandatangani, jadi macOS dan Windows memperingatkan saat membuka salinan hasil unduhan.
-
-## Cara termudah: tanpa terminal
-
-1. Buat akun gratis di [supabase.com](https://supabase.com).
-2. Buka program Wirely (Mac: `pasang.command`, Windows: `pasang.cmd`). Browser membuka **Pengaturan Awal**.
-3. Klik **Buat token**, salin dari Supabase, lalu tempel di halaman itu.
+1. Buka programnya. Mac: klik dua kali `pasang.command` (kalau diblokir: Pengaturan Sistem → Privasi & Keamanan → Tetap Buka). Windows: klik dua kali `pasang.cmd` (More info → Run anyway).
+2. Browser membuka **Pengaturan Awal**.
+3. Buat token Supabase lewat tautan di halaman itu, lalu tempel.
 4. Pilih database, atau buat baru.
 5. Isi nama, email, dan password, lalu klik **Pasang**.
+6. Tutup penuh lalu buka lagi Claude, kemudian ketik `cek stok`.
 
-Database dibuat atau diperbarui, akun owner dibuat, pendaftaran bebas dimatikan, dan Wirely dipasang ke Claude serta Codex. Token dipakai sekali dan tidak disimpan. Token itu berkuasa atas seluruh akun Supabase-mu, jadi boleh dihapus di Supabase sesudahnya. Memperbarui database nanti: Pengaturan > Sambungan database.
+Langkah itu membuat atau memperbarui database, membuat akun owner, mematikan pendaftaran bebas, dan memasang Wirely ke Claude serta Codex. Token dipakai sekali dan tidak disimpan; token berkuasa atas seluruh akun Supabase-mu, jadi hapus di Supabase sesudahnya. Halaman pengaturan ini sudah dites dengan Supabase tiruan, belum dengan akun sungguhan.
 
-Pengaturan ini sudah dites dengan Supabase tiruan, belum dengan akun sungguhan.
+<details>
+<summary><b>Pengaturan manual (tanpa token)</b></summary>
 
-## Siapkan Supabase manual (cara lain)
-
-1. Buat project di [supabase.com](https://supabase.com).
+1. Buat project di supabase.com.
 2. Tempel seluruh isi [supabase/setup.sql](supabase/setup.sql) di SQL Editor, lalu Run.
-3. Authentication → Add user (email dan password). **Wajib:** matikan *Allow new users to sign up*, karena hak akses dicocokkan lewat email.
-4. Daftarkan dirimu sebagai owner di SQL Editor: `insert into members(email, name, role) values ('email@kamu.com', 'Nama Kamu', 'owner');`
-5. Jalankan `~/.wirely/bin/wirely connect`, lalu isi Project URL dan anon key (Project Settings → API; jangan `service_role`), kemudian email dan password tadi.
+3. Authentication → Add user. **Wajib:** matikan *Allow new users to sign up*, karena hak akses dicocokkan lewat email.
+4. Jadikan dirimu owner: `insert into members(email, name, role) values ('email@kamu.com', 'Nama Kamu', 'owner');`
+5. Jalankan `bin/wirely setup`, lalu `bin/wirely connect` dengan Project URL dan anon key (jangan `service_role`).
 
-**Laptop kedua, akun yang sama:** pasang dan sambungkan dengan nilai yang sama. Kedua laptop melihat data yang sama.
+Khusus Codex: `codex mcp add wirely -- ~/.wirely/bin/wirely mcp`
+</details>
 
-Anggota tim lain: tambah di halaman **Team** dan buat user-nya di Supabase; mereka menyambungkan dengan akun sendiri.
+Panduan bertahap: [docs/PASANG.md](docs/PASANG.md).
 
-Rincian: [docs/PASANG.md](docs/PASANG.md).
+## Cara pakai
 
-## Mulai
+**Web:** buka programnya, atau minta Claude `buka web wirely`.
 
-1. Sambungkan ke database (sekali); password kamu ketik sendiri:
-   ```bash
-   ~/.wirely/bin/wirely connect
-   ```
-2. Buka web: klik dua kali programnya, atau ketik `buka web wirely` di sesi Claude yang baru.
-3. Di database percobaan yang masih kosong, boleh klik **Muat data contoh** di Dashboard. Harga contoh karangan; jangan dimuat ke data asli.
-
-Contoh perintah chat:
+**Chat di Claude atau Codex:**
 
 ```text
 cek stok downlight
-order 20 downlight ke vendor PT Contoh
-kasih data order dalam Excel
-mulai opname gudang UTAMA
 masuk 10 pcs DEMO-DL9
 buatkan quotation 5 downlight untuk Pak Budi
 buat denah kamar 3x4 dengan 4 downlight
-ringkasan hari ini
 progres proyek Rumah Budi
-quotation dari denah Rumah Budi lantai 2
-order kekurangan untuk Q2601-001
 omset dan profit tahun ini
 ```
 
-## Chat di dalam app
+**Chat di dalam web:** ketuk tab Wirely di tepi kanan, lalu di sesi Claude Code ketik `jaga chat wirely`. Sesi itu yang menjawab dengan akunmu (tanpa API key). Tombol mikrofon mengubah suara jadi teks memakai layanan suara browser (Chrome mengirim suara ke Google); baca dulu teksnya, baru kirim. Sesi berhenti menunggu setelah 20 menit tanpa pertanyaan.
 
-Tekan tombol **Chat** di kanan bawah web. Web tidak memanggil Claude sendiri: sesi Claude Code yang menunggu pertanyaanmu dan menjawab dengan akunmu, jadi tidak perlu API key.
+**Beberapa komputer dan orang:** semua yang tersambung ke project Supabase yang sama melihat data yang sama. Satu orang satu akun (halaman Team dan user Supabase) supaya log menyebut siapa yang mengubah. Pakai versi yang sama di semua komputer.
 
-- Sesudah `setup`: buka sesi Claude Code, ketik `jaga chat wirely`.
-- Tanpa `setup` (Mac): klik **Salin perintah Terminal** di panel, lalu tempel di terminal.
-
-Sesi berhenti menunggu setelah 20 menit tanpa pertanyaan. Percakapan hilang saat program ditutup.
-
-## Dipakai bersama
-
-Semua komputer dan aplikasi yang tersambung ke project Supabase yang sama melihat data yang sama, baik Claude Code, Codex, maupun web.
-
-- **Satu orang satu akun** (halaman Team dan user Supabase), supaya log menyebut siapa yang mengubah.
-- **Log aktivitas** menampilkan akun, waktu, dan asalnya: web, atau chat beserta nama aplikasinya.
-- **Data terbaru:** chat selalu membaca data langsung. Di web, klik **Muat ulang**.
-- **Tidak saling menimpa diam-diam:** kalau orang lain sudah merevisi quotation lebih dulu, versi lamamu ditolak. Muat ulang, lalu ulangi perubahan. Draft purchase order dan tugas memakai simpanan terakhir.
-- Pakai versi plugin yang sama di semua komputer.
-
-## Dari HP (khusus pemilik)
-
-Plugin berjalan di komputer. Untuk chat dari aplikasi Claude di HP, sambungkan konektor **Supabase** di claude.ai lalu jalankan `bin/wirely hp` di komputer dan unggah `Documents/Wirely/wirely-hp.zip` yang dihasilkan (URL project dan email terisi dari setelan; password tidak ikut). Dari HP denah bisa dilihat, dibuat (juga dari foto), dan diunduh sebagai gambar SVG dan daftar barang Excel; untuk mengunduh, eksekusi kode di claude.ai harus aktif. Konektor itu punya akses penuh ke database, jadi pakai hanya untuk akun pemilik dan baca setiap permintaan izin. Anggota tim memakai web atau plugin. Tampilan 3D, export Excel, dan import file butuh komputer.
-
-Pindah dari VoltCraft (nama lama): hapus plugin lama kalau masih ada, lalu pasang seperti di atas. Setelan di `~/.voltcraft` tetap dipakai.
-
-```bash
-claude plugin uninstall voltcraft@voltcraft
-```
-
-```bash
-claude plugin marketplace remove voltcraft
-```
+**Dari HP (khusus pemilik):** sambungkan konektor Supabase di claude.ai, jalankan `bin/wirely hp`, lalu unggah `Documents/Wirely/wirely-hp.zip` sebagai skill. Konektor itu punya akses penuh ke database, jadi pakai hanya untuk pemilik.
 
 ## Update
 
-Ambil kode baru, bangun lagi, tutup Claude, lalu jalankan `setup` lagi (Claude memakai salinan di `~/.wirely/bin`). Jalankan lagi [supabase/setup.sql](supabase/setup.sql) di SQL Editor; data tidak dihapus.
+Ambil kode terbaru, bangun lagi, tutup Claude, lalu jalankan `bin/wirely setup`. Untuk database, buka **Pengaturan → Sambungan database** (atau jalankan lagi `setup.sql`). Data tidak dihapus.
 
-## Folder
+## Susunan folder
 
-| Folder | Isi |
-|---|---|
-| `rust/` | Program: server web, alat Claude, login, pemasang |
-| `web/` | Tampilan web, dibungkus di dalam program |
-| `skills/` | Cara Claude mengerjakan tiap tugas |
-| `hp/` | Skill untuk HP |
-| `supabase/` | Penyiapan database |
-| `scripts/` | Pembuat paket |
+```text
+voltcraft/
+├── rust/              program (satu file jadi)
+│   ├── src/           server web, alat Claude, Pengaturan Awal, login, Excel
+│   ├── tests/         tes dengan Supabase tiruan
+│   └── tools.json     32 alat chat
+├── web/               tampilan web, dibungkus di dalam program
+│   ├── pages/         satu file per halaman
+│   ├── components/    tabel, form, menu, chat, tutorial
+│   ├── domain/        perhitungan dan aturan (tanpa kode tampilan)
+│   ├── editor/        denah 2D dan 3D
+│   ├── core/          panggilan server, tema
+│   └── styles/        CSS
+├── skills/            17 panduan cara Claude mengerjakan tiap tugas
+├── supabase/
+│   ├── migrations/    perubahan database, berurutan
+│   └── setup.sql      semuanya dalam satu file, aman dijalankan ulang
+├── hp/                skill untuk HP
+├── scripts/           membangun dan membungkus program
+├── docs/              panduan pasang dan riwayat fitur
+└── .claude-plugin/, .codex-plugin/    daftar plugin
+```
 
-Jalankan tes dengan `cargo test` di folder `rust/`. Tesnya untuk program; aturan database belum dites di branch ini.
+Untuk pengembang: jalankan `cargo test` di folder `rust/`. Sesudah mengubah migrasi, susun ulang `setup.sql` dengan `WRITE_SQL=1 cargo test setup_sql`. Tesnya untuk program; aturan database belum dites di branch ini.
 
 ## Keamanan
 
-Jangan pernah mengunggah `config.json`, password, atau kunci `service_role`. Untuk menyesuaikan tampilan bagi organisasimu, fork repo ini lalu pasang dari fork tersebut.
+- Jangan pernah mengunggah `config.json`, password, token, atau kunci `service_role`.
+- Web hanya bisa dibuka dari komputermu sendiri, lewat link yang diberikan program.
+- Untuk menyesuaikan Wirely bagi organisasimu, fork repo ini.
+
+Pindah dari VoltCraft (nama lama): hapus plugin lama kalau masih ada, lalu pasang seperti di atas. Setelan di `~/.voltcraft` tetap dipakai.

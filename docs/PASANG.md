@@ -2,6 +2,8 @@
 
 Wirely adalah satu program (`wirely`, atau `wirely.exe` di Windows). Web, alat chat untuk Claude, dan skill ada di dalamnya. Tidak perlu Node.js di komputer pemakai.
 
+**Cara termudah tanpa terminal** ada di [README](../README.id.md#pasang): buka programnya dan ikuti Pengaturan Awal di browser. Di bawah ini cara manualnya.
+
 ## 1. Bangun programnya
 
 Sekali saja, di komputer pembuat (butuh [Rust](https://rustup.rs)):
@@ -66,11 +68,11 @@ Web untuk tim tanpa plugin: unggah folder `web/` ke hosting statis, isi `url` da
 
 Memindahkan data asli dari file CSV: lihat petunjuk di awal `supabase/impor-data-asli.sql`.
 
-Susunan folder: `rust/` (program: server web, alat chat, pemasang), `web/` (`pages`, `components`, `domain`, `styles`), `skills/` (alur chat), `hp/` (skill untuk HP), `supabase/migrations/` (database), `test/`.
+Susunan folder: lihat [README](../README.id.md#susunan-folder).
 
 ## 5. Chat di dalam web
 
-Tekan tombol **Chat** di kanan bawah web, lalu di sesi Claude Code ketik `jaga chat wirely`. Yang menjawab sesi itu, memakai akun Claude kamu. Sesi berhenti menunggu setelah 20 menit tanpa pertanyaan, dan percakapan hilang saat program ditutup.
+Ketuk tab Wirely di tepi kanan web, lalu di sesi Claude Code ketik `jaga chat wirely`. Yang menjawab sesi itu, memakai akun Claude kamu. Sesi berhenti menunggu setelah 20 menit tanpa pertanyaan, dan percakapan hilang saat program ditutup.
 
 ## 6. Email, Calendar, Drive
 
