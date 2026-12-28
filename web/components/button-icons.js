@@ -4,6 +4,7 @@ import { t } from '../i18n.js';
 import { icon } from './icon.js';
 
 const RULES = [
+  [/^(Excel|Semua temuan)/, 'excel'], [/^CSV/, 'csv'], [/^(Simpan ke sheet|Unduh \d+ sheet)/, 'sheet'],
   [/^\+/, 'tambah'], [/^‹/, 'kembali'], [/^Muat ulang/, 'ulang'], [/^Ubah/, 'ubah'], [/^(Simpan|Selesaikan|Terapkan|OK|Tampilkan)/, 'centang'],
   [/^Batal/, 'silang'], [/^Hapus/, 'hapus'], [/^(Export|Unduh)/, 'unduh'], [/^Import/, 'unggah'], [/^Cetak/, 'cetak'], [/^Duplikat/, 'salin'],
   [/^Undo/, 'undo'], [/^Redo/, 'redo'], [/^Putar/, 'ulang'], [/^(Stok keluar|Keluarkan)/, 'keluar'], [/^(Stok masuk|Terima)/, 'unduh'],

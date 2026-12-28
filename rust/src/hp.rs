@@ -18,6 +18,9 @@ fn files(project: &str, email: &str) -> Vec<(&'static str, String)> {
         ("wirely-hp/denah/domain/plan.js", include_str!("../../web/domain/plan.js").into()),
         ("wirely-hp/denah/domain/symbols.js", include_str!("../../web/domain/symbols.js").into()),
         ("wirely-hp/denah/domain/design.js", include_str!("../../web/domain/design.js").into()),
+        ("wirely-hp/denah/domain/analysis.js", include_str!("../../web/domain/analysis.js").into()),
+        ("wirely-hp/denah/domain/reports.js", include_str!("../../web/domain/reports.js").into()),
+        ("wirely-hp/denah/laporan.mjs", include_str!("../../hp/wirely-hp/laporan.mjs").into()),
         ("wirely-hp/denah/xlsx.js", include_str!("../../web/xlsx.js").into()),
         ("wirely-hp/denah/package.json", "{\"type\":\"module\"}\n".into()),
     ]

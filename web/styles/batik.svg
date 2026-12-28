@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#8b8fd9" stroke-width="1">
+<!-- motif kawung (batik klasik): empat lonjong bertemu di tengah, dengan titik isen -->
+<g transform="rotate(45 22 22)"><ellipse cx="22" cy="11" rx="6.5" ry="10"/><ellipse cx="22" cy="33" rx="6.5" ry="10"/><ellipse cx="11" cy="22" rx="10" ry="6.5"/><ellipse cx="33" cy="22" rx="10" ry="6.5"/></g>
+<g fill="#8b8fd9" stroke="none"><circle cx="22" cy="22" r="1.6"/><circle cx="0" cy="0" r="1.6"/><circle cx="44" cy="0" r="1.6"/><circle cx="0" cy="44" r="1.6"/><circle cx="44" cy="44" r="1.6"/></g>
+</svg>

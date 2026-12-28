@@ -20,7 +20,9 @@
 | Stok tipis dan barang paling laku | Stok tipis | `barang paling laku bulan ini` |
 | Rekomendasi dari proyek serupa | – | `buat quo seperti proyek Rumah Budi` |
 | Log siapa mengubah apa, dengan detail | Ya | `siapa yang mengubah harga?` |
-| Export Excel | Ya | `export stok ke Excel` |
+| Analisa (rumus siap klik) dan saran penjualan | Ya | `audit`, `saran penjualan` |
+| Presentasi dari data | – | `buat presentasi penjualan` |
+| Export Excel dan CSV | Ya | `export stok ke Excel` |
 | Chat dari HP (pemilik, lewat konektor Supabase) | – | `wirely cek stok` |
 | Denah dari HP: lihat, buat, unduh (pemilik) | – | `lihat denah Rumah Budi` |
 | Halaman buatan sendiri di library Claude (pemilik, baca saja) | contoh: stok dan quotation | `buatkan halaman stok yang menipis` |
@@ -31,6 +33,7 @@ Sebagian data (modal, fee, profit, log akun) hanya terlihat oleh owner/admin.
 
 | Versi | Perubahan |
 |---|---|
+| 0.6.0 | Analisa dan saran penjualan, Excel/CSV/sheet, Bantuan, skill audit, laporan, presentasi ([rincian](../CHANGELOG.md)) |
 | 0.5.0 | Pengaturan Awal di browser tanpa terminal, logo baru ([rincian](../CHANGELOG.md)) |
 | 0.4.0 | Server Rust jadi satu program, chat di dalam web; Denah dari chat HP: lihat, buat dari foto, unduh SVG dan Excel; paket skill HP lewat `npm run hp` ([rincian](../CHANGELOG.md)) |
 | 0.3.17 | 20 avatar anggota sesuai peran kerja, perbaikan penyimpanan password di Windows ([rincian](../CHANGELOG.md)) |

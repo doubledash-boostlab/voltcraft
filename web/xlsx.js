@@ -20,11 +20,15 @@ export function zip(files) {
   return join([...local, dir, bytes([4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length], [4, dir.length], [4, offset], [2, 0])]);
 }
 
-export function xlsx(rows) {
-  // urutan kolom yang enak dibaca; database tidak menjaga urutan kunci
+// urutan kolom yang enak dibaca; database tidak menjaga urutan kunci
+function columns(rows) {
   const order = 'id,ts,date,number,type,sku,name,brand,grp,sub_grp,vendor,room,uom,from,to,qty,on_hand,reserved,available,min_stock,gudang,per_gudang,status,cost,sell_price,price,total'.split(',');
   const rank = k => (order.indexOf(k) + 1) || order.length + 1;
-  const cols = [...new Set(rows.flatMap(r => Object.keys(r)))].sort((a, b) => rank(a) - rank(b));
+  return [...new Set(rows.flatMap(r => Object.keys(r)))].sort((a, b) => rank(a) - rank(b));
+}
+
+function sheetXml(rows) {
+  const cols = columns(rows);
   // inlineStr: teks tidak pernah dibaca sebagai formula
   const cell = (v, s = 0) => typeof v === 'number' ? `<c${v % 1 ? '' : ' s="2"'}><v>${v}</v></c>`
     : `<c t="inlineStr"${s ? ` s="${s}"` : ''}><is><t xml:space="preserve">${esc(v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : v)}</t></is></c>`;
@@ -34,15 +38,46 @@ export function xlsx(rows) {
   const letter = i => (i >= 26 ? letter(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + i % 26);
   const widths = cols.length ? `<cols>${cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${width(c)}" customWidth="1"/>`).join('')}</cols>` : '';
   const filter = cols.length ? `<autoFilter ref="A1:${letter(cols.length - 1)}${rows.length + 1}"/>` : '';
+  return `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${widths}<sheetData>${sheet}</sheetData>${filter}</worksheet>`;
+}
+
+// nama sheet Excel: paling panjang 31, tanpa []:*?/\, dan tidak boleh kembar
+function sheetNames(names) {
+  const used = new Set();
+  return names.map(raw => {
+    const base = String(raw).replace(/[[\]:*?/\\]/g, ' ').trim().slice(0, 31) || 'Data';
+    let name = base;
+    for (let i = 2; used.has(name.toLowerCase()); i++) name = `${base.slice(0, 27)} ${i}`;
+    used.add(name.toLowerCase());
+    return name;
+  });
+}
+
+/// Satu file Excel berisi beberapa sheet: [[nama, baris], ...]
+export function workbook(sheets) {
+  const names = sheetNames(sheets.map(s => s[0]));
   const x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const ct = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
   return zip([
-    ['[Content_Types].xml', `${x}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${ct}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/></Types>`],
+    ['[Content_Types].xml', `${x}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${ct}.sheet.main+xml"/>${names.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="${ct}.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="${ct}.styles+xml"/></Types>`],
     ['_rels/.rels', `${x}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-    ['xl/workbook.xml', `${x}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>`],
-    ['xl/_rels/workbook.xml.rels', `${x}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${x}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets>${names.map((n, i) => `<sheet name="${esc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `${x}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${names.length + 1}" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
     ['xl/styles.xml', `${x}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" applyFont="1"/><xf numFmtId="3" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
-    ['xl/worksheets/sheet1.xml', `${x}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${widths}<sheetData>${sheet}</sheetData>${filter}</worksheet>`],
+    ...sheets.map(([, rows], i) => [`xl/worksheets/sheet${i + 1}.xml`, x + sheetXml(rows)]),
   ]);
+}
+
+export const xlsx = rows => workbook([['Data', rows]]);
+
+/// CSV untuk Excel (BOM UTF-8). Teks yang diawali = + - @ diberi kutip satu supaya tidak dijalankan sebagai formula.
+export function csv(rows) {
+  const cols = columns(rows);
+  const cell = v => {
+    let t = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+    if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  return '\ufeff' + [cols, ...rows.map(r => cols.map(c => r[c]))].map(r => r.map(cell).join(',')).join('\r\n');
 }

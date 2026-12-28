@@ -46,6 +46,9 @@ export async function pengaturan() {
       ${info('stok', 'Stok dan gudang', 'Barang masuk, keluar, mutasi, stok opname, dan purchase order.')}
       ${info('denah', 'Proyek', 'Denah 2D dan 3D, quotation, dan papan tugas.')}
       ${info('aktivitas', 'Catatan lengkap', 'Setiap perubahan tercatat di log aktivitas.')}
+      ${info('bantuan', 'Versi', VERSION)}
+      ${info('team', 'Tim pengembang', 'Tim Dev Sinergia, 2026')}
+      ${info('gedung', 'Sistem ERP perusahaan', 'ERPNext 14. Data Wirely disimpan terpisah di Supabase.')}
       <footer>Powered by <img src="tatan.png" alt="" width="24" height="27"><b>tatan</b></footer></div></section></div>`;
 
   body.querySelector('[data-tour]').onclick = startTour;

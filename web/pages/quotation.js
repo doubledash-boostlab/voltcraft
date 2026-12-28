@@ -13,7 +13,7 @@ import { page } from '../components/page.js';
 import { older, sizeOf } from '../components/older.js';
 import { browse } from '../components/browse.js';
 import { popup } from '../components/popup.js';
-import { download } from '../components/download.js';
+import { download, downloadCsv } from '../components/download.js';
 import { FILE_ICONS } from '../components/explorer.js';
 
 // nama anggota Team; undefined kalau tidak bisa dibaca (isian tetap bisa diketik)
@@ -90,7 +90,8 @@ export async function quotation(number) {
     ...(['draft', 'disetujui', 'terkirim'].includes(q.status) ? [['Revisi', () => quoteForm(q, q.lines, () => quotation(number))]] : []),
     ...(['deal', 'selesai'].includes(q.status) ? [['+ Pembayaran', () => ask('Pembayaran', [{ k: 'amount', label: 'Jumlah', req: true, rule: 'pos', mode: 'decimal', hint: 'Rupiah', wide: true }, { k: 'date', label: 'Tanggal', type: 'date' }, { k: 'ref', label: 'Referensi' }], async v => { await rpc('payment.add', { ...v, number, amount: Number(v.amount) }); quotation(number); })]] : []),
     ...(!['selesai', 'batal'].includes(q.status) ? [['Batalkan', () => setStatus('batal')]] : []),
-    ['Export Excel', () => download(number, q.lines)],
+    ['Excel', () => download(number, q.lines)],
+    ['CSV', () => downloadCsv(number, q.lines)],
   ]);
   // sudah mulai dikerjakan atau belum: tugas yang dibuat otomatis saat DEAL (label = nomor quotation)
   const work = (await rpc('task.list').catch(() => [])).find(t => t.tags === number);

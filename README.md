@@ -93,6 +93,8 @@ progres proyek Rumah Budi                        (project progress)
 omset dan profit tahun ini                       (revenue and profit this year)
 ```
 
+**Analysis, Excel and help:** the Analisa page runs ten one-click checks and sales suggestions; every table exports to Excel or CSV; the Bantuan page shows where to start. New skills: audit, reporting, presentasi, penjualan, bantuan.
+
 **Chat inside the web app:** tap the Wirely tab on the right edge. Wirely starts your Claude Code in the background (Sonnet, with only the Wirely tools: no terminal or file access) and the dot turns green. It answers with your own account and counts against your usage; no API key. Any change to data waits for you to press **Approve**, and this chat cannot read or create files. The microphone button turns speech into text using your browser's speech service (Chrome sends audio to Google); check the text, then send. The session stops waiting after 20 minutes without a question.
 
 **Several computers and people:** everyone connected to the same Supabase project sees the same data. Give each person their own account (Team page plus a Supabase user) so the activity log shows who did what. Keep the same version everywhere.

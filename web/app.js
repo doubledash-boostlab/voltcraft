@@ -22,12 +22,14 @@ import { denah } from './pages/denah.js';
 import { pengaturan } from './pages/pengaturan.js';
 import { inventory } from './pages/inventory.js';
 import { pasang } from './pages/pasang.js';
+import { analisa } from './pages/analisa.js';
+import { bantuan } from './pages/bantuan.js';
 import { startTour } from './components/tour.js';
 import './components/chat-panel.js';
 
 const inv = inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $ });
 const PAGES = {
-  dashboard, proyek, stok, log, denah, quotation, pengaturan, pasang, aktivitas: audit, po: inv.po, opname: inv.opname,
+  dashboard, analisa, bantuan, proyek, stok, log, denah, quotation, pengaturan, pasang, aktivitas: audit, po: inv.po, opname: inv.opname,
   vendor: master('Vendor', 'vendors', ['name', 'country', 'contact', 'email', 'phone', 'notes']),
   customer: master('Customer', 'customers', ['name', 'address', 'contact', 'email', 'phone', 'notes']),
   grup: master('Grup', 'groups', ['name']),
@@ -55,6 +57,10 @@ async function route() {
   main.classList.add('fade');
   if (fn !== pasang && !localStorage.getItem('vc_tour') && !dlg.open) startTour();
 }
+// layar pembuka: sekali per tab, lalu dibuang
+const splash = document.getElementById('splash');
+if (sessionStorage.getItem('vc_splash')) splash?.remove();
+else { sessionStorage.setItem('vc_splash', '1'); setTimeout(() => splash?.remove(), 2000); }
 addEventListener('hashchange', route);
 if (cfg.mode === 'supabase' && !cfg.url) main.textContent = 'Isi web/config.js dengan URL dan anon key Supabase.';
 else if (needsLogin()) login();

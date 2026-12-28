@@ -3,12 +3,14 @@
 const STEPS = [
   [null, 'Selamat datang di Wirely', 'Urutan kerja awal: isi data master, catat stok, buat denah atau quotation, lalu pantau tugasnya. Tur ini menunjukkan letaknya.'],
   ['#nav a[href="#/dashboard"]', 'Dashboard', 'Ringkasan isi gudang, omset, profit, dan barang yang menipis.'],
+  ['#nav a[href="#/analisa"]', 'Analisa', 'Klik rumus untuk menemukan masalah, lihat saran penjualan, dan unduh Excel.'],
   ['#nav [data-group="master"], #nav a[href="#/vendor"]', 'Data', 'Mulai dari sini: vendor, customer, grup, dan brand.'],
   ['#nav [data-group="inventory"], #nav a[href="#/stok"]', 'Inventory', 'Barang dan stok tiap gudang, order ke vendor, dan hitung fisik (stok opname).'],
   ['#nav [data-group="folder"], #nav a[href="#/proyek"]', 'Proyek', 'Denah 2D dan 3D, quotation, dan papan tugas pemasangan.'],
   ['#nav a[href="#/team"]', 'Team', 'Tambah anggota dan atur hak aksesnya.'],
   ['#nav a[href="#/log"]', 'Log aktivitas', 'Siapa mengubah apa, dan kapan.'],
   ['#nav a[href="#/pengaturan"]', 'Pengaturan', 'Data perusahaan, pajak, bahasa, tema, dan sambungan database. Tur ini bisa diulang dari sini.'],
+  ['#nav a[href="#/bantuan"]', 'Bantuan', 'Mulai dari mana, cara pakai tiap fitur, dan cara memakai dari HP.'],
   ['#chat-open', 'Chat', 'Tanya stok atau minta quotation dengan mengetik atau bicara.'],
 ];
 

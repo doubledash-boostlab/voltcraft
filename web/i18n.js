@@ -5,6 +5,9 @@ export const LOCALE = lang === 'en' ? 'en-GB' : 'id-ID';
 export function setLang(next) { localStorage.setItem('vc_lang', next); location.reload(); }
 
 const WORDS = `
+Analisa=Analysis|Bantuan=Help|Simpan ke sheet=Save to sheet|Semua temuan ke Excel=All findings to Excel|Excel semua data=All data to Excel
+Saran penjualan=Sales suggestions|Penjualan 6 bulan=Sales, last 6 months|Customer teratas=Top customers|Barang paling laku (90 hari)=Best sellers (90 days)|Tidak ada temuan.=Nothing found.
+Mulai dari mana=Where to start|Cara pakai=How to use|Putar tutorial=Play tutorial|Versi=Version|Tim pengembang=Development team|Sistem ERP perusahaan=Company ERP system
 Setujui=Approve|Tolak=Reject|disetujui=approved
 Tersambung=Connected|Tidak tersambung=Not connected|Menyambungkan…=Connecting…
 Ciutkan menu=Collapse menu|Lebarkan menu=Expand menu

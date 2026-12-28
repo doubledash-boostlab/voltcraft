@@ -2,6 +2,14 @@
 
 Ringkasan semua versi ada di [docs/FITUR.md](docs/FITUR.md).
 
+## 0.6.0 (branch dev.0.0.2-rust)
+
+- Halaman Analisa: sepuluh rumus siap klik, saran penjualan, dan unduhan Excel multi-sheet.
+- Tombol Excel, CSV, dan Simpan ke sheet di tabel.
+- Halaman Bantuan, info Tentang, tutorial diperbarui.
+- Layar pembuka, ornamen batik kawung, judul bertitik.
+- Skill baru: audit, reporting, presentasi, penjualan, bantuan. Skill HP bisa membuat file Excel.
+
 ## 0.5.0 (branch dev.0.0.2-rust)
 
 ### Baru
