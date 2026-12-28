@@ -15,7 +15,7 @@ export const page = (title, buttons = []) => {
   // data bisa berubah dari komputer lain; halaman rincian yang sedang diisi (PO, opname, denah) tidak diberi tombol ini
   if (!/^#\/(po|opname|denah)\/\d/.test(location.hash)) {
     const b = document.createElement('button');
-    b.textContent = 'Muat ulang'; b.title = 'Ambil data terbaru';
+    b.textContent = 'Muat ulang'; b.title = 'Ambil data terbaru'; b.className = 'refresh';
     b.onclick = () => dispatchEvent(new Event('hashchange'));
     $('#act').append(b);
   }

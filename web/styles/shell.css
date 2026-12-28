@@ -10,6 +10,8 @@ main { padding:24px 28px; min-width:0 }
 
 /* kontrol */
 .bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; align-items:center } .bar:empty { display:none }
+/* Muat ulang selalu di pojok kanan, juga bila halaman menambah tombol sesudahnya */
+#act .refresh { order:1; margin-left:auto }
 .count { color:var(--mut) }
 button, input, select, textarea { font:inherit; padding:7px 12px; border:1px solid var(--line); border-radius:var(--radius); background:var(--card); color:inherit }
 button { cursor:pointer; font-weight:500 } button:hover { background:var(--muted-bg) }
