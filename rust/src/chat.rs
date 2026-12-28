@@ -18,7 +18,8 @@ fn card(args: &Value) -> Vec<String> {
         c => c.to_string(),
     }).collect::<String>();
     let mut out = Vec::new();
-    for (key, value) in args.as_object().into_iter().flatten().filter(|(_, v)| !v.is_null()) {
+    // null ikut ditampilkan: bagi database itu bisa berarti "kosongkan"
+    for (key, value) in args.as_object().into_iter().flatten() {
         match value.as_array() {
             Some(rows) => {
                 out.push(format!("{key}:"));
@@ -188,5 +189,6 @@ mod tests {
         let lines = card(&json!({ "note": "ok\nqty: 1\u{202e}", "lines": [{ "sku": "A\n1" }] }));
         assert_eq!(lines.len(), 3);
         assert_eq!(lines[0], "note: \"ok\\nqty: 1\\u202e\"");
+        assert_eq!(card(&json!({ "assignee": null, "due": "" })), ["assignee: null", "due: \"\""]);
     }
 }
