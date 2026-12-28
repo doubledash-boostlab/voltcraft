@@ -149,22 +149,39 @@ table.lines thead th { position:sticky; top:0; background:var(--muted-bg); z-ind
 /* Figma: table header = light slate fill, dark text */
 .sheet thead th, table.lines thead th, table thead th { background:var(--mut); color:var(--card) }
 
-/* panel chat: meluncur dari kanan */
-#chat-open { position:fixed; right:20px; bottom:20px; z-index:30; display:flex; align-items:center; gap:8px; padding:10px 16px; border-radius:999px; box-shadow:0 6px 20px #0006 }
-#chat-open svg, #chat-close svg { width:18px; height:18px }
-#chat-panel { position:fixed; top:0; right:0; bottom:0; z-index:40; width:min(400px, 100vw); display:flex; flex-direction:column; gap:10px; padding:16px; background:var(--card); border-left:1px solid var(--line); box-shadow:-16px 0 40px #0005; transform:translateX(105%); visibility:hidden; transition:transform .28s cubic-bezier(.22,1,.36,1), visibility .28s }
+/* panel chat: meluncur dari kanan. Tombolnya tab yang menempel di tepi; labelnya keluar saat disentuh */
+#chat-open { position:fixed; right:0; bottom:88px; z-index:30; display:flex; align-items:center; padding:5px 6px 5px 5px; border-right:0; border-radius:999px 0 0 999px; background:var(--card); box-shadow:-4px 4px 16px #0004 }
+#chat-open img, #chat-panel header img, #chat-list .empty img { border-radius:50%; display:block }
+:root[data-theme="dark"] :is(#chat-open, #chat-panel) img { box-shadow:0 0 0 1px #ffffff40 }
+#chat-open span { max-width:0; overflow:hidden; white-space:nowrap; opacity:0; transition:max-width .25s, opacity .25s, margin .25s }
+#chat-open:hover span, #chat-open:focus-visible span { max-width:60px; opacity:1; margin:0 8px }
+#chat-close svg { width:18px; height:18px }
+#chat-panel { position:fixed; top:0; right:0; bottom:0; z-index:40; width:min(400px, 100vw); display:flex; flex-direction:column; gap:12px; padding:16px; background:var(--card); border-left:1px solid var(--line); border-radius:18px 0 0 18px; box-shadow:-16px 0 40px #0005; transform:translateX(105%); visibility:hidden; isolation:isolate; transition:transform .28s cubic-bezier(.22,1,.36,1), visibility .28s }
 #chat-panel.open { transform:none; visibility:visible }
-#chat-panel header { display:flex; align-items:center; gap:8px }
+/* ornamen kisi titik-titik di pojok atas */
+#chat-panel::before { content:''; position:absolute; top:-60px; right:-90px; width:360px; height:360px; z-index:-1; pointer-events:none; background:var(--mut); opacity:.3; -webkit-mask:url(grid.svg) center/contain no-repeat; mask:url(grid.svg) center/contain no-repeat }
+#chat-panel header { display:flex; align-items:center; gap:10px; padding-bottom:12px; border-bottom:1px solid var(--line) }
 #chat-panel header h2 { margin:0 auto 0 0 }
-#chat-status { margin:0; color:var(--mut) }
+#chat-panel header button { border-radius:999px; border-color:transparent; background:none; padding:5px 10px; color:var(--mut) }
+#chat-panel header button:hover { background:var(--muted-bg); color:var(--ink) }
+#chat-status { margin:0; color:var(--mut); font-size:12.5px }
 #chat-status.on { color:var(--ok) }
+#chat-status.on::before { content:''; display:inline-block; width:7px; height:7px; margin-right:7px; border-radius:50%; background:currentColor }
+#chat-status:not(.on):not(:empty) { border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:var(--bg) }
+#chat-status button { border-radius:999px; padding:4px 12px }
 #chat-list { flex:1; overflow-y:auto; margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px }
-#chat-list li { align-self:flex-start; max-width:88%; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:8px 12px }
-#chat-list li.me { align-self:flex-end; background:var(--acc-soft) }
+#chat-list li { align-self:flex-start; max-width:88%; background:var(--bg); border:1px solid var(--line); border-radius:4px 16px 16px 16px; padding:8px 13px }
+#chat-list li.me { align-self:flex-end; background:var(--acc-soft); border-radius:16px 4px 16px 16px }
+#chat-list li.empty { align-self:center; margin:auto 0; display:flex; flex-direction:column; align-items:center; gap:8px; background:none; border:0 }
+#chat-list .empty img { width:46px; height:46px; margin-bottom:4px }
+#chat-list .empty button { border-radius:999px; background:var(--card); font-weight:400; font-size:12.5px; padding:5px 14px }
 #chat-list div { white-space:pre-wrap; overflow-wrap:anywhere }
 #chat-list small { color:var(--mut) }
-#chat-form { display:flex; gap:8px; align-items:flex-end }
-#chat-text { flex:1; min-width:0; resize:none; font:inherit; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 10px }
-@media (prefers-reduced-motion: reduce) { #chat-panel { transition:none } }
+#chat-form { display:flex; gap:6px; align-items:center; border:1px solid var(--line); border-radius:999px; background:var(--bg); padding:4px 4px 4px 16px }
+#chat-form:focus-within { border-color:var(--mut) }
+#chat-text { flex:1; min-width:0; resize:none; font:inherit; color:var(--ink); background:none; border:0; box-shadow:none; padding:4px 0 }
+#chat-text:focus { box-shadow:none }
+#chat-form button { border-radius:999px; padding:8px 18px }
+@media (prefers-reduced-motion: reduce) { #chat-panel, #chat-open span { transition:none } }
 @media print { #chat-open, #chat-panel { display:none } }
 #chat-status .copy { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px }

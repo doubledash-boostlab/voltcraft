@@ -7,14 +7,17 @@ import { icon } from './icon.js';
 import { popup } from './popup.js';
 
 const NOTE = { menunggu: 'Menunggu Claude…', dikerjakan: 'Claude sedang menjawab…' };
+const MARK = '<img src="icon.svg" alt="" width="30" height="30">';
+const IDEAS = ['Cek stok downlight', 'Ringkasan hari ini', 'Barang apa yang menipis?'];
+const EMPTY = `<li class="empty">${MARK}<b>Mau tanya apa?</b>${IDEAS.map(t => `<button type="button" data-idea>${t}</button>`).join('')}</li>`;
 
 // hanya program lokal yang punya chat; web yang di-hosting tidak
 if (cfg.chat) document.body.insertAdjacentHTML('beforeend', `
-  <button type="button" id="chat-open" aria-controls="chat-panel" aria-expanded="false">${icon('chat')}<span>Chat</span></button>
+  <button type="button" id="chat-open" aria-controls="chat-panel" aria-expanded="false" aria-label="Chat" title="Chat">${MARK}<span aria-hidden="true">Chat</span></button>
   <aside id="chat-panel" aria-label="Chat" inert>
-    <header><h2>Chat</h2><button type="button" id="chat-clear">Hapus percakapan</button><button type="button" id="chat-close" aria-label="Tutup" title="Tutup">${icon('silang')}</button></header>
+    <header>${MARK}<h2>Chat</h2><button type="button" id="chat-clear">Hapus percakapan</button><button type="button" id="chat-close" aria-label="Tutup" title="Tutup">${icon('silang')}</button></header>
     <p id="chat-status" role="status"></p><ol id="chat-list" aria-live="polite"></ol>
-    <form id="chat-form"><textarea id="chat-text" rows="2" required aria-label="Pertanyaan" placeholder="Tanya stok, quotation, order…"></textarea><button class="primary">Kirim</button></form>
+    <form id="chat-form"><textarea id="chat-text" rows="1" required aria-label="Pertanyaan" placeholder="Tanya stok, quotation, order…"></textarea><button class="primary">Kirim</button></form>
   </aside>`);
 
 if (cfg.chat) {
@@ -35,7 +38,7 @@ if (cfg.chat) {
     const next = JSON.stringify(messages);
     if (next === shown) return;
     shown = next;
-    list.innerHTML = messages.map(m => `<li class="${m.role === 'user' ? 'me' : ''}"><div>${esc(m.text)}</div>${NOTE[m.status] ? `<small>${NOTE[m.status]}</small>` : ''}</li>`).join('');
+    list.innerHTML = !messages.length ? EMPTY : messages.map(m => `<li class="${m.role === 'user' ? 'me' : ''}"><div>${esc(m.text)}</div>${NOTE[m.status] ? `<small>${NOTE[m.status]}</small>` : ''}</li>`).join('');
     list.scrollTop = list.scrollHeight;
   }
   // hanya bertanya ke server selama panel terbuka
@@ -58,6 +61,10 @@ if (cfg.chat) {
     const label = button.textContent;
     navigator.clipboard.writeText(button.dataset.copy === 'command' ? run : 'jaga chat wirely')
       .then(() => { button.textContent = 'Tersalin'; setTimeout(() => { button.textContent = label; }, 1500); }).catch(fail);
+  };
+  list.onclick = e => {
+    const idea = e.target.closest('[data-idea]');
+    if (idea) { input.value = idea.textContent; input.focus(); }
   };
   open.onclick = () => show(true);
   $('#chat-close').onclick = () => show(false);
