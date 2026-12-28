@@ -22,6 +22,7 @@ import { denah } from './pages/denah.js';
 import { pengaturan } from './pages/pengaturan.js';
 import { inventory } from './pages/inventory.js';
 import { pasang } from './pages/pasang.js';
+import { startTour } from './components/tour.js';
 import './components/chat-panel.js';
 
 const inv = inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $ });
@@ -52,6 +53,7 @@ async function route() {
   if (location.hash !== here) return route();
   void main.offsetWidth;
   main.classList.add('fade');
+  if (fn !== pasang && !localStorage.getItem('vc_tour') && !dlg.open) startTour();
 }
 addEventListener('hashchange', route);
 if (cfg.mode === 'supabase' && !cfg.url) main.textContent = 'Isi web/config.js dengan URL dan anon key Supabase.';

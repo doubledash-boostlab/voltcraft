@@ -7,6 +7,7 @@ import { page } from '../components/page.js';
 import { icon } from '../components/icon.js';
 import { lang, setLang } from '../i18n.js';
 import { theme, setTheme } from '../core/theme.js';
+import { startTour } from '../components/tour.js';
 
 const FIELDS = {
   company: { label: 'Nama perusahaan', glyph: 'gedung', req: true, wide: true },
@@ -36,6 +37,7 @@ export async function pengaturan() {
     + group('Perusahaan', field('company') + field('address') + field('phone'))
     + group('Quotation', field('tax_pct') + field('terms'))
     + group('Umum', row('href="#/team"', 'team', 'Team', '', 'a')
+      + row('data-tour', 'aktivitas', 'Tutorial')
       + (cfg.mode === 'local' ? row('href="#/pasang"', 'gedung', 'Sambungan database', '', 'a') : '')
       + pick('bahasa', 'Bahasa', 'data-lang', lang, LANGS)
       + pick('tema', 'Mode terang / gelap', 'data-theme-pick', theme(), THEMES))
@@ -46,6 +48,7 @@ export async function pengaturan() {
       ${info('aktivitas', 'Catatan lengkap', 'Setiap perubahan tercatat di log aktivitas.')}
       <footer>Powered by <img src="tatan.png" alt="" width="24" height="27"><b>tatan</b></footer></div></section></div>`;
 
+  body.querySelector('[data-tour]').onclick = startTour;
   for (const b of body.querySelectorAll('[data-lang]')) b.onclick = () => b.dataset.lang !== lang && setLang(b.dataset.lang);
   for (const b of body.querySelectorAll('[data-theme-pick]')) b.onclick = () => {
     setTheme(b.dataset.themePick);

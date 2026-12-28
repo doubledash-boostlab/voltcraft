@@ -189,3 +189,13 @@ table.lines thead th { position:sticky; top:0; background:var(--muted-bg); z-ind
 @media (prefers-reduced-motion: reduce) { #chat-panel, #chat-open span { transition:none } #chat-mic { animation:none !important } }
 @media print { #chat-open, #chat-panel { display:none } }
 #chat-status .copy { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px }
+/* tur pengenalan: sorotan di bawah dialog, bayangannya yang menggelapkan halaman */
+.tour { position:fixed; margin:0; inset:auto; width:min(320px, calc(100vw - 24px)); padding:16px; border:1px solid var(--line); border-radius:16px; background:var(--card); color:inherit; box-shadow:0 16px 40px #0007 }
+.tour::backdrop { background:transparent }
+.tour p { margin:6px 0 14px; color:var(--mut) }
+.tour footer { display:flex; align-items:center; gap:6px }
+.tour footer small { margin-right:auto; color:var(--mut) }
+.tour button { border-radius:999px; padding:5px 12px }
+.tour-spot { position:fixed; z-index:50; border-radius:10px; pointer-events:none; box-shadow:0 0 0 2px var(--acc), 0 0 0 200vmax #000a; transition:all .25s }
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition:none } }
+@media print { .tour, .tour-spot { display:none } }
