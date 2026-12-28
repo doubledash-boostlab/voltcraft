@@ -76,8 +76,9 @@ export function csv(rows) {
   const cols = columns(rows);
   const cell = v => {
     let t = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
-    if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t;
-    return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    // Excel berlokal Indonesia memisah dengan ";", jadi awal sel juga bisa muncul di tengah teks (juga sesudah tanda kutip)
+    if (typeof v !== 'number') t = t.replace(/^(?=[\t\r])/, "'").replace(/(^|[;\t\r\n])([\s"]*)(?=[=+\-@])/g, "$1$2'");
+    return /[",;\t\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
   };
   return '\ufeff' + [cols, ...rows.map(r => cols.map(c => r[c]))].map(r => r.map(cell).join(',')).join('\r\n');
 }
