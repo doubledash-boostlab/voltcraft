@@ -46,13 +46,18 @@ nav .brand .mini svg { display:block; width:16px; height:16px; padding:0; backgr
   body.nav-mini { grid-template-columns:68px minmax(0,1fr) }
   body.nav-mini nav { padding:18px 10px; overflow-x:hidden }
   body.nav-mini nav .brand { flex-direction:column; gap:10px; padding:0 0 12px }
-  body.nav-mini nav .brand > span, body.nav-mini nav a > span, body.nav-mini nav .group > button, body.nav-mini nav .foot { display:none }
+  body.nav-mini nav .brand > span, body.nav-mini nav a > span, body.nav-mini nav .group > button, body.nav-mini nav .foot small { display:none }
+  /* menu ciut tidak muat untuk kaki menu, jadi logo tatan pindah ke pojok kanan bawah halaman */
+  body.nav-mini nav .foot { position:fixed; right:14px; bottom:14px; z-index:5; display:block; margin:0; padding:0; border:0; pointer-events:none }
+  body.nav-mini nav .foot span { display:flex; align-items:center; gap:6px; font-size:0 }
+  body.nav-mini nav .foot b { font-size:14px }
+  body.nav-mini main { padding-bottom:52px }
   body.nav-mini nav .brand .mini { margin:0 }
   body.nav-mini nav .brand .mini svg { transform:rotate(180deg) }
   /* semua halaman jadi ikon; kelompok dipisah garis tipis, termasuk yang sedang tertutup */
   body.nav-mini nav a { justify-content:center; gap:0; padding:11px 0; border-radius:10px }
   body.nav-mini nav .group { border-top:1px solid var(--line); margin-top:6px; padding-top:6px }
-  body.nav-mini nav .group + a { border-top:1px solid var(--line); margin-top:6px }
+  body.nav-mini nav .group + a { border-top:1px solid var(--line); border-radius:0 0 10px 10px; margin-top:6px }
   body.nav-mini nav .group .items, body.nav-mini nav .group .items[hidden] { display:block; margin:0; padding:0; border:0 }
   body.nav-mini nav .group .items::before { display:none }
 }

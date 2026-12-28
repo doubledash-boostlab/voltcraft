@@ -165,10 +165,11 @@ table.lines thead th { position:sticky; top:0; background:var(--muted-bg); z-ind
 #chat-panel header button { border-radius:999px; border-color:transparent; background:none; padding:5px 10px; color:var(--mut) }
 #chat-panel header button:hover { background:var(--muted-bg); color:var(--ink) }
 #chat-status { margin:0; color:var(--mut); font-size:12.5px }
+#chat-status::before { content:''; display:inline-block; width:8px; height:8px; margin-right:7px; border-radius:50%; background:currentColor }
+#chat-status:empty::before { display:none }
 #chat-status.on { color:var(--ok) }
-#chat-status.on::before { content:''; display:inline-block; width:7px; height:7px; margin-right:7px; border-radius:50%; background:currentColor }
-#chat-status:not(.on):not(:empty) { border:1px solid var(--line); border-radius:12px; padding:10px 12px; background:var(--bg) }
-#chat-status button { border-radius:999px; padding:4px 12px }
+#chat-status.wait { color:var(--warn) }
+#chat-status.off { color:var(--bad) }
 #chat-list { flex:1; overflow-y:auto; margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px }
 #chat-list li { align-self:flex-start; max-width:88%; background:var(--bg); border:1px solid var(--line); border-radius:4px 16px 16px 16px; padding:8px 13px }
 #chat-list li.me { align-self:flex-end; background:var(--acc-soft); border-radius:16px 4px 16px 16px }
@@ -188,7 +189,6 @@ table.lines thead th { position:sticky; top:0; background:var(--muted-bg); z-ind
 @keyframes mic { 50% { opacity:.55 } }
 @media (prefers-reduced-motion: reduce) { #chat-panel, #chat-open span { transition:none } #chat-mic { animation:none !important } }
 @media print { #chat-open, #chat-panel { display:none } }
-#chat-status .copy { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px }
 /* tur pengenalan: sorotan di bawah dialog, bayangannya yang menggelapkan halaman */
 .tour { position:fixed; margin:0; inset:auto; width:min(320px, calc(100vw - 24px)); padding:16px; border:1px solid var(--line); border-radius:16px; background:var(--card); color:inherit; box-shadow:0 16px 40px #0007 }
 .tour::backdrop { background:transparent }

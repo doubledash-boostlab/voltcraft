@@ -26,22 +26,23 @@ if (cfg.chat) document.body.insertAdjacentHTML('beforeend', `
 
 if (cfg.chat) {
   const open = $('#chat-open'), panel = $('#chat-panel'), status = $('#chat-status'), list = $('#chat-list'), form = $('#chat-form'), input = $('#chat-text');
-  let shown = '', run = '', timer, heard;
+  let shown = '', timer, heard;
   // kotak ketik setinggi isinya (dibatasi CSS), supaya kalimat panjang atau hasil bicara tetap terlihat
   const fit = () => { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; };
   input.oninput = fit;
   const fail = e => popup(e.message, { title: 'Gagal' });
 
+  // tanda sambungan: hijau tersambung, kuning menyambungkan, merah tidak tersambung
+  function state({ online, connecting, error }) {
+    const [kind, label] = online ? ['on', 'Tersambung'] : connecting ? ['wait', 'Menyambungkan…'] : ['off', 'Tidak tersambung'];
+    status.className = kind;
+    const next = label + (!online && error ? `. ${error}` : '');
+    if (status.textContent !== next) status.textContent = next;
+  }
+  let problem;
   async function draw() {
-    const { messages, online, command } = await rpc('chat.list');
-    run = command;
-    // digambar hanya saat berubah, supaya tombol salin tidak diganti selagi diklik
-    if (status.dataset.online !== String(online)) {
-      status.dataset.online = online;
-      status.className = online ? 'on' : '';
-      status.innerHTML = online ? 'Claude tersambung.' : `Claude belum menunggu. Buka sesi Claude Code, lalu ketik <code>jaga chat wirely</code>.
-        <span class="copy"><button type="button" data-copy="text">Salin</button><button type="button" data-copy="command">Salin perintah Terminal</button></span>`;
-    }
+    const { messages, ...now } = await rpc('chat.list');
+    state({ ...now, error: problem });
     const next = JSON.stringify(messages);
     if (next === shown) return;
     shown = next;
@@ -50,7 +51,7 @@ if (cfg.chat) {
   }
   // hanya bertanya ke server selama panel terbuka
   const tick = async () => {
-    await draw().catch(e => { status.textContent = e.message; delete status.dataset.online; });
+    await draw().catch(e => { status.className = 'off'; status.textContent = e.message; });
     clearTimeout(timer);
     if (!panel.inert) timer = setTimeout(tick, 1500);
   };
@@ -60,7 +61,10 @@ if (cfg.chat) {
     panel.classList.toggle('open', on);
     open.setAttribute('aria-expanded', on);
     clearTimeout(timer);
-    if (on) { input.focus({ preventScroll: true }); tick(); } else open.focus({ preventScroll: true });
+    if (on) {
+      input.focus({ preventScroll: true });
+      rpc('chat.connect').then(c => { problem = c.error; }).catch(fail).finally(tick);
+    } else open.focus({ preventScroll: true });
   }
 
   // bicara mengisi kotak ketik saja; dikirim sesudah dibaca, karena chat bisa mengubah data
@@ -76,13 +80,6 @@ if (cfg.chat) {
     heard.onend = () => { heard = null; mic.setAttribute('aria-pressed', false); input.focus(); };
     heard.start();
     mic.setAttribute('aria-pressed', true);
-  };
-  status.onclick = e => {
-    const button = e.target.closest('[data-copy]');
-    if (!button) return;
-    const label = button.textContent;
-    navigator.clipboard.writeText(button.dataset.copy === 'command' ? run : 'jaga chat wirely')
-      .then(() => { button.textContent = 'Tersalin'; setTimeout(() => { button.textContent = label; }, 1500); }).catch(fail);
   };
   list.onclick = e => {
     const idea = e.target.closest('[data-idea]');

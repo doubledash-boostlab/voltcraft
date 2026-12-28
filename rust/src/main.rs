@@ -3,6 +3,7 @@ mod app;
 mod backend;
 mod chat;
 mod domain;
+mod guard;
 mod hp;
 mod mcp;
 mod setup;

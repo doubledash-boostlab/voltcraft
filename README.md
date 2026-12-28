@@ -93,7 +93,7 @@ progres proyek Rumah Budi                        (project progress)
 omset dan profit tahun ini                       (revenue and profit this year)
 ```
 
-**Chat inside the web app:** tap the Wirely tab on the right edge, then type `jaga chat wirely` in a Claude Code session. That session answers with your own account (no API key). The microphone button turns speech into text using your browser's speech service (Chrome sends audio to Google); check the text, then send. The session stops waiting after 20 minutes without a question.
+**Chat inside the web app:** tap the Wirely tab on the right edge. Wirely starts your Claude Code in the background (Sonnet, with only the Wirely tools: no terminal or file access) and the dot turns green. It answers with your own account and counts against your usage; no API key. The microphone button turns speech into text using your browser's speech service (Chrome sends audio to Google); check the text, then send. The session stops waiting after 20 minutes without a question.
 
 **Several computers and people:** everyone connected to the same Supabase project sees the same data. Give each person their own account (Team page plus a Supabase user) so the activity log shows who did what. Keep the same version everywhere.
 

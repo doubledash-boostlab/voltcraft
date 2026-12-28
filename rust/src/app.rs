@@ -2,6 +2,7 @@
 //! Proses yang mendapat port menjadi pemilik chat; sesi lain meneruskan ke pemilik.
 use crate::backend::{self, Supabase, NOT_CONNECTED};
 use crate::chat::Chat;
+use crate::guard::Guard;
 use crate::util::{now_ms, random_hex, sign};
 use crate::{web, wizard};
 use serde_json::{json, Value};
@@ -12,6 +13,7 @@ use std::time::Duration;
 pub struct App {
     pub token: String,
     pub chat: Chat,
+    guard: Guard,
     pub port: u16,
     supabase: Mutex<Option<Arc<Supabase>>>,
     owner: AtomicBool,
@@ -19,13 +21,16 @@ pub struct App {
 
 impl App {
     pub fn new(port: u16) -> Result<Arc<App>, String> {
-        let app = Arc::new(App { token: backend::web_token()?, chat: Chat::default(), port, supabase: Mutex::new(None), owner: AtomicBool::new(false) });
-        app.claim_port();
+        let app = Arc::new(App { token: backend::web_token()?, chat: Chat::default(), guard: Guard::default(), port, supabase: Mutex::new(None), owner: AtomicBool::new(false) });
+        // sesi penjaga chat hanya menumpang pada web yang sedang jalan, tidak pernah mengambil alih port
+        if std::env::var_os("WIRELY_GUARD").is_none() {
+            app.claim_port();
+        }
         Ok(app)
     }
 
     fn claim_port(self: &Arc<Self>) -> bool {
-        if !self.owner.load(Ordering::SeqCst) && web::start(self.clone(), self.port) {
+        if !self.owner.load(Ordering::SeqCst) && std::env::var_os("WIRELY_GUARD").is_none() && web::start(self.clone(), self.port) {
             self.owner.store(true, Ordering::SeqCst);
         }
         self.owner.load(Ordering::SeqCst)
@@ -43,7 +48,7 @@ impl App {
     /// Panggilan yang tiba di server web milik kita.
     pub fn local(&self, action: &str, p: &Value) -> Result<Value, String> {
         if action.starts_with("chat.") {
-            return self.chat.handle(action, p);
+            return self.web_chat(action, p);
         }
         // hanya dari halaman web lokal (lewat token); alat chat tidak punya jalan ke sini
         if action.starts_with("pasang.") {
@@ -52,6 +57,17 @@ impl App {
             return done;
         }
         self.supabase()?.rpc(action, p)
+    }
+
+    /// Chat dari halaman web: membuka panel atau bertanya menyalakan Claude kalau belum ada yang menunggu.
+    fn web_chat(&self, action: &str, p: &Value) -> Result<Value, String> {
+        if !matches!(action, "chat.list" | "chat.connect" | "chat.ask") {
+            return self.chat.handle(action, p);
+        }
+        let asked = if action == "chat.ask" { Some(self.chat.handle(action, p)?) } else { None };
+        let now = self.chat.handle("chat.list", p)?;
+        let error = if action != "chat.list" && now["online"] != true { self.guard.start(self.port).err() } else { None };
+        Ok(asked.unwrap_or_else(|| self.guard.describe(now, error)))
     }
 
     pub fn rpc(&self, action: &str, p: &Value) -> Result<Value, String> {

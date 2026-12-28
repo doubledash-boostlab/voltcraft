@@ -8,6 +8,7 @@ Ringkasan semua versi ada di [docs/FITUR.md](docs/FITUR.md).
 - **Pengaturan Awal** di browser, tanpa terminal: tempel token Supabase, pilih atau buat database, isi akun. Database dibuat atau diperbarui, akun owner dibuat, pendaftaran bebas dimatikan, lalu Wirely dipasang ke Claude dan Codex. Token tidak disimpan. Bisa dibuka lagi dari Pengaturan > Sambungan database untuk memperbarui.
 - Logo dan ikon baru.
 - Menu samping bisa diciutkan jadi ikon.
+- Chat tersambung otomatis: membuka panel menjalankan Claude Code di belakang layar (hanya alat Wirely), dengan tanda hijau, kuning, atau merah.
 - Tutorial menu saat pertama kali membuka web, bisa diulang dari Pengaturan.
 - Chat: tombol bicara (suara jadi teks, bahasa mengikuti ID atau EN), tab chat baru di tepi kanan.
 

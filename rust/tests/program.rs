@@ -54,7 +54,7 @@ impl Drop for Folder {
 
 fn program(args: &[&str], home: &Path, port: u16) -> Command {
     let mut command = Command::new(BIN);
-    command.args(args).env("WIRELY_HOME", home).env("WIRELY_PORT", port.to_string()).env("WIRELY_VAULT", "off")
+    command.args(args).env("WIRELY_HOME", home).env("WIRELY_PORT", port.to_string()).env("WIRELY_VAULT", "off").env("WIRELY_CLAUDE", "off")
         .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     command
 }
@@ -207,7 +207,6 @@ fn mcp_web_and_chat() {
         let chat = web("chat.list", json!({}));
         let last = chat["messages"].as_array().unwrap().last().unwrap().clone();
         assert_eq!((&last["role"], &last["text"], &chat["online"]), (&json!("claude"), &json!("ada 3"), &json!(true)));
-        assert!(chat["command"].as_str().unwrap().starts_with("claude \"jaga chat wirely\""));
     }
 }
 
@@ -326,6 +325,32 @@ fn owner_is_not_granted_when_the_password_is_not_proven() {
     assert!(matches!(answer, Err(ureq::Error::Status(400, _))));
     assert!(!calls.lock().unwrap().iter().any(|c| c.1["query"].as_str().is_some_and(|q| q.starts_with("insert into members"))));
     assert!(!home.0.join("data/config.json").exists());
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+#[cfg(unix)]
+#[test]
+fn opening_the_chat_starts_a_guard_limited_to_wirely_tools() {
+    use std::os::unix::fs::PermissionsExt;
+    let home = Folder::new("penjaga");
+    let port = free_port();
+    let fake = home.0.join("claude");
+    std::fs::write(&fake, format!("#!/bin/sh\nfor a in \"$@\"; do printf '%s\\n' \"$a\"; done > '{}'\nexec sleep 5\n", home.0.join("argumen").display())).unwrap();
+    std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let mut child = program(&["web"], &home.0.join("data"), port).env("WIRELY_CLAUDE", &fake).spawn().unwrap();
+    let mut line = String::new();
+    BufReader::new(child.stdout.take().unwrap()).read_line(&mut line).unwrap();
+    let token = line.trim().split("?k=").nth(1).unwrap().to_string();
+    let web = |action: &str| ureq::post(&format!("http://127.0.0.1:{port}/rpc")).set("x-wirely", "1").set("x-wirely-token", &token)
+        .send_json(json!({ "action": action, "p": {} })).unwrap().into_json::<Value>().unwrap()["data"].clone();
+    assert_eq!(web("chat.list")["connecting"], false, "melihat daftar tidak menyalakan apa pun");
+    assert_eq!(web("chat.connect")["connecting"], true);
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    let args = std::fs::read_to_string(home.0.join("argumen")).unwrap();
+    for wanted in ["--strict-mcp-config", "--tools\n\n--allowedTools\nmcp__wirely\n--setting-sources\n\n", "WIRELY_GUARD"] {
+        assert!(args.contains(wanted), "{wanted}");
+    }
     let _ = child.kill();
     let _ = child.wait();
 }
