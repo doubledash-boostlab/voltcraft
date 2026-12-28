@@ -37,3 +37,24 @@ nav .group > button svg:last-child { width:18px; height:18px; color:var(--mut); 
   button, input, select { min-height:42px }
   input[type=checkbox], input[type=radio] { min-height:0 }
 }
+/* tombol ciutkan menu (layar lebar saja; di HP menunya sudah deretan) */
+nav .brand .mini { margin-left:auto; display:grid; place-items:center; width:28px; height:28px; padding:0; border-radius:50%; background:none; color:var(--mut) }
+nav .brand .mini:hover { background:var(--muted-bg); color:var(--ink) }
+nav .brand .mini svg { display:block; width:16px; height:16px; padding:0; background:none; color:inherit; fill:none; stroke:currentColor; transition:transform .25s }
+@media (min-width:901px) {
+  body { transition:grid-template-columns .25s }
+  body.nav-mini { grid-template-columns:68px minmax(0,1fr) }
+  body.nav-mini nav { padding:18px 10px; overflow-x:hidden }
+  body.nav-mini nav .brand { flex-direction:column; gap:10px; padding:0 0 12px }
+  body.nav-mini nav .brand > span, body.nav-mini nav a > span, body.nav-mini nav .group > button, body.nav-mini nav .foot { display:none }
+  body.nav-mini nav .brand .mini { margin:0 }
+  body.nav-mini nav .brand .mini svg { transform:rotate(180deg) }
+  /* semua halaman jadi ikon; kelompok dipisah garis tipis, termasuk yang sedang tertutup */
+  body.nav-mini nav a { justify-content:center; gap:0; padding:11px 0; border-radius:10px }
+  body.nav-mini nav .group { border-top:1px solid var(--line); margin-top:6px; padding-top:6px }
+  body.nav-mini nav .group + a { border-top:1px solid var(--line); margin-top:6px }
+  body.nav-mini nav .group .items, body.nav-mini nav .group .items[hidden] { display:block; margin:0; padding:0; border:0 }
+  body.nav-mini nav .group .items::before { display:none }
+}
+@media (max-width:900px) { nav .brand .mini { display:none } }
+@media (prefers-reduced-motion:reduce) { body { transition:none } }
