@@ -354,3 +354,41 @@ fn opening_the_chat_starts_a_guard_limited_to_wirely_tools() {
     let _ = child.kill();
     let _ = child.wait();
 }
+
+#[test]
+fn the_automatic_chat_cannot_change_data_without_approval() {
+    let (server, calls) = supabase();
+    let home = Folder::new("setuju");
+    assert!(connect(&home.0, server, "benar"));
+    calls.lock().unwrap().clear(); // pemeriksaan saat connect tidak dihitung
+    let port = free_port();
+    let mut web = program(&["web"], &home.0, port).spawn().unwrap();
+    let mut line = String::new();
+    BufReader::new(web.stdout.take().unwrap()).read_line(&mut line).unwrap();
+    let token = line.trim().split("?k=").nth(1).unwrap().to_string();
+    let rpc = |action: &str, p: Value| -> Value {
+        ureq::post(&format!("http://127.0.0.1:{port}/rpc")).set("x-wirely", "1").set("x-wirely-token", &token)
+            .send_json(json!({ "action": action, "p": p })).unwrap().into_json::<Value>().unwrap()["data"].clone()
+    };
+    let mut child = program(&["mcp"], &home.0, port).env("WIRELY_GUARD", "1").spawn().unwrap();
+    let (input, output) = (child.stdin.take().unwrap(), BufReader::new(child.stdout.take().unwrap()));
+    let mut guard = Mcp { child, input, output, id: 0 };
+
+    let answer = guard.tool("catat_stok", json!({ "type": "keluar", "sku": "A1", "qty": 1 })).unwrap();
+    assert_eq!(answer["dijalankan"], false);
+    assert!(calls.lock().unwrap().is_empty(), "database belum disentuh");
+    assert!(guard.tool("export_excel", json!({ "report": "stok" })).unwrap_err().contains("tidak bisa"));
+
+    // sesi chat tidak bisa menyetujui sendiri
+    let body = r#"{"action":"chat.approve","p":{"id":1}}"#;
+    let ts = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis().to_string();
+    let request = format!("POST /rpc HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\nContent-Length: {}\r\nx-wirely: 1\r\nx-wirely-time: {ts}\r\nx-wirely-sign: {}\r\n\r\n{body}", body.len(), sign(&token, "rpc", &format!("{ts}{body}")));
+    assert_eq!(raw(port, &request).0, 400);
+
+    let id = rpc("chat.list", json!({}))["messages"][0]["id"].clone();
+    rpc("chat.approve", json!({ "id": id }));
+    assert_eq!(calls.lock().unwrap()[0]["action"], "stock.post");
+    assert!(rpc("chat.list", json!({}))["messages"][0]["status"].as_str().unwrap().contains("tidak cukup"), "hasil dari database terlihat");
+    let _ = web.kill();
+    let _ = web.wait();
+}

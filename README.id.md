@@ -91,7 +91,7 @@ progres proyek Rumah Budi
 omset dan profit tahun ini
 ```
 
-**Chat di dalam web:** ketuk tab Wirely di tepi kanan. Wirely menjalankan Claude Code milikmu di belakang layar (Sonnet, hanya dengan alat Wirely: tanpa terminal dan file), lalu titiknya jadi hijau. Jawabannya memakai akunmu dan memakan jatah pemakaian; tanpa API key. Tombol mikrofon mengubah suara jadi teks memakai layanan suara browser (Chrome mengirim suara ke Google); baca dulu teksnya, baru kirim. Sesi berhenti menunggu setelah 20 menit tanpa pertanyaan.
+**Chat di dalam web:** ketuk tab Wirely di tepi kanan. Wirely menjalankan Claude Code milikmu di belakang layar (Sonnet, hanya dengan alat Wirely: tanpa terminal dan file), lalu titiknya jadi hijau. Jawabannya memakai akunmu dan memakan jatah pemakaian; tanpa API key. Perubahan data baru jalan sesudah kamu menekan **Setujui**, dan chat ini tidak bisa membaca atau membuat file. Tombol mikrofon mengubah suara jadi teks memakai layanan suara browser (Chrome mengirim suara ke Google); baca dulu teksnya, baru kirim. Sesi berhenti menunggu setelah 20 menit tanpa pertanyaan.
 
 **Beberapa komputer dan orang:** semua yang tersambung ke project Supabase yang sama melihat data yang sama. Satu orang satu akun (halaman Team dan user Supabase) supaya log menyebut siapa yang mengubah. Pakai versi yang sama di semua komputer.
 

@@ -46,7 +46,10 @@ if (cfg.chat) {
     const next = JSON.stringify(messages);
     if (next === shown) return;
     shown = next;
-    list.innerHTML = !messages.length ? EMPTY : messages.map(m => `<li class="${m.role === 'user' ? 'me' : ''}"><div>${esc(m.text)}</div>${NOTE[m.status] ? `<small>${NOTE[m.status]}</small>` : ''}</li>`).join('');
+    const card = m => `<li class="approval"><div>${esc(m.text)}</div>${m.status === 'setuju?'
+      ? `<p><button type="button" class="primary" data-ok="${m.id}">Setujui</button><button type="button" data-no="${m.id}">Tolak</button></p>`
+      : `<small>${esc(m.status)}</small>`}</li>`;
+    list.innerHTML = !messages.length ? EMPTY : messages.map(m => m.role === 'approval' ? card(m) : `<li class="${m.role === 'user' ? 'me' : ''}"><div>${esc(m.text)}</div>${NOTE[m.status] ? `<small>${NOTE[m.status]}</small>` : ''}</li>`).join('');
     list.scrollTop = list.scrollHeight;
   }
   // hanya bertanya ke server selama panel terbuka
@@ -82,6 +85,11 @@ if (cfg.chat) {
     mic.setAttribute('aria-pressed', true);
   };
   list.onclick = e => {
+    const choice = e.target.closest('[data-ok], [data-no]');
+    if (choice) {
+      choice.parentElement.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      return rpc(choice.dataset.ok ? 'chat.approve' : 'chat.reject', { id: Number(choice.dataset.ok ?? choice.dataset.no) }).then(draw).catch(fail);
+    }
     const idea = e.target.closest('[data-idea]');
     if (idea) { input.value = idea.textContent; fit(); input.focus(); }
   };

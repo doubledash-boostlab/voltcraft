@@ -36,7 +36,7 @@ impl State {
 
     fn take(&mut self) -> Option<Value> {
         let i = self.messages.iter().position(|m| m["status"] == "menunggu")?;
-        let history: Vec<Value> = self.messages[i.saturating_sub(12)..i].iter().map(|m| json!({ "from": m["role"], "text": m["text"] })).collect();
+        let history: Vec<Value> = self.messages[i.saturating_sub(12)..i].iter().map(|m| json!({ "from": m["role"], "text": m["text"], "status": m["status"] })).collect();
         self.messages[i]["status"] = json!("dikerjakan");
         self.idle = None;
         Some(json!({ "question": { "id": self.messages[i]["id"], "text": self.messages[i]["text"] }, "history": history }))
@@ -54,6 +54,20 @@ impl State {
 }
 
 impl Chat {
+    /// Mengambil usulan yang menunggu, sekali saja (klik dua kali tidak menjalankan dua kali).
+    pub fn decide(&self, id: u64, approve: bool) -> Result<(String, Value), String> {
+        let mut s = self.state.lock().unwrap();
+        let m = s.messages.iter_mut().find(|m| m["id"] == id && m["status"] == "setuju?").ok_or("Usulan itu sudah diputuskan atau tidak ada lagi.")?;
+        m["status"] = json!(if approve { "dijalankan" } else { "ditolak" });
+        Ok((m["call"]["tool"].as_str().unwrap_or_default().to_string(), m["call"]["args"].clone()))
+    }
+
+    pub fn finish(&self, id: u64, result: Result<(), String>) {
+        if let Some(m) = self.state.lock().unwrap().messages.iter_mut().find(|m| m["id"] == id) {
+            m["status"] = json!(match result { Ok(()) => "disetujui".to_string(), Err(e) => format!("gagal: {e}") });
+        }
+    }
+
     pub fn handle(&self, action: &str, p: &Value) -> Result<Value, String> {
         match action {
             "chat.list" => {
@@ -74,6 +88,16 @@ impl Chat {
             "chat.clear" => {
                 self.state.lock().unwrap().messages.clear();
                 Ok(json!({ "ok": true }))
+            }
+            // chat otomatis: perubahan data hanya dicatat sebagai usulan; yang menjalankan adalah tombol di web
+            "chat.propose" => {
+                let tool = p["tool"].as_str().ok_or("Parameter \"tool\" wajib diisi.")?;
+                let lines: Vec<String> = p["args"].as_object().into_iter().flatten()
+                    .map(|(k, v)| format!("{k}: {}", v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()))).collect();
+                let mut s = self.state.lock().unwrap();
+                s.push("approval", &format!("{tool}\n{}", lines.join("\n")), "setuju?");
+                s.messages.last_mut().expect("usulan")["call"] = json!({ "tool": tool, "args": p["args"] });
+                Ok(json!({ "dijalankan": false, "next": "BELUM dijalankan: menunggu pengguna menekan Setujui di web. Beri tahu lewat jawab_chat apa yang akan berubah. Jangan panggil ulang tool ini." }))
             }
             "chat.wait" => Ok(self.wait(WAIT)),
             "chat.reply" => {
@@ -127,5 +151,16 @@ mod tests {
         assert_eq!(next["history"][0]["text"], "satu");
         assert!(c.wait(Duration::ZERO)["question"].is_null());
         assert!(c.handle("chat.ask", &json!({ "text": "  " })).is_err());
+    }
+
+    #[test]
+    fn a_proposed_change_is_decided_once() {
+        let c = Chat::default();
+        assert_eq!(c.handle("chat.propose", &json!({ "tool": "catat_stok", "args": { "sku": "A1", "qty": 2 } })).unwrap()["dijalankan"], false);
+        let m = c.handle("chat.list", &json!({})).unwrap()["messages"][0].clone();
+        assert_eq!((&m["status"], &m["text"]), (&json!("setuju?"), &json!("catat_stok\nsku: A1\nqty: 2")));
+        let id = m["id"].as_u64().unwrap();
+        assert_eq!(c.decide(id, true).unwrap().0, "catat_stok");
+        assert!(c.decide(id, true).is_err());
     }
 }

@@ -67,7 +67,7 @@ fn send_json(request: Request, code: u16, body: Value) {
     send(request, code, body.to_string().into_bytes(), "application/json");
 }
 
-fn serve_rpc(app: &App, mut request: Request) {
+fn serve_rpc(app: &Arc<App>, mut request: Request) {
     let denied = json!({ "error": "Ditolak. Buka web lewat link dari perintah \"buka web wirely\"." });
     if header(&request, "x-wirely").as_deref() != Some("1") {
         return send_json(request, 403, denied);
@@ -79,20 +79,27 @@ fn serve_rpc(app: &App, mut request: Request) {
     // browser mengirim token; proses lain mengirim tanda tangan isi permintaan (token tidak ikut)
     let ts = header(&request, "x-wirely-time").unwrap_or_default();
     let fresh = ts.parse::<u128>().is_ok_and(|t| now_ms().abs_diff(t) < 30_000);
-    let ok = header(&request, "x-wirely-token").as_deref() == Some(app.token.as_str())
+    let browser = header(&request, "x-wirely-token").as_deref() == Some(app.token.as_str());
+    let ok = browser
         || (fresh && header(&request, "x-wirely-sign") == Some(sign(&app.token, "rpc", &format!("{ts}{raw}"))));
     if !ok {
         return send_json(request, 403, denied);
     }
-    let result = serde_json::from_str::<Value>(&raw).map_err(|e| e.to_string())
-        .and_then(|body| app.local(body["action"].as_str().unwrap_or_default(), &body["p"]));
+    let result = serde_json::from_str::<Value>(&raw).map_err(|e| e.to_string()).and_then(|body| {
+        let action = body["action"].as_str().unwrap_or_default();
+        // persetujuan hanya dari halaman web, bukan dari sesi chat
+        if !browser && matches!(action, "chat.approve" | "chat.reject") {
+            return Err("Persetujuan hanya lewat halaman web.".to_string());
+        }
+        app.local(action, &body["p"])
+    });
     match result {
         Ok(data) => send_json(request, 200, json!({ "data": data })),
         Err(error) => send_json(request, 400, json!({ "error": error })),
     }
 }
 
-fn serve(app: &App, port: u16, request: Request) {
+fn serve(app: &Arc<App>, port: u16, request: Request) {
     // tolak Host asing (DNS rebinding) dan POST lintas situs (header khusus memaksa preflight)
     let host = header(&request, "host").unwrap_or_default();
     if host != format!("127.0.0.1:{port}") && host != format!("localhost:{port}") {

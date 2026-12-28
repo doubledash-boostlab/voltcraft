@@ -155,6 +155,15 @@ impl Session {
         let tool = tools().into_iter().find(|t| t["name"] == name).ok_or_else(|| format!("Tool tidak dikenal: {name}"))?;
         let action = tool["action"].as_str().unwrap_or_default();
         let mut args = args;
+        // chat otomatis (tanpa orang di depan layar Claude): aturan ini dipaksa di sini, bukan di instruksi
+        if std::env::var_os("WIRELY_GUARD").is_some() {
+            if matches!(name, "export_excel" | "import_barang") {
+                return Err("Di chat web, file tidak bisa dibaca atau dibuat. Arahkan pengguna ke tombol Export Excel di halamannya.".into());
+            }
+            if tool["writes"] == true {
+                return self.app.chat_call("chat.propose", &json!({ "tool": name, "args": args }));
+            }
+        }
         match name {
             "buka_web" => {
                 return Ok(json!({ "url": self.app.url()?, "tersambung": crate::backend::config_path().exists(),
@@ -227,6 +236,11 @@ impl Session {
             _ => Some(json!({ "jsonrpc": "2.0", "id": id, "error": { "code": -32601, "message": "method tidak dikenal" } })),
         }
     }
+}
+
+/// Menjalankan usulan yang sudah disetujui lewat tombol di web.
+pub fn approved(app: Arc<App>, name: &str, args: Value) -> Result<Value, String> {
+    Session { app, via: Mutex::new("chat web".into()) }.run(name, args)
 }
 
 fn send(reply: &Value) {

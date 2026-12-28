@@ -4,7 +4,7 @@ use crate::backend::{self, Supabase, NOT_CONNECTED};
 use crate::chat::Chat;
 use crate::guard::Guard;
 use crate::util::{now_ms, random_hex, sign};
-use crate::{web, wizard};
+use crate::{mcp, web, wizard};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -46,7 +46,7 @@ impl App {
     }
 
     /// Panggilan yang tiba di server web milik kita.
-    pub fn local(&self, action: &str, p: &Value) -> Result<Value, String> {
+    pub fn local(self: &Arc<Self>, action: &str, p: &Value) -> Result<Value, String> {
         if action.starts_with("chat.") {
             return self.web_chat(action, p);
         }
@@ -60,7 +60,16 @@ impl App {
     }
 
     /// Chat dari halaman web: membuka panel atau bertanya menyalakan Claude kalau belum ada yang menunggu.
-    fn web_chat(&self, action: &str, p: &Value) -> Result<Value, String> {
+    fn web_chat(self: &Arc<Self>, action: &str, p: &Value) -> Result<Value, String> {
+        if matches!(action, "chat.approve" | "chat.reject") {
+            let id = p["id"].as_u64().ok_or("Parameter \"id\" wajib diisi.")?;
+            let yes = action == "chat.approve";
+            let (tool, args) = self.chat.decide(id, yes)?;
+            if yes {
+                self.chat.finish(id, mcp::approved(self.clone(), &tool, args).map(drop));
+            }
+            return Ok(json!({ "ok": true }));
+        }
         if !matches!(action, "chat.list" | "chat.connect" | "chat.ask") {
             return self.chat.handle(action, p);
         }
