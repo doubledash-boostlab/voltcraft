@@ -1,4 +1,4 @@
-import { rpc } from '../core/api.js';
+import { rpc, cfg } from '../core/api.js';
 import { avatar, avatarField } from '../components/avatars.js';
 import { VERSION } from '../version.js';
 import { esc } from '../domain/format.js';
@@ -36,6 +36,7 @@ export async function pengaturan() {
     + group('Perusahaan', field('company') + field('address') + field('phone'))
     + group('Quotation', field('tax_pct') + field('terms'))
     + group('Umum', row('href="#/team"', 'team', 'Team', '', 'a')
+      + (cfg.mode === 'local' ? row('href="#/pasang"', 'gedung', 'Sambungan database', '', 'a') : '')
       + pick('bahasa', 'Bahasa', 'data-lang', lang, LANGS)
       + pick('tema', 'Mode terang / gelap', 'data-theme-pick', theme(), THEMES))
     + `<section><h2>Tentang</h2><div class="rows about">

@@ -3,7 +3,7 @@
 use crate::backend::{self, Supabase, NOT_CONNECTED};
 use crate::chat::Chat;
 use crate::util::{now_ms, random_hex, sign};
-use crate::web;
+use crate::{web, wizard};
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -44,6 +44,12 @@ impl App {
     pub fn local(&self, action: &str, p: &Value) -> Result<Value, String> {
         if action.starts_with("chat.") {
             return self.chat.handle(action, p);
+        }
+        // hanya dari halaman web lokal (lewat token); alat chat tidak punya jalan ke sini
+        if action.starts_with("pasang.") {
+            let done = wizard::handle(action, p);
+            *self.supabase.lock().unwrap() = None;
+            return done;
         }
         self.supabase()?.rpc(action, p)
     }

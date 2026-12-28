@@ -1,13 +1,14 @@
 WIRELY
 
+Sebelum mulai: buat akun gratis di supabase.com.
+
 Mac
-  1. Buka folder wirely-mac.
-  2. Di Terminal: bash "lokasi folder/pasang.command"
-     (klik dua kali diblokir macOS karena program belum ditandatangani)
+  1. Buka folder wirely-mac, klik dua kali pasang.command.
+  2. Kalau macOS memblokir: Pengaturan Sistem > Privasi & Keamanan > Tetap Buka.
 
 Windows
-  1. Buka folder wirely-windows.
-  2. Klik dua kali pasang.cmd. Kalau SmartScreen muncul: More info, Run anyway.
+  1. Buka folder wirely-windows, klik dua kali pasang.cmd.
+  2. Kalau SmartScreen muncul: More info, Run anyway.
 
-Saat pertama kali, isi Project URL, anon key, email, dan password Supabase.
-Jangan pakai service_role key. Database disiapkan dengan supabase/setup.sql.
+Browser akan membuka Pengaturan Awal. Ikuti langkahnya: tempel token Supabase,
+pilih atau buat database, isi nama, email, dan password. Selesai.

@@ -21,11 +21,12 @@ import { quotation } from './pages/quotation.js';
 import { denah } from './pages/denah.js';
 import { pengaturan } from './pages/pengaturan.js';
 import { inventory } from './pages/inventory.js';
+import { pasang } from './pages/pasang.js';
 import './components/chat-panel.js';
 
 const inv = inventory({ rpc, page, grid, browse, col, ask, popup, rp, esc, $ });
 const PAGES = {
-  dashboard, proyek, stok, log, denah, quotation, pengaturan, aktivitas: audit, po: inv.po, opname: inv.opname,
+  dashboard, proyek, stok, log, denah, quotation, pengaturan, pasang, aktivitas: audit, po: inv.po, opname: inv.opname,
   vendor: master('Vendor', 'vendors', ['name', 'country', 'contact', 'email', 'phone', 'notes']),
   customer: master('Customer', 'customers', ['name', 'address', 'contact', 'email', 'phone', 'notes']),
   grup: master('Grup', 'groups', ['name']),
@@ -35,8 +36,10 @@ const PAGES = {
 
 async function route() {
   const [, name = 'dashboard', arg] = location.hash.split('/');
-  const fn = Object.hasOwn(PAGES, name) ? PAGES[name] : PAGES.dashboard;
-  drawNav(name);
+  // belum tersambung: semua alamat menuju Pengaturan Awal
+  const fn = cfg.setup ? pasang : Object.hasOwn(PAGES, name) ? PAGES[name] : PAGES.dashboard;
+  document.body.classList.toggle('setting-up', fn === pasang);
+  if (fn !== pasang) drawNav(name);
   main.onclick = main.oninput = main.onkeydown = null;
   if (dlg.classList.contains('side')) dlg.close();
   // setiap pindah halaman: penanda memuat selama data diambil, lalu isinya muncul perlahan

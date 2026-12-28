@@ -2,6 +2,15 @@
 
 Ringkasan semua versi ada di [docs/FITUR.md](docs/FITUR.md).
 
+## 0.5.0 (branch dev.0.0.2-rust)
+
+### Baru
+- **Pengaturan Awal** di browser, tanpa terminal: tempel token Supabase, pilih atau buat database, isi akun. Database dibuat atau diperbarui, akun owner dibuat, pendaftaran bebas dimatikan, lalu Wirely dipasang ke Claude dan Codex. Token tidak disimpan. Bisa dibuka lagi dari Pengaturan > Sambungan database untuk memperbarui.
+- Logo dan ikon baru.
+
+### Berubah
+- `wirely setup` sekarang juga mendaftarkan alat ke Codex.
+
 ## 0.4.0 (branch dev.0.0.2-rust)
 
 ### Berubah

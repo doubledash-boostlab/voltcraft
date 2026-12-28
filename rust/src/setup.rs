@@ -45,21 +45,32 @@ pub fn connect() -> Result<(), String> {
     if url.is_empty() || anon_key.is_empty() || email.is_empty() || password.is_empty() {
         return Err("URL, key, email, dan password wajib diisi.".into());
     }
-    let mut cfg = json!({ "url": url, "anon_key": anon_key, "email": email, "password": password });
+    let cfg = json!({ "url": url, "anon_key": anon_key, "email": email, "password": password });
     println!("Memeriksa…");
     Supabase::new(cfg.clone())?.rpc("settings.get", &json!({}))?;
-    crate::util::private_dir(&data_dir()).map_err(|e| e.to_string())?;
-    let sealed = vault::seal(&password, &format!("{}:password", data_dir().display()));
-    if sealed == password {
-        println!("Perhatian: password TIDAK masuk brankas sistem, jadi tersimpan apa adanya di file (hanya bisa dibaca akunmu).");
-    } else {
+    if save_config(cfg)? {
         println!("Password disimpan di brankas sistem, bukan di file.");
+    } else {
+        println!("Perhatian: password TIDAK masuk brankas sistem, jadi tersimpan apa adanya di file (hanya bisa dibaca akunmu).");
     }
+    println!("Tersambung. Disimpan di {}.", file.display());
+    Ok(())
+}
+
+/// Menyimpan setelan yang sudah terbukti bisa login. true = password masuk brankas sistem.
+pub fn save_config(mut cfg: Value) -> Result<bool, String> {
+    let file = backend::config_path();
+    let old: Value = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or(json!({}));
+    crate::util::private_dir(&data_dir()).map_err(|e| e.to_string())?;
+    let password = cfg["password"].as_str().unwrap_or_default().to_string();
+    let sealed = vault::seal(&password, &format!("{}:password", data_dir().display()));
+    let vaulted = sealed != password;
     cfg["password"] = json!(sealed);
-    // setelan lain (mis. db_url milik pemilik) tidak dibuang
+    // setelan lain (mis. db_url milik pemilik) tidak dibuang; db_url sudah tersegel atau disegel sekarang
     for key in ["db_url", "db_ca"] {
         if let Some(v) = old[key].as_str() {
-            cfg[key] = json!(if key == "db_url" { vault::seal(v, &format!("{}:db_url", data_dir().display())) } else { v.to_string() });
+            let plain = if key == "db_url" { vault::unseal(v).ok() } else { None };
+            cfg[key] = json!(plain.map(|p| vault::seal(&p, &format!("{}:db_url", data_dir().display()))).unwrap_or_else(|| v.to_string()));
         }
     }
     let text = serde_json::to_string_pretty(&cfg).map_err(|e| e.to_string())?;
@@ -69,8 +80,7 @@ pub fn connect() -> Result<(), String> {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).map_err(|e| e.to_string())?;
     }
-    println!("Tersambung. Disimpan di {}.", file.display());
-    Ok(())
+    Ok(vaulted)
 }
 
 fn desktop_config() -> Option<PathBuf> {
@@ -105,7 +115,9 @@ fn register_desktop(program: &Path) -> Result<bool, String> {
     Ok(true)
 }
 
-pub fn setup() -> Result<(), String> {
+/// Mengembalikan laporan, tidak mencetak: bisa dipanggil dari proses MCP yang stdout-nya milik protokol.
+pub fn setup() -> Result<Vec<String>, String> {
+    let mut report = vec![];
     let name = if cfg!(windows) { "wirely.exe" } else { "wirely" };
     let bin = data_dir().join("bin");
     std::fs::create_dir_all(&bin).map_err(|e| e.to_string())?;
@@ -116,7 +128,7 @@ pub fn setup() -> Result<(), String> {
         let _ = std::fs::remove_file(&program);
         std::fs::copy(&current, &program).map_err(|e| format!("Gagal menyalin program (tutup Claude dulu): {e}"))?;
     }
-    println!("Program: {}", program.display());
+    report.push(format!("Program: {}", program.display()));
 
     let skills = home_dir().join(".claude").join("skills").join("wirely");
     for dir in SKILLS.dirs() {
@@ -127,20 +139,25 @@ pub fn setup() -> Result<(), String> {
         let body = String::from_utf8_lossy(file.contents()).replacen(&format!("\nname: {skill}\n"), &format!("\nname: wirely-{skill}\n"), 1);
         std::fs::write(folder.join("SKILL.md"), body).map_err(|e| e.to_string())?;
     }
-    println!("Skill: {}-*", skills.display());
+    report.push(format!("Skill: {}-*", skills.display()));
 
     let path = program.to_string_lossy();
     let added = Command::new("claude").args(["mcp", "remove", "--scope", "user", "wirely"]).output().is_ok()
-        && Command::new("claude").args(["mcp", "add", "--scope", "user", "wirely", "--", &path, "mcp"]).status().is_ok_and(|s| s.success());
+        && Command::new("claude").args(["mcp", "add", "--scope", "user", "wirely", "--", &path, "mcp"]).output().is_ok_and(|o| o.status.success());
     if added {
-        println!("Claude Code: tersambung.");
+        report.push("Claude Code: tersambung.".into());
     } else {
-        println!("Claude Code tidak ditemukan. Daftarkan sendiri:\n  claude mcp add --scope user wirely -- \"{path}\" mcp");
+        report.push(format!("Claude Code tidak ditemukan. Daftarkan sendiri: claude mcp add --scope user wirely -- \"{path}\" mcp"));
     }
     match register_desktop(&program) {
-        Ok(true) => println!("Claude Desktop: tersambung (tutup penuh lalu buka lagi)."),
-        Ok(false) => println!("Claude Desktop tidak terpasang, dilewati."),
-        Err(e) => println!("Claude Desktop: {e}"),
+        Ok(true) => report.push("Claude Desktop: tersambung (tutup penuh lalu buka lagi).".into()),
+        Ok(false) => report.push("Claude Desktop tidak terpasang, dilewati.".into()),
+        Err(e) => report.push(format!("Claude Desktop: {e}")),
     }
-    Ok(())
+    // Codex (GPT): hanya alatnya; dilewati kalau tidak terpasang
+    let _ = Command::new("codex").args(["mcp", "remove", "wirely"]).output();
+    if Command::new("codex").args(["mcp", "add", "wirely", "--", &path, "mcp"]).output().is_ok_and(|o| o.status.success()) {
+        report.push("Codex: tersambung.".into());
+    }
+    Ok(report)
 }

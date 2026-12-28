@@ -11,12 +11,11 @@ mod sql;
 mod util;
 mod vault;
 mod web;
+mod wizard;
 mod xlsx;
 
-use std::io::IsTerminal;
-
 const HELP: &str = "wirely            buka web (klik dua kali)
-wirely setup      pasang dan sambungkan ke Claude Code dan Claude Desktop
+wirely setup      pasang ke Claude Code, Claude Desktop, dan Codex
 wirely connect    sambungkan ke Supabase
 wirely mcp        server MCP (dijalankan Claude)
 wirely hp         bungkus skill HP menjadi zip untuk diunggah ke claude.ai
@@ -42,9 +41,6 @@ fn open_browser(url: &str) -> Result<(), String> {
 }
 
 fn web(open: bool) -> Result<(), String> {
-    if backend::load_config()?.is_none() && std::io::stdin().is_terminal() {
-        setup::connect()?;
-    }
     let app = app::App::new(util::port())?;
     let url = app.url()?;
     println!("Wirely: {url}\nTutup jendela ini untuk berhenti.");
@@ -62,7 +58,7 @@ fn main() {
         Some("web") => web(false),
         Some("mcp") => app::App::new(util::port()).map(mcp::serve),
         Some("connect") => setup::connect(),
-        Some("setup") => setup::setup(),
+        Some("setup") => setup::setup().map(|report| println!("{}", report.join("\n"))),
         Some("hp") => hp::pack().map(|file| println!("Dibuat: {}. Unggah di claude.ai > Settings > Capabilities > Skills.", file.display())),
         Some("--version") => {
             println!("wirely {}", env!("CARGO_PKG_VERSION"));

@@ -4,7 +4,7 @@ use serde_json::{json, Value};
 use std::sync::Mutex;
 use std::time::Duration;
 
-pub const NOT_CONNECTED: &str = "Belum tersambung ke Supabase. Jalankan \"wirely connect\" di terminal.";
+pub const NOT_CONNECTED: &str = "Belum tersambung ke Supabase. Buka web Wirely lalu selesaikan Pengaturan Awal.";
 
 pub fn config_path() -> std::path::PathBuf {
     util::data_dir().join("config.json")

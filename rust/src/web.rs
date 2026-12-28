@@ -108,7 +108,8 @@ fn serve(app: &App, port: u16, request: Request) {
         return serve_rpc(app, request);
     }
     if path == "/config.js" {
-        return send(request, 200, b"window.WIRELY = { mode: \"local\", chat: true };".to_vec(), "text/javascript");
+        let setup = !crate::backend::config_path().exists();
+        return send(request, 200, format!("window.WIRELY = {{ mode: \"local\", chat: true, setup: {setup} }};").into_bytes(), "text/javascript");
     }
     match static_file(path) {
         Some((body, kind)) => send(request, 200, body.to_vec(), kind),

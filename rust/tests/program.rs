@@ -226,3 +226,79 @@ fn web_version_and_skills_match_the_program() {
     let missing: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).filter(|n| !skills.contains(&format!("`{n}`"))).collect();
     assert!(missing.is_empty(), "tool belum ada di skill: {missing:?}");
 }
+
+/// Supabase tiruan untuk Pengaturan Awal: Management API dan project dalam satu server.
+fn management() -> (u16, Arc<Mutex<Vec<(String, Value)>>>) {
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let port = server.server_addr().to_ip().unwrap().port();
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let seen = calls.clone();
+    std::thread::spawn(move || {
+        for mut request in server.incoming_requests() {
+            let mut raw = String::new();
+            request.as_reader().read_to_string(&mut raw).unwrap();
+            let body: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+            let url = request.url().to_string();
+            seen.lock().unwrap().push((format!("{} {url}", request.method()), body));
+            let answer = match url.split('?').next().unwrap() {
+                "/v1/projects" => json!([{ "ref": "abc123", "name": "wirely", "status": "ACTIVE_HEALTHY" }]),
+                "/v1/organizations" => json!([{ "slug": "org1", "name": "Toko" }]),
+                "/v1/projects/abc123/api-keys" => json!([{ "name": "anon", "api_key": "publik" }, { "name": "service_role", "api_key": "rahasia-admin" }]),
+                "/auth/v1/token" => json!({ "access_token": "t" }),
+                _ => json!({}),
+            };
+            let _ = request.respond(tiny_http::Response::from_string(answer.to_string()));
+        }
+    });
+    (port, calls)
+}
+
+#[test]
+fn setup_from_the_web_prepares_connects_and_installs() {
+    let (server, calls) = management();
+    let home = Folder::new("pasang");
+    let port = free_port();
+    let base = format!("http://127.0.0.1:{server}");
+    // HOME tiruan dan PATH kosong: tes tidak boleh menyentuh Claude atau Codex sungguhan
+    let mut child = program(&["web"], &home.0.join("data"), port).env("HOME", &home.0).env("USERPROFILE", &home.0)
+        .env("APPDATA", &home.0).env("PATH", "").env("WIRELY_API", &base).env("WIRELY_PROJECT_URL", &base).spawn().unwrap();
+    let mut line = String::new();
+    BufReader::new(child.stdout.take().unwrap()).read_line(&mut line).unwrap();
+    let token = line.trim().split("?k=").nth(1).unwrap().to_string();
+    let host = format!("127.0.0.1:{port}");
+    assert!(get(port, "/config.js", &host).1.contains("setup: true"));
+
+    let web = |action: &str, p: Value| -> Result<Value, String> {
+        let answer = ureq::post(&format!("http://{host}/rpc")).set("x-wirely", "1").set("x-wirely-token", &token).send_json(json!({ "action": action, "p": p }));
+        match answer {
+            Ok(r) => Ok(r.into_json::<Value>().unwrap()["data"].clone()),
+            Err(ureq::Error::Status(_, r)) => Err(r.into_json::<Value>().unwrap()["error"].as_str().unwrap().to_string()),
+            Err(e) => panic!("{e}"),
+        }
+    };
+    let pat = "sbp_uji";
+    assert_eq!(web("pasang.projects", json!({ "token": pat })).unwrap()["projects"][0]["ready"], true);
+    let form = json!({ "token": pat, "ref": "abc123", "name": "Pemilik", "email": "A@b.co", "password": "rahasia-123" });
+    let mut bad = form.clone();
+    bad["ref"] = json!("../x");
+    assert!(web("pasang.run", bad).unwrap_err().contains("tidak dikenali"));
+    web("pasang.run", form).unwrap();
+
+    let log = calls.lock().unwrap().clone();
+    let sent = |start: &str| log.iter().filter(|c| c.0.starts_with(start)).map(|c| c.1.clone()).collect::<Vec<_>>();
+    let queries = sent("POST /v1/projects/abc123/database/query");
+    assert!(queries[0]["query"].as_str().unwrap().contains("rc_migrations"), "setup.sql dijalankan utuh");
+    assert_eq!(queries[1]["parameters"], json!(["a@b.co", "Pemilik"]));
+    assert_eq!(sent("PATCH /v1/projects/abc123/config/auth"), [json!({ "disable_signup": true })]);
+    assert_eq!(sent("POST /auth/v1/admin/users")[0]["email"], "a@b.co");
+
+    let saved = std::fs::read_to_string(home.0.join("data/config.json")).unwrap();
+    assert!(saved.contains("\"publik\""));
+    for secret in [pat, "rahasia-admin"] {
+        assert!(!saved.contains(secret), "{secret} tidak boleh tersimpan");
+    }
+    assert!(home.0.join(".claude/skills/wirely-stok/SKILL.md").exists());
+    assert!(get(port, "/config.js", &host).1.contains("setup: false"));
+    let _ = child.kill();
+    let _ = child.wait();
+}

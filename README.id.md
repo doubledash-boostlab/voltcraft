@@ -76,7 +76,19 @@ codex mcp add wirely -- ~/.wirely/bin/wirely mcp
 
 Program belum ditandatangani, jadi macOS dan Windows memperingatkan saat membuka salinan hasil unduhan.
 
-## Siapkan Supabase dulu (sekali saja)
+## Cara termudah: tanpa terminal
+
+1. Buat akun gratis di [supabase.com](https://supabase.com).
+2. Buka program Wirely (Mac: `pasang.command`, Windows: `pasang.cmd`). Browser membuka **Pengaturan Awal**.
+3. Klik **Buat token**, salin dari Supabase, lalu tempel di halaman itu.
+4. Pilih database, atau buat baru.
+5. Isi nama, email, dan password, lalu klik **Pasang**.
+
+Database dibuat atau diperbarui, akun owner dibuat, pendaftaran bebas dimatikan, dan Wirely dipasang ke Claude serta Codex. Token dipakai sekali dan tidak disimpan. Token itu berkuasa atas seluruh akun Supabase-mu, jadi boleh dihapus di Supabase sesudahnya. Memperbarui database nanti: Pengaturan > Sambungan database.
+
+Pengaturan ini sudah dites dengan Supabase tiruan, belum dengan akun sungguhan.
+
+## Siapkan Supabase manual (cara lain)
 
 1. Buat project di [supabase.com](https://supabase.com).
 2. Tempel seluruh isi [supabase/setup.sql](supabase/setup.sql) di SQL Editor, lalu Run.

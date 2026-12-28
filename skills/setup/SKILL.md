@@ -10,7 +10,9 @@ description: Pasang, cek, atau sambungkan Wirely ke Supabase. Pakai saat penggun
 3. Laporkan status, alamat web, jumlah SKU. Kalau gagal, tampilkan pesan error apa adanya.
 
 ## Sambungkan Supabase
-Sekali per komputer:
+Sekali per komputer. **Cara utama, tanpa terminal:** panggil `buka_web`, berikan alamatnya, lalu pandu pengguna di halaman Pengaturan Awal (tempel token Supabase, pilih atau buat database, isi nama, email, password). Memperbarui database: Pengaturan > Sambungan database. Token dan password diketik di halaman itu, jangan di chat.
+
+Cara manual, hanya kalau pengguna tidak mau memakai token:
 1. Pengguna belum punya project: buat di supabase.com, jalankan `supabase/setup.sql` di SQL Editor, tambah user di Authentication, daftarkan email itu sebagai owner, matikan pendaftaran umum.
 2. Berikan perintah ini untuk dijalankan **pengguna sendiri** di terminal. Jangan menjalankannya dan jangan menanyakan isinya.
    ```bash
