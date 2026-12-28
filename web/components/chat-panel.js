@@ -27,6 +27,9 @@ if (cfg.chat) document.body.insertAdjacentHTML('beforeend', `
 if (cfg.chat) {
   const open = $('#chat-open'), panel = $('#chat-panel'), status = $('#chat-status'), list = $('#chat-list'), form = $('#chat-form'), input = $('#chat-text');
   let shown = '', run = '', timer, heard;
+  // kotak ketik setinggi isinya (dibatasi CSS), supaya kalimat panjang atau hasil bicara tetap terlihat
+  const fit = () => { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; };
+  input.oninput = fit;
   const fail = e => popup(e.message, { title: 'Gagal' });
 
   async function draw() {
@@ -68,7 +71,7 @@ if (cfg.chat) {
     heard = new Speech();
     heard.lang = LOCALE;
     heard.interimResults = true;
-    heard.onresult = e => { input.value = [before, [...e.results].map(r => r[0].transcript).join('')].filter(Boolean).join(' '); };
+    heard.onresult = e => { input.value = [before, [...e.results].map(r => r[0].transcript).join('')].filter(Boolean).join(' '); fit(); };
     heard.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') popup('Mikrofon tidak diizinkan. Izinkan di setelan browser.', { title: 'Gagal' }); else if (e.error !== 'aborted' && e.error !== 'no-speech') popup('Suara tidak bisa dikenali di browser ini.', { title: 'Gagal' }); };
     heard.onend = () => { heard = null; mic.setAttribute('aria-pressed', false); input.focus(); };
     heard.start();
@@ -83,7 +86,7 @@ if (cfg.chat) {
   };
   list.onclick = e => {
     const idea = e.target.closest('[data-idea]');
-    if (idea) { input.value = idea.textContent; input.focus(); }
+    if (idea) { input.value = idea.textContent; fit(); input.focus(); }
   };
   open.onclick = () => show(true);
   $('#chat-close').onclick = () => show(false);
@@ -92,7 +95,7 @@ if (cfg.chat) {
   form.onsubmit = e => {
     e.preventDefault();
     const text = input.value.trim();
-    if (text) rpc('chat.ask', { text }).then(() => { input.value = ''; return draw(); }).catch(fail);
+    if (text) rpc('chat.ask', { text }).then(() => { input.value = ''; fit(); return draw(); }).catch(fail);
   };
   input.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } };
 }

@@ -177,9 +177,9 @@ table.lines thead th { position:sticky; top:0; background:var(--muted-bg); z-ind
 #chat-list .empty button { border-radius:999px; background:var(--card); font-weight:400; font-size:12.5px; padding:5px 14px }
 #chat-list div { white-space:pre-wrap; overflow-wrap:anywhere }
 #chat-list small { color:var(--mut) }
-#chat-form { display:flex; gap:6px; align-items:center; border:1px solid var(--line); border-radius:999px; background:var(--bg); padding:4px 4px 4px 16px }
+#chat-form { display:flex; gap:6px; align-items:flex-end; border:1px solid var(--line); border-radius:22px; background:var(--bg); padding:4px 4px 4px 16px }
 #chat-form:focus-within { border-color:var(--mut) }
-#chat-text { flex:1; min-width:0; resize:none; font:inherit; color:var(--ink); background:none; border:0; box-shadow:none; padding:4px 0 }
+#chat-text { flex:1; min-width:0; resize:none; font:inherit; color:var(--ink); background:none; border:0; box-shadow:none; padding:7px 0; line-height:1.5; max-height:140px; overflow-y:auto }
 #chat-text:focus { box-shadow:none }
 #chat-form button { border-radius:999px; padding:8px 18px }
 #chat-form #chat-mic { padding:8px; border-color:transparent; background:none; color:var(--mut); line-height:0 }
